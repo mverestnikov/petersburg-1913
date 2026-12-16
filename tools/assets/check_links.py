@@ -66,7 +66,7 @@ for url in ['https://piter3d.ru/zdanija/kazanskij-sobor-suvenir.html','https://p
         matches = sorted(set(s for s in links if re.search('zinger|singer|kazansk|licen|uslov|download|sketchfab',s,re.I)))
         clean = re.sub(r'<(script|style).*?</\1>', '', raw, flags=re.S | re.I)
         body = ' '.join(html.unescape(re.sub('<[^>]*>', ' ', clean)).split())
-        notice([url, matches[:20], body[:3500] if '.xml' not in url else ''])
+        notice([url, matches[:2], body[420:900] if '.xml' not in url else ''])
     except Exception as e:
         notice([url, str(e)])
 
@@ -81,3 +81,24 @@ for query in ['St Petersburg','Saint Petersburg','Kazan Cathedral','Zinger','Sin
 notice({q: v if isinstance(v,str) else [m for m in v if re.search('cathedral|kazan|singer|zinger|собор|казан|зингер|nevsky|невск',m[0],re.I)]
         for q,v in result.items() if not q.startswith('https')})
 Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
+
+for uid in ['f63be236646745ccbaf657ba5e599a79', 'b608d693abd44c02aa6bb32a9b29a497',
+            '0e4afd578af748ceb5844c4d12a76b49']:
+    try:
+        with urlopen(api + 'models/' + uid, timeout=20) as response:
+            m = json.load(response)
+        notice([m['viewerUrl'], m['user']['displayName'], m['user']['username'],
+                m['isDownloadable'], m['faceCount'], m.get('license'), m.get('archives'),
+                m.get('description','')[:600]])
+    except Exception as error:
+        notice([uid, str(error)])
+matches = {}
+for q in ['Dom Zingera','Zingera','Zinger House','House of Books','Dom Knigi',
+          'Nevsky prospect','Nevskiy','SPB','Kazanskiy','Kafedralniy','Sankt Peterburg','Singer Building']:
+    try:
+        with urlopen(api+'search?'+urlencode(dict(type='models', q=q, downloadable='true', count=24)), timeout=15) as response:
+            matches[q] = [[m['name'],m['uid']] for m in json.load(response)['results']
+                          if re.search('zing|sing|kaz|sobor|spb|knig|nevsk|петер|зинг|невск|книг',m['name'],re.I)]
+    except Exception as error:
+        matches[q] = str(error)
+notice(matches)
