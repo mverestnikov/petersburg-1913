@@ -1,0 +1,63 @@
+[
+  {
+    "path": "maps/1913/suvorin-1913.jpg",
+    "date": "1913",
+    "creator": "Товарищество А. С. Суворина",
+    "rights": "PD-RusEmpire / PD-US (Commons)",
+    "purpose": "План города, масштаб 250 саженей на дюйм (~1:21000); не кадастровый обмер.",
+    "sha1": "003847da3c300bb06cd2c2309c54d09dd5ecd34f",
+    "source": "https://commons.wikimedia.org/wiki/File:Plan_SPB_Suvorin_1913.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Plan_SPB_Suvorin_1913.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "maps/1913/iodko-1913.jpg",
+    "date": "1913 (2022 — дата оцифровки)",
+    "creator": "О. С. Иодко; изд. Г. Ф. Кнох",
+    "rights": "PD-RusEmpire / PD-US (Commons)",
+    "purpose": "Независимый план для сверки топологии; масштаб 300 саженей на дюйм (~1:25200).",
+    "source": "https://commons.wikimedia.org/wiki/File:Plan_SPB_Iodko_1913.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Plan_SPB_Iodko_1913.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-1900.jpg",
+    "date": "1900 (метаданные Commons)",
+    "creator": "Не указан",
+    "rights": "PD-old (Commons); US tag отсутствует на момент проверки, перепроверить перед публичным распространением",
+    "purpose": "Боковой ракурс, купол, барабан, портик, колонны и цоколь.",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazan_Cathedral_in_1900.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Kazan_Cathedral_in_1900.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-postcard-101.jpg",
+    "date": "1900–1917",
+    "creator": "Неизвестен; коллекция РНБ",
+    "rights": "Public Domain Mark / PD-old (Commons); проверить территориальные условия",
+    "purpose": "Вид колоннады с ограждением, центральная часть храма, балюстрада.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospekt_SPb_000000101_1_m.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Nevsky_prospekt_SPb_000000101_1_m.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-postcard-184.jpg",
+    "date": "1900–1917",
+    "creator": "Неизвестен; коллекция РНБ",
+    "rights": "Public Domain Mark / PD-old (Commons); проверить территориальные условия",
+    "purpose": "Памятник Барклаю-де-Толли, конечный портик, каннелюры и фонарь.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospekt_SPb_000000184_1_m.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Nevsky_prospekt_SPb_000000184_1_m.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "streets/nevsky-prospect/nevsky-tram-1911-1917.jpg",
+    "date": "1911–1917",
+    "creator": "Открытка из музея Максима Богдановича",
+    "rights": "PD-Russia / PD-US (Commons)",
+    "purpose": "Ритм фасадов, маркизы, трамваи, экипажи, толпа. Не доказательство точного маршрута у собора в 1913.",
+    "source": "https://commons.wikimedia.org/wiki/File:Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
+    "status": "not_downloaded"
+  }
+]
