@@ -55,6 +55,9 @@ def add(vertices, polygons, color, mat='stone', smooth=False):
 
 
 def object_mesh(name, pivot=(0, 0, 0)):
+    # One surface per moving part. At street scale silhouette carries the detail.
+    if name in ('Torso','ArmL','ArmR','LegL','LegR'):
+        paints[:] = [(c,'cloth',smooth) for c,_,smooth in paints]
     mesh = bpy.data.meshes.new(name)
     origin = V(vec(pivot))
     mesh.from_pydata([V(p)-origin for p in points], [], faces)
@@ -636,3 +639,33 @@ planting(True)
 planting(False)
 corinthian()
 cornice()
+
+
+def pediment():
+    # Tympanum and gilt rays on the north front. Coordinates are local to the drum.
+    front=32.61
+    sheet([(-19.42,16.62,front),(19.42,16.62,front),(0,21.08,front)],stone,'stone')
+    for s in both:
+        for i in range(3):
+            path([(0,20.72+i*.24,front+.16),(19.54*s,16.34+i*.24,front+.16)],
+                 .148,cream if i!=1 else shadow,'stone',7)
+    for i in range(61):
+        a=pi*i/60
+        ray=V((cos(a),sin(a),0))
+        centre=V((0,17.1,front+.066))
+        length=(3.42-.26*(i%3))/(sin(a)+.32*abs(cos(a)))
+        path([centre+.65*ray,centre+length*ray],[.062,.019],'d9ab57','bronze',5)
+    path([(-1.12,17.12,front+.15),(0,18.89,front+.15),(1.12,17.12,front+.15),
+          (-1.12,17.12,front+.15)],.105,'f4c368','bronze')
+    for y,h,depth,c in [(14.58,.22,.59,cream),(14.8,.14,.53,stone),
+                        (15.36,.98,.44,'92765f'),(16.02,.16,.66,stone),(16.43,.22,.91,cream)]:
+        block(0,y,32.4,39.6,h,depth,c)
+    for j in range(-32,33):
+        block(.604*j,16.23,32.76,.29,.26,.31,cream)
+    # Restore the slender cross missing in the aerial scan.
+    path([(.38,68,.93),(.38,71.5,.93)],.119,'ffd569','enamel',9)
+    path([(-.63,70.26,.93),(1.39,70.26,.93)],.113,'ffd569','enamel',9)
+    export('pediment')
+
+
+pediment()

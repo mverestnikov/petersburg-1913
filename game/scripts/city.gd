@@ -39,11 +39,14 @@ func model(parent: Node3D,asset: String) -> Node3D:
 				mat.vertex_color_use_as_albedo = true
 				mat.vertex_color_is_srgb = true
 				if mat.resource_name in ["stone","plaster","wood"]:
-					var tile: String = "oak" if mat.resource_name=="wood" else "lime"
-					mat.albedo_texture = load(MODELS+tile+".png")
+					var tile: String = {"wood":"oak","plaster":"plaster","stone":"lime"}[mat.resource_name]
+					var ext: String = ".png" if tile=="lime" else ".jpg"
+					mat.albedo_texture = load(MODELS+tile+ext)
 					mat.normal_enabled = true
-					mat.normal_texture = load(MODELS+tile+"_n.png")
-					mat.normal_scale = .65
+					mat.normal_texture = load(MODELS+tile+"_n"+ext)
+					mat.normal_scale = .55
+					if tile=="oak":
+						mat.albedo_color = Color(1.7,1.55,1.4)
 	return root
 
 func build() -> void:
@@ -347,9 +350,7 @@ func cathedral() -> void:
 	for i in 8:
 		var pillar: Node3D = group(self,Vector3((i-3.5)*4.74,0,Plan.PORTICO_Z),true)
 		solid(pillar,Vector3(0,7,0),Vector3(1.9,14,1.9))
-		begin(pillar)
-		column(0,0,1.4)
-		finish()
+		model(pillar,"capital").scale = Vector3(1.13,1.035,1.13)
 	begin(core)
 	# Longer western nave, shorter eastern sanctuary, north transept.
 	var length_m: float = Plan.BODY_LENGTH
@@ -415,34 +416,16 @@ func cathedral() -> void:
 		piece(0,y,18,25.6,.24,5.55,"f4dfb6")
 	for i in range(-10,11):
 		piece(i,14.42,20.56,.36,.38,.28,"fff0c9")
-	piece(0,16.7,20.55,2.4,.4,2.4,GOLD,1,PI/2,Vector3.RIGHT)
+	model(core,"pediment")
 	finish().scale = Vector3(1.58,1.11,1.58)
+	# The aligned CC BY scan starts above the transept. Retain the walkable
+	# portico and the separate occlusion bodies under the four rows of columns.
 	begin(core)
-	# Drum, paired cornices and a ribbed copper shell.
-	band(0,0,18,8.5,26,8.5,"aa9577",40)
-	for i in 20:
-		var a: float = i*TAU/20
-		piece(8.46*sin(a),23,8.46*cos(a),1.25,4.4,.36,DARK,0,a,Vector3.UP)
-		piece(8.7*sin(a+.157),23,8.7*cos(a+.157),.71,6,.71,STONE,1)
-	for y: float in [20,25.7,26.35]:
-		piece(0,y,0,18.7,.45,18.7,STONE,1)
-	piece(0,26.8,0,19,.52,19,"28484c",1)
-	for i in 10:
-		var a: float = i*.144
-		var b: float = a+.144
-		band(0,0,27+11*sin(a),9*cos(a),27+11*sin(b),9*cos(b),COPPER,40)
-		for j in 20:
-			var radial: Vector3 = Vector3(sin(j*TAU/20),0,cos(j*TAU/20))
-			beam(radial*9.04*cos(a)+Vector3.UP*(27+11*sin(a)),radial*9.04*cos(b)+Vector3.UP*(27+11*sin(b)),.14,"72a19a")
-	piece(0,38,0,3.8,.5,3.8,"27454b",1)
-	piece(0,39,0,2.5,2,2.5,DARK,1)
-	for i in 8:
-		piece(1.34*sin(i*PI/4),39,1.34*cos(i*PI/4),.25,2,.25,STONE,1)
-	piece(0,40,0,3.5,.4,3.5,STONE,1)
-	piece(0,40.3,0,3.4,3,3.4,COPPER,2)
-	piece(0,43,0,.24,3,.24,GOLD)
-	piece(0,43.5,0,1.8,.22,.22,GOLD)
-	finish().scale = Vector3(1.58,Plan.HEIGHT/44.5,1.58)
+	piece(0,31.42,0,31.5,.84,31.5,COPPER,1)
+	piece(0,32.01,0,29.3,.44,29.3,STONE,1)
+	finish()
+	var dome: Node3D = preload("res://assets/nevsky/dome.glb").instantiate()
+	core.add_child(dome)
 	for s: int in [-1,1]:
 		# Quarter arcs open onto Nevsky. The end bays stop short of the pavement.
 		for i in 12:
@@ -461,12 +444,12 @@ func cathedral() -> void:
 			if i==11:
 				rows = [-6.0,-3.6,3.6,6.0]
 			for offset: float in rows:
-				if s>0 and i<11 and offset==5.4:
+				if i<11 and offset==5.4:
 					model(wing,"capital").position.z = offset
 				else:
 					column(0,offset,1.0)
 				solid(wing,Vector3(0,7,offset),Vector3(1.35,14,1.35))
-			if s>0 and i<11:
+			if i<11:
 				model(wing,"entablature")
 			else:
 				piece(0,15,0,4.55,2.1,14,"cbb694")
@@ -480,7 +463,7 @@ func cathedral() -> void:
 					piece(0,16.79,rib,4.53,.08,.066,"507e78")
 			for k in 6:
 				piece(0,.08+k*.15,0,4.8,.16,17-k*.5,STONE)
-				if s<0 or i==11:
+				if i==11:
 					piece((k-2.5)*.51,15.55,7.05,.34,.47,.3,STONE)
 			if i==11:
 				for j: int in [-1,1]:

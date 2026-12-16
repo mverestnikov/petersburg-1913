@@ -5,6 +5,8 @@ func shoot() -> void:
 	var game: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
+	await physics_frame
+	game._physics_process(0.0)
 	root.size = Vector2i(1440,900)
 	var camera: Camera3D = game.camera
 	for view: Array in [
@@ -13,10 +15,12 @@ func shoot() -> void:
 		["shop",Vector3(12,3,3),Vector3(18,3.7,14),55],
 		["tram",Vector3(37,3.5,-5),Vector3(26,1.9,1.86),43],
 		["square",Vector3(47,6.1,4),Vector3(24,2.4,-9),49],
+		["dome",Vector3(10,9,-7),Vector3(0,32,-65),82],
 		["garden",Vector3(27,4,-14),Vector3(33,8,-36),56],
 		["hero",Vector3(35.85,1.45,-.58),Vector3(34,.95,-3.9),49]]:
 		game.hud.visible = view[0]=="play"
 		if not game.hud.visible:
+			for part: Node3D in game.hidden_parts: part.show()
 			camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 			camera.fov = view[3]
 			camera.position = view[1]

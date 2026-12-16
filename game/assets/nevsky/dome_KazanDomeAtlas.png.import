@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dy11abee3hyam"
-path="res://.godot/imported/setts_n.png-07256a6806e0fbabbda2a4ab9c1265e6.ctex"
+uid="uid://bj56pho4tl1cy"
+path="res://.godot/imported/dome_KazanDomeAtlas.png-4c607b5d6ec4bf2229dc1a3b6d471f8a.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "d807c0920e18911c69915c2b25218a02"
 }
 
 [deps]
 
-source_file="res://assets/nevsky/setts_n.png"
-dest_files=["res://.godot/imported/setts_n.png-07256a6806e0fbabbda2a4ab9c1265e6.ctex"]
+source_file="res://assets/nevsky/dome_KazanDomeAtlas.png"
+dest_files=["res://.godot/imported/dome_KazanDomeAtlas.png-4c607b5d6ec4bf2229dc1a3b6d471f8a.ctex"]
 
 [params]
 

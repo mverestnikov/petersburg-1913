@@ -1,0 +1,25 @@
+Петербургъ 1913 · Итерация 3 · Авторство моделей и материалов
+
+Купол и барабан Казанского собора
+Kazanskiy Kafedralniy Sobor #2, SPB
+Dmitrii (@pankow) — https://sketchfab.com/pankow
+https://sketchfab.com/3d-models/kazanskiy-kafedralniy-sobor-2-spb-b608d693abd44c02aa6bb32a9b29a497
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Скан был обрезан, переориентирован и масштабирован в библиотеке проекта.
+В этой версии оставлены барабан и купол выше 31,5 м, сохранена исходная
+UV-развёртка, добавлены отдельные опорные кольца и крест.
+Пожалуйста, сохраняйте атрибуцию и описание изменений при распространении.
+
+Текстуры Poly Haven, CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Charlotte Baglioni — https://polyhaven.com/a/cobblestone_pavement (setts)
+Rob Tuytel — https://polyhaven.com/a/pavement_01 (pavement)
+Rob Tuytel — https://polyhaven.com/a/white_plaster_02 (plaster)
+Jenelle van Heerden — https://polyhaven.com/a/american_walnut_veneer (oak)
+Восемь карт цвета и нормалей из библиотеки проекта, переименованы.
+Библиотека и сведения об источниках
+https://github.com/mverestnikov/petersburg-1913/tree/ad6d90166472ddc15227d00c7226e32a1eba761e/docs/asset-library
+
+Остальные модели этого участка и карты lime, lime_n и water созданы для проекта.
+Надписи переведены в геометрию из DejaVu Serif Bold.
+https://dejavu-fonts.github.io/License.html
+Godot и лицензии компонентов — https://godotengine.org/license/

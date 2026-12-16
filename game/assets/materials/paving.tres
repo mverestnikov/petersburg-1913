@@ -1,14 +1,19 @@
-[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/nevsky/setts.png" id="1"]
-[ext_resource type="Texture2D" path="res://assets/nevsky/setts_n.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/nevsky/setts.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://assets/nevsky/setts_n.jpg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/nevsky/water.png" id="3"]
+
+[ext_resource type="Texture2D" path="res://assets/nevsky/pavement.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/nevsky/pavement_n.jpg" id="5"]
 
 [sub_resource type="Shader" id="Shader_1"]
 code = "shader_type spatial;
 uniform bool reflections = true;
 uniform sampler2D granite : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D slab : repeat_enable, filter_linear_mipmap;
+uniform sampler2D slab_n : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D rain : repeat_enable, filter_linear_mipmap;
 varying vec3 world;
 void vertex(){ world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
@@ -19,20 +24,17 @@ void fragment(){
     bool walk=z<14. && z>8.12;
     vec2 uv=p/(road?2.54:4.2);
     vec3 grain=texture(rain,p/5.7).rgb-.5;
-    float rock=texture(granite,uv).r;
+    float rock=texture(granite,uv).r*2.08;
     vec2 slope=texture(relief,uv).rg-.5;
     float wet=smoothstep(-.3,.29,grain.x+.25*grain.y);
-    float joint=0.;
     if(walk){
-        vec2 tile=fract(p*vec2(.88,1.26));
-        joint=1.-smoothstep(.0,.027,min(min(tile.x,tile.y),min(1.-tile.x,1.-tile.y)));
-        rock=.77+.14*grain.z+.12*grain.x-.29*joint;
-        slope=grain.yz*.09;
+        rock=texture(slab,uv).r*1.24;
+        slope=(texture(slab_n,uv).rg-.5)*.57;
     }
     if(world.y>0.005 && !walk){
         ALBEDO=COLOR.rgb;
         ROUGHNESS=.22;
-        METALLIC=.46;
+        METALLIC=z<3. ? .76 : 0.;
     }else{
         ALBEDO=COLOR.rgb*rock*(1.18-.37*wet);
         vec2 ripple=slope*(1.2-.8*wet)+grain.yz*.052;
@@ -40,18 +42,18 @@ void fragment(){
         ROUGHNESS=mix(.56,.19,wet);
         if(reflections && (road || walk)){
             vec3 eye=(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz;
-            vec2 dir=normalize(eye.xz+vec2(.001));
-            vec2 delta=p-dir*min(8.,4.9*length(eye.xz)/max(.1,eye.y));
-            delta.x=mod(delta.x,16.)-8.;
+            vec2 dir=eye.xz/max(.001,length(eye.xz));
+            vec2 delta=p-4.9*eye.xz/max(.13,eye.y);
+            delta.x-=clamp(round((delta.x-8.)/16.)*16.+8.,-72.,72.);
             delta.y-=sign(delta.y)*8.6;
             float streak=0.;
             for(int j=0;j<2;j++){
                 vec2 d=delta+vec2(float(j)*1.78-.89,0.)+ripple*3.1;
                 float across=dot(d,vec2(dir.y,-dir.x));
                 float along=dot(d,dir);
-                streak+=exp(-abs(across)*3.9-abs(along)*.41);
+                streak+=exp(-abs(across)*2.65-abs(along)*.18);
             }
-            float mask=max(0.,rock+grain.z*.84-joint)*(.29+wet);
+            float mask=max(0.,rock+grain.z*.84)*(.29+wet);
             EMISSION=vec3(1.,.47,.16)*streak*mask*1.7+vec3(.19,.15,.21)*mask*.42;
         }
     }
@@ -62,3 +64,5 @@ shader = SubResource("Shader_1")
 shader_parameter/granite = ExtResource("1")
 shader_parameter/relief = ExtResource("2")
 shader_parameter/rain = ExtResource("3")
+shader_parameter/slab = ExtResource("4")
+shader_parameter/slab_n = ExtResource("5")
