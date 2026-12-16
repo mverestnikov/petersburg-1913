@@ -17,6 +17,7 @@ func shoot() -> void:
 		["square",Vector3(47,6.1,4),Vector3(24,2.4,-9),49],
 		["dome",Vector3(10,9,-7),Vector3(0,32,-65),82],
 		["garden",Vector3(27,4,-14),Vector3(33,8,-36),56],
+		["oblique",Vector3(50,13,9),Vector3(0,28,-62),68],
 		["hero",Vector3(35.85,1.45,-.58),Vector3(34,.95,-3.9),49]]:
 		game.hud.visible = view[0]=="play"
 		if not game.hud.visible:

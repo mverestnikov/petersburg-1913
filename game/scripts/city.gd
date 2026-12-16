@@ -372,32 +372,13 @@ func cathedral() -> void:
 	finish()
 	begin(core)
 	var depth: float = Plan.BODY_WIDTH/1.58
-	piece(0,9,16-depth/2,25,18,depth,"b09c7c")
-	# Lunette in the north transept, with radial glazing bars.
-	piece(0,13.1,16.1,11.8,.24,.64,STONE)
-	for i in 23:
-		var u: float = (i-11)*.48
-		var height: float = sqrt(31-u*u)*.73
-		piece(u,13.2+height*.5,16.07,.5,height,.14,"34414a")
-	for i in 25:
-		var angle: float = i*PI/24
-		var rim: Vector3 = Vector3(5.72*cos(angle),13.1+4.18*sin(angle),16.33)
-		piece(rim.x,rim.y,rim.z,.64,.82,.5,STONE,0,angle,Vector3.BACK)
-		if i%3==0:
-			beam(Vector3(0,13.1,16.28),rim,.12,"caba9c")
-	for side: int in [-1,1]:
-		for i in 3:
-			piece(side*(7.6+2*i),14.7,16.12,.8,5.86,.52,STONE)
-	piece(0,17.84,16.22,25,.45,.82,STONE)
-	piece(0,18,16-depth/2,26,1,depth+1,STONE)
+	# The detailed north roof, glazing and drum base share the pediment mesh.
+	piece(0,5.25,16-depth/2,25,10.5,depth,"b09c7c")
 	for s: int in [-1,1]:
-		piece(6.5*s,20,16-depth/2,13.55,.44,depth+1,"456367",0,s*.24)
-		for j in 19:
-			piece(6.5*s,20.23,j*2-20,13.5,.1,.09,COPPER,0,s*.24)
 		for j in 8:
-			piece(s*12.6,9,j*4-14,.32,10,2,DARK)
-			piece(s*12.9,9,j*4-12,.9,16,1.35,STONE)
-		piece(s*12.8,15.7,0,1.3,.52,33,STONE)
+			piece(s*12.6,5.3,j*4-14,.32,8,2,DARK)
+			piece(s*12.9,5.3,j*4-12,.9,10.5,1.35,STONE)
+		piece(s*12.8,10.35,0,1.3,.52,33,STONE)
 	finish().scale = Vector3(1.58,Plan.HEIGHT/44.5,1.58)
 	begin(core)
 	for i in 7:
@@ -408,8 +389,6 @@ func cathedral() -> void:
 			piece(3*i,4,16.3,1.76,6.1,.19,"654137")
 			piece(3*i,4,16.42,.09,6.1,.09,GOLD)
 	piece(0,14,18,25,2.2,5,STONE)
-	for i in 25:
-		piece(i-12,15,18,1,8.2-abs(i-12)*.66,4,"bea37c")
 	for s: int in [-1,1]:
 		piece(s*6.2,17.2,18,13.4,.62,5,COPPER,0,s*.32)
 	for y: float in [13.1,14.7,15.1]:
@@ -418,14 +397,8 @@ func cathedral() -> void:
 		piece(i,14.42,20.56,.36,.38,.28,"fff0c9")
 	model(core,"pediment")
 	finish().scale = Vector3(1.58,1.11,1.58)
-	# The aligned CC BY scan starts above the transept. Retain the walkable
-	# portico and the separate occlusion bodies under the four rows of columns.
-	begin(core)
-	piece(0,31.42,0,31.5,.84,31.5,COPPER,1)
-	piece(0,32.01,0,29.3,.44,29.3,STONE,1)
-	finish()
-	var dome: Node3D = preload("res://assets/nevsky/dome.glb").instantiate()
-	core.add_child(dome)
+	# The drum and ribs use the same scene lighting as the portico.
+	model(core,"dome")
 	for s: int in [-1,1]:
 		# Quarter arcs open onto Nevsky. The end bays stop short of the pavement.
 		for i in 12:
@@ -442,7 +415,7 @@ func cathedral() -> void:
 			begin(wing)
 			var rows: Array[float] = [-5.4,-1.8,1.8,5.4]
 			if i==11:
-				rows = [-6.0,-3.6,3.6,6.0]
+				rows = []
 			for offset: float in rows:
 				if i<11 and offset==5.4:
 					model(wing,"capital").position.z = offset
@@ -452,29 +425,16 @@ func cathedral() -> void:
 			if i<11:
 				model(wing,"entablature")
 			else:
-				piece(0,15,0,4.55,2.1,14,"cbb694")
-				for y: float in [14,15.85,16.32]:
-					piece(0,y,0,4.62,.24,14.6,STONE)
-				piece(0,16.6,0,4.62,.32,14.6,COPPER)
-				for edge: int in [-1,1]:
-					piece(0,16.93,edge*6.86,4.6,.46,.54,STONE)
-					piece(0,17.26,edge*6.86,4.6,.21,.76,"f5dfb9")
-				for rib in range(-5,6):
-					piece(0,16.79,rib,4.53,.08,.066,"507e78")
+				model(wing,"pavilion")
+				for j: int in [-1,1]:
+					solid(wing,Vector3(0,7,j*5),Vector3(3.3,14,3.8))
+					for z: float in [3.86,6.14]:
+						for x: float in [-2.1,2.1]:
+							model(wing,"capital").position = Vector3(x,0,z*j)
+					for z: float in [3.6,6.0]:
+						solid(wing,Vector3(0,7,z*j),Vector3(1.35,14,1.35))
 			for k in 6:
 				piece(0,.08+k*.15,0,4.8,.16,17-k*.5,STONE)
-				if i==11:
-					piece((k-2.5)*.51,15.55,7.05,.34,.47,.3,STONE)
-			if i==11:
-				for j: int in [-1,1]:
-					piece(0,7,j*5,3.3,14,3.8,STONE)
-					solid(wing,Vector3(0,7,j*5),Vector3(3.3,14,3.8))
-				piece(0,17.4,0,7,1.5,15,STONE)
-				for k in [-1,1]:
-					piece(0,14.4,k*5,6.3,.52,4.6,STONE)
-					piece(0,1,k*5,6.2,1.24,4.4,"b4a184")
-					piece(0,15.92,k*5,6.4,.28,4.6,STONE)
-				piece(0,18.3,0,7.3,.3,15.4,COPPER)
 			solid(wing,Vector3(0,15,0),Vector3(3.6,3,14))
 			finish()
 

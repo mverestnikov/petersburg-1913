@@ -643,6 +643,13 @@ cornice()
 
 def pediment():
     # Tympanum and gilt rays on the north front. Coordinates are local to the drum.
+    for z in [25,32.15]:
+        sheet([(-19.42,16.3,z),(19.42,16.3,z),(0,21.08,z)],stone,'stone')
+    for y,r,h,c in [(26.8,18.22,.19,shadow),(27.1,18.24,.31,cream),
+                    (27.6,17.78,.14,cream),(28.52,17.42,.27,shadow),
+                    (28.77,17.54,.18,cream),(30.68,17,.14,shadow),
+                    (31.46,17.12,.18,cream)]:
+        turn(0,0,[(y,r),(y+h,r)],c,n=96)
     front=32.61
     sheet([(-19.42,16.62,front),(19.42,16.62,front),(0,21.08,front)],stone,'stone')
     for s in both:
@@ -662,10 +669,138 @@ def pediment():
         block(0,y,32.4,39.6,h,depth,c)
     for j in range(-32,33):
         block(.604*j,16.23,32.76,.29,.26,.31,cream)
-    # Restore the slender cross missing in the aerial scan.
-    path([(.38,68,.93),(.38,71.5,.93)],.119,'ffd569','enamel',9)
-    path([(-.63,70.26,.93),(1.39,70.26,.93)],.113,'ffd569','enamel',9)
+    # Low north roof behind the pediment. Rise towards the circular drum
+    # instead of exposing the tall rectangular wall of the old blockout.
+    copper='45575a'
+    for s in both:
+        for i in range(16):
+            def roof(j,z):
+                t=j/16
+                return (s*20.3*t,17.35+4.4*(1-t*t)+.34*(25-z),z)
+            sheet([roof(i,25),roof(i+1,25),roof(i+1,-1),roof(i,-1)],copper,'stone')
+            path([roof(i,25),roof(i,-1)],.067,'71807b','stone',6)
+            sheet([roof(i,25),roof(i+1,25),(s*20.3*(i+1)/16,16,25),
+                   (s*20.3*i/16,16,25)],stone,'stone')
+        sheet([(s*19.7,16.3,25),(s*19.7,17.35,25),
+               (s*19.7,26.19,-1),(s*19.7,16.3,-1)],stone,'stone')
+        path([(s*20,17.4,25),(s*20,26.24,-1)],.32,copper,'stone')
+        for x in [12,15.7,19]:
+            turn(s*x,25.15,[(1,1),(1.6,.94),(2,.79),(14,.64),(14.4,.74),
+                             (15,1),(15.25,1.04)],stone,n=48,flute=.044)
+    for y,h,d,c in [(15.4,.31,1.1,cream),(16,.9,.81,stone),(16.6,.2,1.32,cream),
+                    (17,.52,1.67,stone),(17.31,.16,1.8,copper)]:
+        block(0,y,25,40.5,h,d,c)
+    for i in range(-27,28):
+        block(i*.72,16.76,25.74,.35,.32,.45,cream)
+    # Recessed fanlight with continuous archivolts.
+    def arc(r,z):
+        return [(r*cos(i*pi/48),9.2+r*.59*sin(i*pi/48),z) for i in range(49)]
+    sheet(arc(9.6,25.39),glass,'stone')
+    for radius,width,c in [(9.62,.29,stone),(9.99,.16,cream),(5,.07,cream)]:
+        path(arc(radius,25.57),width,c,'stone')
+    for end in arc(9.5,25.57)[::4]:
+        path([(0,9.2,25.57),end],.076,cream,'stone')
+    block(0,9.17,25.55,20,.34,.68,cream)
+    turn(0,0,[(24,17.9),(25.7,17.9),(26,18.3),(26.42,18.3),(26.56,17.9),
+              (28.2,16.8),(28.4,17),(28.71,17),(28.9,16.6),(30.75,16.6),
+              (31,16.93),(31.38,16.93),(31.54,16.42),(32.2,15.5)],stone,n=96)
+    for j in range(64):
+        a=tau*j/64
+        turn(16.52*cos(a),16.52*sin(a),[(28.85,.32),(29,.38),(30.6,.28),
+             (30.84,.41)],cream,n=8)
     export('pediment')
 
 
 pediment()
+
+
+def pavilion():
+    # End gates share the colonnade's mouldings and fluted order.
+    for s in both:
+        z=5*s
+        block(0,7,z,3.18,13.8,3.7,shadow,'stone',.14)
+        for i in range(16):
+            block(0,1.93+i*.76,z,3.3,.739,3.8,stone if i%3 else 'c2ab90','stone',.06)
+        for y,w,h in [(1,5.9,.55),(1.4,5.66,.25),(13.66,5.54,.34)]:
+            block(0,y,z,w,h,4.71,cream,'stone',.12)
+    for y,h,w,c in [(14,.26,6.12,stone),(14.24,.22,6.38,cream),(14.47,.22,6.14,shadow),
+                    (15.08,1.03,5.97,stone),(15.66,.14,6.4,cream),(15.94,.42,6.38,shadow),
+                    (16.22,.19,6.86,cream),(16.44,.24,7,stone),(16.63,.18,7.18,cream),
+                    (17.21,1,6.46,stone),(17.83,.24,6.84,cream),(18.04,.2,7,stone),
+                    (18.2,.15,7.12,'465b5c')]:
+        block(0,y,0,w,h,w+8,c,'stone',.066)
+    for side in both:
+        for i in range(-13,14):
+            block(3.24*side,15.92,i*.53,.34,.33,.24,cream)
+        for i in range(-5,6):
+            block(i*.53,15.92,7.24*side,.24,.33,.34,cream)
+        for i in range(-6,7):
+            block(3.02*side,15.07,i*1.04,.18,.72,.33,cream)
+            block(3.24*side,17.22,i*1.08,.12,.87,.17,cream)
+        for i in range(-2,3):
+            block(i*1.04,15.07,7.02*side,.33,.72,.18,cream)
+            block(i*1.08,17.22,7.24*side,.17,.87,.12,cream)
+    export('pavilion')
+
+
+pavilion()
+
+
+def cupola():
+    # Dimensions in metres. The scan is a proportion reference only.
+    teal='374f54'
+    edge='657e79'
+    gold='d5a350'
+    def ring(y,r,h,c,m='stone'):
+        turn(0,0,[(y,r),(y+h,r)],c,m,80)
+    turn(0,0,[(31.4,16),(31.8,16),(32.4,14.6),(33,14.4),(33.6,13),
+              (34.2,12.87),(46.3,12.87),(47.6,13.7),(48.5,13.7)],'887564',n=80)
+    for y,r,h,c in [(31.92,15.92,.17,shadow),(32.18,15.38,.26,cream),
+                    (33,14.67,.26,stone),(33.44,14.32,.37,cream),
+                    (45.82,14.47,.37,stone),(46.21,14.71,.19,cream),
+                    (46.44,14.25,.78,'897362'),(47.2,14.65,.18,cream),
+                    (47.67,14.96,.21,stone),(48,15.15,.24,cream)]:
+        ring(y,r,h,c)
+    ring(48.24,15.34,.19,teal,'enamel')
+    for i in range(20):
+        a=tau*i/20
+        def local(dx,y,r):
+            return (r*cos(a)-dx*sin(a),y,r*sin(a)+dx*cos(a))
+        # Tall recessed lights and stepped stone architraves.
+        for w,y,t,r,c,m in [(1.48,34.2,44.82,12.9,stone,'stone'),
+                            (1.29,34.45,44.54,13,shadow,'stone'),
+                            (1.08,34.7,44.36,13.05,'2f3440','glass')]:
+            sheet([local(x,v,r) for x,v in [(-w,y),(w,y),(w,t),(-w,t)]],c,m)
+        for x in [-1.23,0,1.23]:
+            path([local(x,34.6,13.12),local(x,44.48,13.12)],
+                 .09 if x else .05,stone if x else brass,'stone',5)
+        for y in [37.1,41.8,44.4]:
+            path([local(-1.16,y,13.12),local(1.16,y,13.12)],.055,brass,'bronze',5)
+        b=a+pi/20
+        turn(13.45*cos(b),13.45*sin(b),[(33.77,.84),(34.08,.84),(34.22,.69),
+             (34.39,.76),(34.58,.65),(44.55,.52),(44.73,.63),(44.89,.56),
+             (45.53,.81),(45.64,.92),(45.86,.92)],'c8b296',n=32,flute=.03)
+        for j in range(5):
+            q=a+tau*j/100
+            turn(14.55*cos(q),14.55*sin(q),[(47.37,.19),(47.7,.19)],stone,n=6)
+        # Copper dormer surrounds and gold finials above the cornice.
+        oval=[local(1.08*cos(j*tau/24),50.31+1.36*sin(j*tau/24),14.31) for j in range(25)]
+        sheet(oval[:-1],'242b38','glass')
+        path(oval,.17,edge,'enamel',7)
+        path([local(0,48.55,14.39),local(0,51.57,14.39)],.066,brass,'bronze',5)
+        path([local(-1,50.34,14.39),local(1,50.34,14.39)],.056,brass,'bronze',5)
+        turn(14.22*cos(a),14.22*sin(a),[(48.44,1.32),(48.78,1.15)],teal,'enamel',12)
+        # Raised meridional seams follow the shell, ending beneath the lantern.
+        path([(r*cos(b),y,r*sin(b)) for y,r in shell],[.23-.13*j/(len(shell)-1)
+             for j in range(len(shell))],edge,'enamel',7)
+    turn(0,0,shell,teal,'enamel',80)
+    turn(0,0,[(63,3.8),(63.6,3.85),(63.86,3.14),(64.12,2.52),(64.28,2.46),
+              (64.75,1.29),(65.18,1.33),(65.63,.69)],edge,'enamel',40)
+    turn(0,0,[(65.5,.51),(66,.82),(66.62,.86),(67.12,.49),(67.42,.27)],gold,'bronze',24)
+    path([(0,67,0),(0,71.5,0)],.15,'f6cf73','enamel',10)
+    path([(-1.34,69.88,0),(1.34,69.88,0)],.144,'f6cf73','enamel',10)
+    export('dome')
+
+
+shell=[(48.36,14.21)]+[(48.4+15.54*sin(i*.083),14.19*cos(i*.083)) for i in range(17)]
+cupola()
