@@ -40,6 +40,7 @@ func begin(node: Node3D) -> void:
 
 func finish() -> MeshInstance3D:
 	var mesh: MeshInstance3D = MeshInstance3D.new()
+	brush.index()
 	mesh.mesh = brush.commit()
 	target.add_child(mesh)
 	return mesh
@@ -56,3 +57,27 @@ func piece(x: float,y: float,z: float,w: float,h: float,d: float,color: String,k
 	for i in indices:
 		brush.set_normal(rot*(norms[i]/scale3).normalized())
 		brush.add_vertex(Vector3(x,y,z)+rot*(pts[i]*scale3))
+
+# Open band between two circular profiles. Adjacent bands share a rim.
+func band(x: float,z: float,y: float,r: float,top: float,r2: float,color: String,steps: int = 32,fluted: bool = false) -> void:
+	brush.set_color(Color(color))
+	for i in steps:
+		var a: float = i*TAU/steps
+		var b: float = (i+1)*TAU/steps
+		for corner: int in [0,2,1,1,2,3]:
+			var angle: float = a if corner%2==0 else b
+			var radius: float = r if corner<2 else r2
+			if fluted and (i+corner%2)%2==1:
+				radius *= .94
+			var normal_angle: float = angle+(.32 if i%2==0 else -.32) if fluted else angle
+			var normal: Vector3 = Vector3(sin(normal_angle), (r-r2)/(top-y), cos(normal_angle))
+			brush.set_normal(normal.normalized())
+			brush.add_vertex(Vector3(x+radius*sin(angle),y if corner<2 else top,z+radius*cos(angle)))
+
+func beam(a: Vector3,b: Vector3,width: float,color: String) -> void:
+	var direction: Vector3 = b-a
+	var center: Vector3 = (a+b)*.5
+	var axis: Vector3 = Vector3.UP.cross(direction).normalized()
+	if axis.is_zero_approx():
+		axis = Vector3.RIGHT
+	piece(center.x,center.y,center.z,width,direction.length(),width,color,0,Vector3.UP.angle_to(direction),axis)

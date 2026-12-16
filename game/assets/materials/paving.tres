@@ -8,18 +8,28 @@ void vertex(){ world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.1);}
 void fragment(){
 vec2 p=world.xz;
-bool road=abs(p.y)<8.;
-vec2 uv=p*(road?vec2(2.6,4.8):vec2(1.,1.5));
-uv.x+=mod(floor(uv.y),2.)*.5;
-float n=hash(floor(uv));
-vec2 edge=abs(fract(uv)-.5);
-float joint=smoothstep(.42,.5,max(edge.x,edge.y));
-ALBEDO=COLOR.rgb*(.86+.25*n-.23*joint);
-ROUGHNESS=road?.32:.68;
-if(reflections && road){
-float dist=abs(mod(p.x+16.+.5*n,16.)-8.);
-float glow=exp(-dist*1.65-(8.-abs(p.y))*.21);
-EMISSION=vec3(1.,.5,.18)*glow*(.25+1.5*n)*(1.-joint)+vec3(.075,.062,.084)*n;
+float z=abs(p.y);
+bool road=z<7.88;
+bool walk=z<14. && z>8.12;
+if(world.y>0.005 && !walk){
+	ALBEDO=COLOR.rgb;
+	ROUGHNESS=.21;
+}else{
+	vec2 uv=p*(road?vec2(2.7,4.9):(walk?vec2(.86,1.33):vec2(1.4,2.4)));
+	uv.x+=mod(floor(uv.y),2.)*.5;
+	float n=hash(floor(uv));
+	vec2 edge=abs(fract(uv)-.5);
+	float joint=smoothstep(.4,.51,length(max(edge-.32,vec2(0.)))+.32);
+	float wet=.5+.24*sin(p.x*1.14+sin(p.y*3.))+.23*sin(p.y*1.83+p.x*.72);
+	ALBEDO=COLOR.rgb*(.92+.19*n-.19*joint-.13*wet);
+	ROUGHNESS=road?.38-.21*wet:.69;
+	if(reflections && road){
+		float dx=mod(p.x+16.+.41*(n-.5),16.)-8.;
+		float dist=abs(abs(dx)-.89);
+		float glow=exp(-dist*2.7-(8.-z)*.41);
+		float streak=(.22+n)*(.35+wet)*(1.-joint);
+		EMISSION=vec3(1.,.51,.19)*glow*streak+vec3(.11,.14,.21)*wet*(.21+n*.34);
+	}
 }
 }"
 
