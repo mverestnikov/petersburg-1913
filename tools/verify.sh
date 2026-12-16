@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build
+godot --version | grep -F "$(cat .godot-version).stable"
+run_godot() {
+  godot --headless --path game "$@" 2>&1 | tee /tmp/petersburg-godot.log
+  if grep -Eq 'SCRIPT ERROR|SHADER ERROR|Failed to load|Parse Error' /tmp/petersburg-godot.log; then exit 1; fi
+}
+run_godot --import
+for script in game/scripts/*.gd; do
+  run_godot --check-only --script "${script#game/}"
+done
+run_godot --quit-after 5
+run_godot --script ../tests/play.gd
+grep -q 'PASS arch' /tmp/petersburg-godot.log
+run_godot --export-release Web ../build/index.html
+for ext in wasm js pck html; do test -s "build/index.$ext"; done
