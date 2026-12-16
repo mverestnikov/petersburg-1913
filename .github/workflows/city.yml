@@ -9,7 +9,7 @@ on:
         default: '30.31952,59.932005,30.32848,59.936495'
         required: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   city:
     runs-on: ubuntu-latest
@@ -22,3 +22,12 @@ jobs:
         with:
           name: osm
           path: district.osm
+      - name: Save initial OSM fixture
+        run: |
+          sed -E 's/ (user|uid|changeset)="[^"]*"//g' district.osm | gzip -n > city/district.osm.gz
+          echo '© OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright' > city/SOURCE
+          git config user.name github-actions
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add city
+          git commit -m 'Snapshot modern OSM map for offline regeneration'
+          git push
