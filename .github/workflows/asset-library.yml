@@ -1,0 +1,27 @@
+name: Asset library audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/asset-library]
+    paths: ['tools/assets/**', '.github/workflows/asset-library.yml']
+permissions:
+  contents: read
+jobs:
+  public-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/assets/check_links.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-metadata
+          path: report.json
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-pil
+          /usr/bin/python3 tools/assets/download.py
+          blender -b --factory-startup --python-exit-code 1 -P tools/assets/audit.py
+          /usr/bin/python3 tools/assets/prepare.py

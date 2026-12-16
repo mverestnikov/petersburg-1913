@@ -1,0 +1,844 @@
+{
+  "Lantern_01": {
+    "files": {
+      "Lantern_01/1k/Lantern_01.bin": [
+        "cb0c7eaaea361546201ba1c4324581ac7147c221851657b6e23d2f854beabe49",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Lantern_01/Lantern_01.bin"
+      ],
+      "Lantern_01/1k/Lantern_01_1k.gltf": [
+        "d3f8d7a7afec96d55d3b7f20c3e329c909d19d37047902a826bc157f77c27819",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Lantern_01/Lantern_01_1k.gltf"
+      ],
+      "Lantern_01/1k/textures/Lantern_01_brass_arm_1k.jpg": [
+        "479e7105b170713373fdcca0c2f7dcce81913990f60cd4cfba1631f80f550191",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_arm_1k.jpg"
+      ],
+      "Lantern_01/1k/textures/Lantern_01_brass_diff_1k.jpg": [
+        "d19d4c9417719a89ad824ce3a142f38f5e58c47b8640edca5eacca66918b608e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_diff_1k.jpg"
+      ],
+      "Lantern_01/1k/textures/Lantern_01_brass_nor_gl_1k.jpg": [
+        "95f89554c659712c7591a2a3d61178c9c0c0ef2c26e133005f24e2366a10f9b8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Lantern_01/Lantern_01_brass_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-lighting",
+    "author": "Rajil Jose Macatangay"
+  },
+  "american_walnut_veneer": {
+    "files": {
+      "american_walnut_veneer/1k/american_walnut_veneer_arm_1k.jpg": [
+        "a69d43fc2b645e76c0792c1683a2e8deee8074ba86bce4e121b4625d27505923",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_arm_1k.jpg"
+      ],
+      "american_walnut_veneer/1k/american_walnut_veneer_diff_1k.jpg": [
+        "10d983003bb686db4af3d35d91197fdb6144dcd15d3dcea2ef315600f51b1af5",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_diff_1k.jpg"
+      ],
+      "american_walnut_veneer/1k/american_walnut_veneer_nor_gl_1k.jpg": [
+        "f54890d8dd352c8668d643adaa0ad66bd5a3b62995198b7dfb518fa59efebca2",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/american_walnut_veneer/american_walnut_veneer_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-wood",
+    "author": "Jenelle van Heerden"
+  },
+  "antique_ceramic_vase_01": {
+    "files": {
+      "antique_ceramic_vase_01/1k/antique_ceramic_vase_01.bin": [
+        "ff3224b67b0a20e5033e651c405382fbfcc26ceb034f8dc59065ea0e0b6b708e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/antique_ceramic_vase_01/antique_ceramic_vase_01.bin"
+      ],
+      "antique_ceramic_vase_01/1k/antique_ceramic_vase_01_1k.gltf": [
+        "c99f063c1ba4e649e87218265b5ca34f89e3c288ff6560c76b7d9d2dd46aa8cd",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/antique_ceramic_vase_01/antique_ceramic_vase_01_1k.gltf"
+      ],
+      "antique_ceramic_vase_01/1k/textures/antique_ceramic_vase_01_arm_1k.jpg": [
+        "d4315346ead607ee6dada9e8e3710c0d804f47942056a2548e083133c0f8b5ce",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/antique_ceramic_vase_01/antique_ceramic_vase_01_arm_1k.jpg"
+      ],
+      "antique_ceramic_vase_01/1k/textures/antique_ceramic_vase_01_diff_1k.jpg": [
+        "8ee51247bf13d76d3d4da3b99ca7d58bc9b14476250800d98385718887dd58de",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/antique_ceramic_vase_01/antique_ceramic_vase_01_diff_1k.jpg"
+      ],
+      "antique_ceramic_vase_01/1k/textures/antique_ceramic_vase_01_nor_gl_1k.jpg": [
+        "98cf0dceb4a95b73f41cb63f26ad6c26cf84ff6ff642bd216f4ce5343cb66cf7",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/antique_ceramic_vase_01/antique_ceramic_vase_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-decor-and-art",
+    "author": "James Ray Cock"
+  },
+  "beige_wall_001": {
+    "files": {
+      "beige_wall_001/1k/beige_wall_001_arm_1k.jpg": [
+        "2382c7cccde8baedb61830a3c61264c5567aca4fbf825425fcc0544d40323f3d",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_arm_1k.jpg"
+      ],
+      "beige_wall_001/1k/beige_wall_001_diff_1k.jpg": [
+        "72104704d0b9bd3713c5f6238971252b63eccf6e61263059c674caa8f3d0fa6d",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg"
+      ],
+      "beige_wall_001/1k/beige_wall_001_nor_gl_1k.jpg": [
+        "cec747be50f91da0693986080b6f59ef868d53cb2ab7d577982165ece63ed75e",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-concrete",
+    "author": "Dimitrios Savva, Rico Cilliers"
+  },
+  "black_oak_veneer": {
+    "files": {
+      "black_oak_veneer/1k/black_oak_veneer_arm_1k.jpg": [
+        "44a20ac0a932e16537a2f52d75d1171534a23bd6d7a6b7538ce7fe0dc1f4c531",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/black_oak_veneer/black_oak_veneer_arm_1k.jpg"
+      ],
+      "black_oak_veneer/1k/black_oak_veneer_diff_1k.jpg": [
+        "7893f9bfeda626364f0a803dea6327c9f3a7b2f2fe330f6b4f326f6b06c0c265",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/black_oak_veneer/black_oak_veneer_diff_1k.jpg"
+      ],
+      "black_oak_veneer/1k/black_oak_veneer_nor_gl_1k.jpg": [
+        "3073677e6adba6ac9e205d2b1eebdb0e2153a119c0a358b30bc5dcbb0ecfd7ec",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/black_oak_veneer/black_oak_veneer_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-wood",
+    "author": "Jenelle van Heerden"
+  },
+  "book_encyclopedia_set_01": {
+    "files": {
+      "book_encyclopedia_set_01/1k/book_encyclopedia_set_01.bin": [
+        "bbc726698b6e40ab5537b73e082f7bb4db97b9e6f978f52cdaf763dddc85d9ba",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/book_encyclopedia_set_01/book_encyclopedia_set_01.bin"
+      ],
+      "book_encyclopedia_set_01/1k/book_encyclopedia_set_01_1k.gltf": [
+        "89eb80fffd619ebbe5043d632bd8cf25b2d68a3614aee2f356e850c69ae498ba",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_cover_arm_1k.jpg": [
+        "ab19b627092da77770de2212a04785940feb2df0957cab8993742a6b8b3f7bff",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_arm_1k.jpg"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_cover_diff_1k.jpg": [
+        "a456aae6ef0ab24769527cccac5313a802ad253584c49fc10a377ce75969d382",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_diff_1k.jpg"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_cover_nor_gl_1k.jpg": [
+        "17ad410f2d1aab487e47c729a5b988ea4e4d196679c8696331b7960e77a91c17",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_nor_gl_1k.jpg"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_paper_diff_1k.jpg": [
+        "b552d6829b75db7a75012bb761068c63507b69e8e944597ea53f6d1a70efa36c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_diff_1k.jpg"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_paper_nor_gl_1k.jpg": [
+        "705f4380c654c44d086ceb120595078e562438c6e4ba01458d2d23fd61483d9d",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_nor_gl_1k.jpg"
+      ],
+      "book_encyclopedia_set_01/1k/textures/book_encyclopedia_set_01_paper_roughness_1k.jpg": [
+        "62d875e9427f5d71f1bb4d9dc9569e34465bfd3067b8b13f5644b73e23a09fa3",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_roughness_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-office-and-stationery",
+    "author": "John Malcolm"
+  },
+  "brass_vase_01": {
+    "files": {
+      "brass_vase_01/1k/brass_vase_01.bin": [
+        "acc32719ee7c42c5b5fd07507a3dd7779e95445754759876bdbc133cebefa8ff",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/brass_vase_01/brass_vase_01.bin"
+      ],
+      "brass_vase_01/1k/brass_vase_01_1k.gltf": [
+        "becf6d52678c63d7321c8ab51fb1a03a80d8dd61feb183977867069cdd470f9d",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/brass_vase_01/brass_vase_01_1k.gltf"
+      ],
+      "brass_vase_01/1k/textures/brass_vase_01_arm_1k.jpg": [
+        "b17e947af6e5d2b1f62a3e4953f075ddd6a48f1c11596811fb55ff6b3aab2855",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_vase_01/brass_vase_01_arm_1k.jpg"
+      ],
+      "brass_vase_01/1k/textures/brass_vase_01_diff_1k.jpg": [
+        "346bb95aeb7aaac89ff368c050e511f2e444d7636d1e135f8433a012423474dd",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_vase_01/brass_vase_01_diff_1k.jpg"
+      ],
+      "brass_vase_01/1k/textures/brass_vase_01_nor_gl_1k.jpg": [
+        "dac5267183a708234e2640f89cde45df76c3927bbd5d2b280cb61fd7a4bd63ea",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_vase_01/brass_vase_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-decor-and-art",
+    "author": "Rico Cilliers"
+  },
+  "brick_wall_005": {
+    "files": {
+      "brick_wall_005/1k/brick_wall_005_arm_1k.jpg": [
+        "30706b7e535b518460f593fca2bde8bd01425313259c2e6ca537b87bd03d58dd",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_005/brick_wall_005_arm_1k.jpg"
+      ],
+      "brick_wall_005/1k/brick_wall_005_diff_1k.jpg": [
+        "415017e21a9efc3ed5ab2a43a1c58855fadac8d4181c4bb84e4366a1cc0b687e",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_005/brick_wall_005_diff_1k.jpg"
+      ],
+      "brick_wall_005/1k/brick_wall_005_nor_gl_1k.jpg": [
+        "d285084974c83cceae6ca4bc02e19fa96097c6eb1308480e0ae8bc7c947e3d29",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_005/brick_wall_005_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-brick-and-block",
+    "author": "Dario Barresi, Dimitrios Savva"
+  },
+  "clay_plaster": {
+    "files": {
+      "clay_plaster/1k/clay_plaster_arm_1k.jpg": [
+        "f1a6f4c5aa27147b77e9b66a13d96b53814c8b4eb604074e74556ecfa9cabf7e",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_arm_1k.jpg"
+      ],
+      "clay_plaster/1k/clay_plaster_diff_1k.jpg": [
+        "82e43c68bddebb55a18577ae3cb0d01c02c23f086d342a854ff8a174d9f4fd73",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_diff_1k.jpg"
+      ],
+      "clay_plaster/1k/clay_plaster_nor_gl_1k.jpg": [
+        "359f814292005ab16be86807678a4a51e8256a87c282ebf5f5333ce18c428fba",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_plaster/clay_plaster_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-concrete",
+    "author": "Amal Kumar"
+  },
+  "cobblestone_01": {
+    "files": {
+      "cobblestone_01/1k/cobblestone_01_arm_1k.jpg": [
+        "71328ab5c403dac927af691ade4255944d2c22936bd4575895d835f96fc4f5a1",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_arm_1k.jpg"
+      ],
+      "cobblestone_01/1k/cobblestone_01_diff_1k.jpg": [
+        "aab330227974aadbc477b2022351112f5696fa7048d99dc776c2e6f23f4e0d2a",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_diff_1k.jpg"
+      ],
+      "cobblestone_01/1k/cobblestone_01_nor_gl_1k.jpg": [
+        "4b88ed092d4391506b4760f454996f633c171332b8a68557593d6e80627fc8c0",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_01/cobblestone_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Rob Tuytel"
+  },
+  "cobblestone_02": {
+    "files": {
+      "cobblestone_02/1k/cobblestone_02_arm_1k.jpg": [
+        "5b2485b0c42ad5c18ef168dc241edd70982e247a22176bf09639b1a14356ccc9",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_02/cobblestone_02_arm_1k.jpg"
+      ],
+      "cobblestone_02/1k/cobblestone_02_diff_1k.jpg": [
+        "f94093b25b9512640c3fc82544975bdeaf47170d0fb494e2a30e78b7f011adcf",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_02/cobblestone_02_diff_1k.jpg"
+      ],
+      "cobblestone_02/1k/cobblestone_02_nor_gl_1k.jpg": [
+        "8be67fdfdf42afabf8e35a44f2521db94fe2555d10e7bd48d5514529935338d3",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_02/cobblestone_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Amal Kumar"
+  },
+  "cobblestone_05": {
+    "files": {
+      "cobblestone_05/1k/cobblestone_05_arm_1k.jpg": [
+        "afee9ebfdbc911b2eb501f5578c2d59d944f5a46cca19236d373b4238f3cc537",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_05/cobblestone_05_arm_1k.jpg"
+      ],
+      "cobblestone_05/1k/cobblestone_05_diff_1k.jpg": [
+        "57e2ccbca6afbd468a217f2413d37d08ce953b2ff696b891cc2866027c5701e7",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_05/cobblestone_05_diff_1k.jpg"
+      ],
+      "cobblestone_05/1k/cobblestone_05_nor_gl_1k.jpg": [
+        "4531f2ec41e6aeef89e534b18d45994eacf88a8f658b4f9b7970cd57509a4f61",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_05/cobblestone_05_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Rob Tuytel"
+  },
+  "cobblestone_pavement": {
+    "files": {
+      "cobblestone_pavement/1k/cobblestone_pavement_arm_1k.jpg": [
+        "1b2945aa93cb7dc0186cf529a4086da225090a13b6910c7dcdc630fdd15047ad",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_pavement/cobblestone_pavement_arm_1k.jpg"
+      ],
+      "cobblestone_pavement/1k/cobblestone_pavement_diff_1k.jpg": [
+        "23836906f541944eac09108d94d232a4f80d0c22f52aa5b2f849c22f1dda3a25",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_pavement/cobblestone_pavement_diff_1k.jpg"
+      ],
+      "cobblestone_pavement/1k/cobblestone_pavement_nor_gl_1k.jpg": [
+        "46695fa2e50044144d866c4305bf9e391dce7ecfa6fb4e24f7770fe849b60276",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_pavement/cobblestone_pavement_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Charlotte Baglioni"
+  },
+  "gate_latch_01": {
+    "files": {
+      "gate_latch_01/1k/gate_latch_01.bin": [
+        "26defdbd7815ff7370a17eea9597b13087c9ab3e1ec34c5185decfff3256e471",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/gate_latch_01/gate_latch_01.bin"
+      ],
+      "gate_latch_01/1k/gate_latch_01_1k.gltf": [
+        "beec03d2607181bf9fd414a8ee7e419cca4e1b082c2ffb25d97dc0986f7ef2ab",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/gate_latch_01/gate_latch_01_1k.gltf"
+      ],
+      "gate_latch_01/1k/textures/gate_latch_01_arm_1k.jpg": [
+        "9b7241c7a6885daccd2a20bef96529b4fbc665c55bde1b1fd1b6313b2b80f475",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gate_latch_01/gate_latch_01_arm_1k.jpg"
+      ],
+      "gate_latch_01/1k/textures/gate_latch_01_diff_1k.jpg": [
+        "bc007d7fc182879bfff8cab350a4225f5700b159bf3c0b1b6c6b0974a4b7d1a9",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gate_latch_01/gate_latch_01_diff_1k.jpg"
+      ],
+      "gate_latch_01/1k/textures/gate_latch_01_nor_gl_1k.jpg": [
+        "a804378a896c99b2cdebf358f8477c313fc630a2d2858629e74d464baad9730e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gate_latch_01/gate_latch_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-architecture",
+    "author": "Desktoy"
+  },
+  "granite_tile": {
+    "files": {
+      "granite_tile/1k/granite_tile_arm_1k.jpg": [
+        "3262e58c2f3bd9fff8e374c9aa52ef88c28a4115b550934faa90433dba67470a",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_arm_1k.jpg"
+      ],
+      "granite_tile/1k/granite_tile_diff_1k.jpg": [
+        "9df48b66055588708d446e69f37ea6146b8d5d3df54cd1ff088ec688acdca95c",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_diff_1k.jpg"
+      ],
+      "granite_tile/1k/granite_tile_nor_gl_1k.jpg": [
+        "bb9a122e0a1171c52458fc9ac82f588f4e100f1f7b461cc15028bed1c63fe961",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile/granite_tile_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Charlotte Baglioni"
+  },
+  "granite_tile_02": {
+    "files": {
+      "granite_tile_02/1k/granite_tile_02_arm_1k.jpg": [
+        "f9ef721dab55444895fd72c37e8c3e3767fd74ddffb9ed7aecb2cece4c72689d",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_02/granite_tile_02_arm_1k.jpg"
+      ],
+      "granite_tile_02/1k/granite_tile_02_diff_1k.jpg": [
+        "e1cfc5e6de6282f677cbffa736db8e56ea0983464599659164666d7900db7137",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_02/granite_tile_02_diff_1k.jpg"
+      ],
+      "granite_tile_02/1k/granite_tile_02_nor_gl_1k.jpg": [
+        "4a0498988a9c9d025aa2c4366afb022f5165a5a35abc8a964dd4b25fcd160ca0",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_02/granite_tile_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone",
+    "author": "Charlotte Baglioni"
+  },
+  "horse_statue_01": {
+    "files": {
+      "horse_statue_01/1k/horse_statue_01.bin": [
+        "5099dc5709aa5935031c1e9121e590ba3b0c09f58eef64bcbe390bb46c1aa8f4",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/horse_statue_01/horse_statue_01.bin"
+      ],
+      "horse_statue_01/1k/horse_statue_01_1k.gltf": [
+        "64e33e68ef427d0e7e401808d605b7d24208ae72b63f97ddf6716bc423b374ba",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/horse_statue_01/horse_statue_01_1k.gltf"
+      ],
+      "horse_statue_01/1k/textures/horse_statue_01_arm_1k.jpg": [
+        "80703e3f6455374fde4ca83e8d813b09a83856068b538d2154f7d5caacb4109e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/horse_statue_01/horse_statue_01_arm_1k.jpg"
+      ],
+      "horse_statue_01/1k/textures/horse_statue_01_diff_1k.jpg": [
+        "539eedfb40d73eaad8e719f928bf0af82622271bd58afd9f417e75fad4ebab82",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/horse_statue_01/horse_statue_01_diff_1k.jpg"
+      ],
+      "horse_statue_01/1k/textures/horse_statue_01_nor_gl_1k.jpg": [
+        "868a7226c7b2e1e09dd0f49a40e6ceb62a45fc644f50988d566af5da34eb7a2f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/horse_statue_01/horse_statue_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-decor-and-art",
+    "author": "Rico Cilliers"
+  },
+  "large_iron_gate": {
+    "files": {
+      "large_iron_gate/1k/large_iron_gate.bin": [
+        "973f9f7b7e968a5b22bcf07aac03312af5b74bac125750c887934ee30d986c8f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/large_iron_gate/large_iron_gate.bin"
+      ],
+      "large_iron_gate/1k/large_iron_gate_1k.gltf": [
+        "fd46dd0fc634c0529656dca3d275e4eb81fbfbb5105228dc9d4e215b0b4bec77",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/large_iron_gate/large_iron_gate_1k.gltf"
+      ],
+      "large_iron_gate/1k/textures/large_iron_gate_arm_1k.jpg": [
+        "f528b46396e097324af2c14cc2f15b855b5f9b909bf6a8da9819f528e6ebde4a",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_iron_gate/large_iron_gate_arm_1k.jpg"
+      ],
+      "large_iron_gate/1k/textures/large_iron_gate_diff_1k.jpg": [
+        "422b17616829c7a48805211fcca9699c0aec63dee40a8d851f5ba81fcf329575",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_iron_gate/large_iron_gate_diff_1k.jpg"
+      ],
+      "large_iron_gate/1k/textures/large_iron_gate_nor_gl_1k.jpg": [
+        "c46a14086705f0d4bc2858c461aa8dfdd3bf7a09955c370591511612429d60fb",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_iron_gate/large_iron_gate_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-architecture",
+    "author": "Josh Dean"
+  },
+  "mixed_stone_tiles": {
+    "files": {
+      "mixed_stone_tiles/1k/mixed_stone_tiles_arm_1k.jpg": [
+        "bc583cb6bc19bbfa704f7d1669a23c26d918f3feeddf7a0135e96d6da69170b0",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mixed_stone_tiles/mixed_stone_tiles_arm_1k.jpg"
+      ],
+      "mixed_stone_tiles/1k/mixed_stone_tiles_diff_1k.jpg": [
+        "faa15d2997098e9a2dd4163893fd4a30c4a0977424e0f6316da1ae2421ad4392",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mixed_stone_tiles/mixed_stone_tiles_diff_1k.jpg"
+      ],
+      "mixed_stone_tiles/1k/mixed_stone_tiles_nor_gl_1k.jpg": [
+        "725f638ce6e32560c496743a37f175ea8437221dd1eea2e66ce169ad8efcd1d2",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mixed_stone_tiles/mixed_stone_tiles_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone-2",
+    "author": "Dimitrios Savva"
+  },
+  "modular_factory_facade": {
+    "files": {
+      "modular_factory_facade/1k/modular_factory_facade.bin": [
+        "12702fb065a838695e0621e1aac3947af92d32c439fb965c8b0563ad691fed70",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_factory_facade/modular_factory_facade.bin"
+      ],
+      "modular_factory_facade/1k/modular_factory_facade_1k.gltf": [
+        "41ff58b722f9cb3e9db8bcacae3163946603ae99a1d42bb6f9045d7c4ec0f179",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_factory_facade/modular_factory_facade_1k.gltf"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_brick_arm_1k.jpg": [
+        "322cba4e6b03e39fa2a57335deddfbda6d819f8b29b108b9000790ded99b0d95",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_arm_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_brick_diff_1k.jpg": [
+        "852b01c61efc07fd8e60e59767657ef51112bf65f5eaf184f02c27ea5170582d",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_diff_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_brick_nor_gl_1k.jpg": [
+        "1168796e949c5ce3957142e86bce1d09531466aaea90dc46cbc3f3225cbdd78e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_nor_gl_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_doors_arm_1k.jpg": [
+        "794b16de5bd2aae6431fd8aee7b10b3b1095bbe89b233a158a1e031e0a27c4e3",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_doors_arm_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_doors_diff_1k.jpg": [
+        "157b59b9d1c929e51e2747f4f9481389743acba539308cecbb98c17294b6c7e1",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_doors_diff_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_doors_nor_gl_1k.jpg": [
+        "1e3bdff6d4b30cb26e901d6d14e42d398aeacfb46767900404eb38ec5ba016dc",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_doors_nor_gl_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_garage_arm_1k.jpg": [
+        "a72cfa9020a0a7aad2476b2ceb3c60dc21ac69d4e9026dcddc82710e6784b40f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_garage_arm_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_garage_diff_1k.jpg": [
+        "d1cf6239c7364900b02279600937a4c9bf0a21d315efabf18f16d5637020e39f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_garage_diff_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_garage_nor_gl_1k.jpg": [
+        "e8ac6265622fb8c8df454ae02a75746bc37ded0d4533dbe65fa275d0e40f28ba",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_garage_nor_gl_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_trim_01_arm_1k.jpg": [
+        "0ab1657c75a9b5beb3d5552adfafccdd5174c391f20ccd6c0b41939c1a8bfe3f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_trim_01_arm_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_trim_01_diff_1k.jpg": [
+        "beff49832938c5493a4b5bbb82eeabd138c29c6523e5228e006f702859bbc87f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_trim_01_diff_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_trim_01_nor_gl_1k.jpg": [
+        "05441cf545c9d5f6786cd191e9b3b627668b1176e155d1fae7fbe28f6a8d3802",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_trim_01_nor_gl_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_windows_arm_1k.jpg": [
+        "7bfc0d579188dd88bb2d8962ae81402e6ccabff244709e68ba3be4cc5d500d0d",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_windows_arm_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_windows_diff_1k.jpg": [
+        "d361dacbd23095dacf1d82eb5a509a305c44b007f8adfb221dc2e5efe56180e0",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_windows_diff_1k.jpg"
+      ],
+      "modular_factory_facade/1k/textures/modular_factory_facade_windows_nor_gl_1k.jpg": [
+        "4dc9e4a6b97d5384849faeebca87eae9f6736664971c6c10a41fc19bd01fc106",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_windows_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-architecture",
+    "author": "James Ray Cock"
+  },
+  "modular_urban_apartments_facade": {
+    "files": {
+      "modular_urban_apartments_facade/1k/modular_urban_apartments_facade.bin": [
+        "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_urban_apartments_facade/modular_urban_apartments_facade.bin"
+      ],
+      "modular_urban_apartments_facade/1k/modular_urban_apartments_facade_1k.gltf": [
+        "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_objects_arm_1k.jpg": [
+        "16c23388d22461b5fc8f2a879e5549bc1591d99e0da4f0c057fe2a49c458da38",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_arm_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_objects_diff_1k.jpg": [
+        "038083f96e63d92e6a30685f1a7f5b5b01a6448118dfecd6ed364d31088db7df",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_diff_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_objects_nor_gl_1k.jpg": [
+        "e5bac0355cbacb09d4400398f7e5f159624fb0519d5c007b639da75e59137030",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_nor_gl_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_plaster_arm_1k.jpg": [
+        "71c2ab6cfe97411f0111e99658b88cd22946abc96a3ed67051e06dab8dde5cb8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_arm_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_plaster_diff_1k.jpg": [
+        "aac6cb79d9a3f73ad360077a439e1b81b1e919d6ace658a27225b20858bcad3c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_diff_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg": [
+        "79cebca9b98dcb62efc5474a2d236c98a34b7260b58a65db24e501acf60de66c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_01_arm_1k.jpg": [
+        "b3fe0aa9389d827afa4a29e15842209a6d8dadb86eca9a0b462c2c9fe4f58987",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_arm_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg": [
+        "62510c9e167363da1ff101b03d0c7705c74cb0e20bb02fc7bc0596f9da26ac8c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_diff_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_01_nor_gl_1k.jpg": [
+        "65cf274a67914590329b67eb6d926377d5aa45fa326afb91caa8781a30c99160",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_nor_gl_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_02_arm_1k.jpg": [
+        "45a49a17b19b7d579237ec343b56ebee79ce1b06cb9d1179af8609d64ee1c27f",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_arm_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_02_diff_1k.jpg": [
+        "10097392fa107eb3723fff229f1f9522dedd2f91e4bdc3eaac884325d42ddf8e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_diff_1k.jpg"
+      ],
+      "modular_urban_apartments_facade/1k/textures/modular_urban_apartments_facade_trim_02_nor_gl_1k.jpg": [
+        "8a87d143725ec32951061b55935ffcef426755b0d11236d93e8b18cf94612498",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-architecture",
+    "author": "James Ray Cock"
+  },
+  "painted_wooden_bench": {
+    "files": {
+      "painted_wooden_bench/1k/painted_wooden_bench.bin": [
+        "5799bcb20924105cccd6424de8cdb8e67eb57fddc19c395befeac634a7b2e013",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_bench/painted_wooden_bench.bin"
+      ],
+      "painted_wooden_bench/1k/painted_wooden_bench_1k.gltf": [
+        "2289ab82f3fe3045bf18f7b9541743d2c65b9f071cb34bbe424d2bc998f3e507",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_bench/painted_wooden_bench_1k.gltf"
+      ],
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_arm_1k.jpg": [
+        "878785565eeff706b8f1e4db7e3d794a544e9cf0e56cee424d9a271ab4ead47e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_arm_1k.jpg"
+      ],
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_diff_1k.jpg": [
+        "9bc533313091ee71eaca5fa6334b71d27935d9d75311f64df6a53c28a67c435c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_diff_1k.jpg"
+      ],
+      "painted_wooden_bench/1k/textures/painted_wooden_bench_nor_gl_1k.jpg": [
+        "a0f53740d77fc61aac01de0b7e1ae6109445d1756839f739ae31fdf10c9911f2",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_bench/painted_wooden_bench_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-furniture",
+    "author": "Kirill Sannikov"
+  },
+  "pavement_01": {
+    "files": {
+      "pavement_01/1k/pavement_01_arm_1k.jpg": [
+        "bd39a34436c3e9fd94a4b16e7f1516290f0982f153e56728c5f014e1e601cfb0",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_arm_1k.jpg"
+      ],
+      "pavement_01/1k/pavement_01_diff_1k.jpg": [
+        "5555990f88822fe44eb44a67f5abda2c9425c143aad72962a826fcad53954318",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_diff_1k.jpg"
+      ],
+      "pavement_01/1k/pavement_01_nor_gl_1k.jpg": [
+        "5c6210015db8aad8b9e417228f4ccba6d1c7bb7322058c1a9699609101dabc38",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pavement_01/pavement_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-stone-2",
+    "author": "Rob Tuytel"
+  },
+  "plastered_wall_02": {
+    "files": {
+      "plastered_wall_02/1k/plastered_wall_02_arm_1k.jpg": [
+        "4cc478e82ac6bcfb1962ddba5e5fd13e70fd26164480b83c8ec33770f5b3ee63",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_arm_1k.jpg"
+      ],
+      "plastered_wall_02/1k/plastered_wall_02_diff_1k.jpg": [
+        "0a316ffd3f953a902325c06afb5a5863bbf71d13a353f9d85378562adca79603",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_diff_1k.jpg"
+      ],
+      "plastered_wall_02/1k/plastered_wall_02_nor_gl_1k.jpg": [
+        "0f1b4ea0c4707ea133f133c020923bddd8610a43a153281dad15d49f39ad9624",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_02/plastered_wall_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-concrete-3",
+    "author": "Charlotte Baglioni"
+  },
+  "rough_plaster_03": {
+    "files": {
+      "rough_plaster_03/1k/rough_plaster_03_arm_1k.jpg": [
+        "8fe2141ec4c5be039526aca6df676b23c0f760364279735a139f077bc649d65e",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_03/rough_plaster_03_arm_1k.jpg"
+      ],
+      "rough_plaster_03/1k/rough_plaster_03_diff_1k.jpg": [
+        "0d4eb2248bbef9637e6a9e6a636e93e3d533f5c434103eaa35f023f51444b81f",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_03/rough_plaster_03_diff_1k.jpg"
+      ],
+      "rough_plaster_03/1k/rough_plaster_03_nor_gl_1k.jpg": [
+        "cac1933d0f981325eb8035c9d0df6a056de6fd4e60cc1a52eff42c47fedd6463",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_03/rough_plaster_03_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-concrete-3",
+    "author": "Rob Tuytel"
+  },
+  "shrub_02": {
+    "files": {
+      "shrub_02/1k/shrub_02.bin": [
+        "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin"
+      ],
+      "shrub_02/1k/shrub_02_1k.gltf": [
+        "99de0a70fe88ad414615cc8d8e020617c8512e2abfe08b911b153a6fcc40d93e",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_02/shrub_02_1k.gltf"
+      ],
+      "shrub_02/1k/textures/shrub_02_arm_1k.jpg": [
+        "7186bf604d5c02f873aef6de2346cc06b6fa48f47d054edbef36d2c3772c0890",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_arm_1k.jpg"
+      ],
+      "shrub_02/1k/textures/shrub_02_diff_1k.jpg": [
+        "9956eff294034d70516d867e9668428a23d782feb3d4c34061dce5e44bacd5a8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_diff_1k.jpg"
+      ],
+      "shrub_02/1k/textures/shrub_02_nor_gl_1k.jpg": [
+        "54c24e433365d5410223b7ebd2b33042b80831f80976e10768114db5ef6911d7",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_02/shrub_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-nature-5",
+    "author": "Rico Cilliers"
+  },
+  "shrub_03": {
+    "files": {
+      "shrub_03/1k/shrub_03.bin": [
+        "bf4df21e6d2a2bc5f00b4c9142f776171fe7da00cf960001825748067af542b6",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin"
+      ],
+      "shrub_03/1k/shrub_03_1k.gltf": [
+        "b76d7c14bc027e834e82d3f984c32b5d060e62908aa90ff9420a637ca253a8ea",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_03/shrub_03_1k.gltf"
+      ],
+      "shrub_03/1k/textures/shrub_03_arm_1k.jpg": [
+        "3e2b16812a623037138eedace958210c5f3443a827bbe69663045bba5612f815",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_arm_1k.jpg"
+      ],
+      "shrub_03/1k/textures/shrub_03_diff_1k.jpg": [
+        "3cadc7aba46d3aabbd7d6d2b1d04aa32e2a7da0bc87c2d38ef3cb1ee42cb03ec",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_diff_1k.jpg"
+      ],
+      "shrub_03/1k/textures/shrub_03_nor_gl_1k.jpg": [
+        "ff856bacfce859b8a7555dd9a3b92fbd36b2e775d486be71df485afb4235d6c9",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_03/shrub_03_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-nature-5",
+    "author": "Rico Cilliers"
+  },
+  "shrub_04": {
+    "files": {
+      "shrub_04/1k/shrub_04.bin": [
+        "cb442c39682e54cc63f912aa78ab17a03566f947a61adbbbaaa6473166744f01",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_04/shrub_04.bin"
+      ],
+      "shrub_04/1k/shrub_04_1k.gltf": [
+        "782832cbc57e96686b78c6ef9df6234c25f564f78421c8ed4bd42c3631f5aeae",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_04/shrub_04_1k.gltf"
+      ],
+      "shrub_04/1k/textures/shrub_04_arm_1k.jpg": [
+        "d1085df021928b29b0f38dde7e58e9a2e304c4e8d838e390b37cf57f8aa492e8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_04/shrub_04_arm_1k.jpg"
+      ],
+      "shrub_04/1k/textures/shrub_04_diff_1k.jpg": [
+        "0b0fa0a474753d13f3093858cea79d0de05da1e6a0c5d6e181cd351080980b6c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_04/shrub_04_diff_1k.jpg"
+      ],
+      "shrub_04/1k/textures/shrub_04_nor_gl_1k.jpg": [
+        "200d791e0474495bfc876ba1c289dade669c6a5b124647c55bc840a875f6b51c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_04/shrub_04_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-nature-5",
+    "author": "Rico Cilliers"
+  },
+  "street_lamp_01": {
+    "files": {
+      "street_lamp_01/1k/street_lamp_01.bin": [
+        "c283db9b6d95835d9e8fc1692829acadcb21a0623b2daaa7231cec1440488401",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/street_lamp_01/street_lamp_01.bin"
+      ],
+      "street_lamp_01/1k/street_lamp_01_1k.gltf": [
+        "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_01/street_lamp_01_1k.gltf"
+      ],
+      "street_lamp_01/1k/textures/street_lamp_01_arm_1k.jpg": [
+        "4b5487a6c7ee300c3cf5449629e01c35409e5c7ac1695edb9fe69d4821853c7c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_arm_1k.jpg"
+      ],
+      "street_lamp_01/1k/textures/street_lamp_01_diff_1k.jpg": [
+        "3e9d3471b33eb1f8075ed741c2b1932103598626d057ca12ef38005ea5fcb165",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_diff_1k.jpg"
+      ],
+      "street_lamp_01/1k/textures/street_lamp_01_nor_gl_1k.jpg": [
+        "172af0fd7ed4999e9f520b9f56e1f357a6dba87adbd7b8aa87e0a0b95840c63d",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-lighting",
+    "author": "Josh Dean"
+  },
+  "street_lamp_02": {
+    "files": {
+      "street_lamp_02/1k/street_lamp_02.bin": [
+        "e544c04855dcf728ff2724f691f6784690b8ba3ac323a9a332e56b271ffe1d7c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/street_lamp_02/street_lamp_02.bin"
+      ],
+      "street_lamp_02/1k/street_lamp_02_1k.gltf": [
+        "3a8a42486c5dc4538a8b44aeeef502c64a1c9d0d42fa5610e37886c355337ff8",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_02/street_lamp_02_1k.gltf"
+      ],
+      "street_lamp_02/1k/textures/street_lamp_02_arm_1k.jpg": [
+        "a1e2d654e7d5d48a1fdfbf720840192d171df54e5ea5f055145d0472d617eede",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_02/street_lamp_02_arm_1k.jpg"
+      ],
+      "street_lamp_02/1k/textures/street_lamp_02_diff_1k.jpg": [
+        "19882567313dd43fef60f9fa41a4c55f81a957f9fee539e931fc36a32e386b6c",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_02/street_lamp_02_diff_1k.jpg"
+      ],
+      "street_lamp_02/1k/textures/street_lamp_02_nor_gl_1k.jpg": [
+        "fdd9fb26ca853020ed156fdd84e90ce3f9a68bf94edf71c0ffe72add67e316c6",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_02/street_lamp_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-models-lighting",
+    "author": "Josh Dean"
+  },
+  "vintage_oil_lamp": {
+    "files": {
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_arm_1k.jpg": [
+        "004b7b6238632e4fc9e2ad7e76529caa292cfd96f5a42d6564531207f25c3e92",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_arm_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_diff_1k.jpg": [
+        "a96cc1383fb056618eca80a0cf4ae192286c8752f8e83cb52f9fec02ca94a471",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_diff_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_flame_diff_1k.jpg": [
+        "827c6a4fa9274141636cee9415f416a32937f2f257901bbe8488b22b862509f1",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_flame_diff_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_glass_arm_1k.jpg": [
+        "0ef2b0eb2087895851be979afc5ccb2c11076f71bc667f9e586b7f8038efc158",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_glass_arm_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_glass_diff_1k.jpg": [
+        "dbe33017c012a00c74419bb8f05b16a2eeee5e06e2ceab49a80462d25c7a7c0a",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_glass_diff_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_glass_nor_gl_1k.jpg": [
+        "2752589c8f6c7724bf2aa5d097010bd9257fff8ca0f85add13ec2ac702909df0",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_glass_nor_gl_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/textures/vintage_oil_lamp_nor_gl_1k.jpg": [
+        "54db7efff64c4117782e25851544a0eb4881e5e28a13a06917a16d15ce26b1db",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_oil_lamp/vintage_oil_lamp_nor_gl_1k.jpg"
+      ],
+      "vintage_oil_lamp/1k/vintage_oil_lamp.bin": [
+        "4064065c8e288beaa58639c139c801db337bfc6183e73378a9177157f0587167",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/vintage_oil_lamp/vintage_oil_lamp.bin"
+      ],
+      "vintage_oil_lamp/1k/vintage_oil_lamp_1k.gltf": [
+        "ae570b98ea30b0337f62d8e7f551c03a05de00b238f3fac8f1ca5a1f1dbd1add",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_oil_lamp/vintage_oil_lamp_1k.gltf"
+      ]
+    },
+    "repo": "polyhaven-models-lighting",
+    "author": "Monsta3D"
+  },
+  "white_plaster_02": {
+    "files": {
+      "white_plaster_02/1k/white_plaster_02_arm_1k.jpg": [
+        "2bb1115821715dfd8bbd1c5a294a5bb43b97d5c46b1aa8aa8f744bcaf5eeeb10",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_arm_1k.jpg"
+      ],
+      "white_plaster_02/1k/white_plaster_02_diff_1k.jpg": [
+        "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg"
+      ],
+      "white_plaster_02/1k/white_plaster_02_nor_gl_1k.jpg": [
+        "eb572ca3630d5bfde72e2601b1f02412da23ca005cd19384dced8690be4cb783",
+        "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_nor_gl_1k.jpg"
+      ]
+    },
+    "repo": "polyhaven-textures-concrete-3",
+    "author": "Rob Tuytel"
+  },
+  "wooden_bookshelf_worn": {
+    "files": {
+      "wooden_bookshelf_worn/1k/textures/wooden_bookshelf_worn_arm_1k.jpg": [
+        "41b3aca38fb55cb300d971016a597c80425da3744a6d33d82fe78f9dbe609eaa",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_arm_1k.jpg"
+      ],
+      "wooden_bookshelf_worn/1k/textures/wooden_bookshelf_worn_diff_1k.jpg": [
+        "970f60178decadd0d8fb1e5872f718350a49b027fd69469210c41ead350cba56",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_diff_1k.jpg"
+      ],
+      "wooden_bookshelf_worn/1k/textures/wooden_bookshelf_worn_nor_gl_1k.jpg": [
+        "90ffb1b3f7bb638d5a7e1a2b244a260d623e314a6010a6b8c23c57203e510ac9",
+        "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_nor_gl_1k.jpg"
+      ],
+      "wooden_bookshelf_worn/1k/wooden_bookshelf_worn.bin": [
+        "170758113b50132380ab46943f6eab18f2714460dead065aae37241a94abf0f9",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_bookshelf_worn/wooden_bookshelf_worn.bin"
+      ],
+      "wooden_bookshelf_worn/1k/wooden_bookshelf_worn_1k.gltf": [
+        "a1c5b3f1e71ae0b5eb73047e8097bceaa5f17e5d2d0d7ae1b8053d5ec0878fc6",
+        "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf"
+      ]
+    },
+    "repo": "polyhaven-models-furniture",
+    "author": "Ulan Cabanilla"
+  }
+}
