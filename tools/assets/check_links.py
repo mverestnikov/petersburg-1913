@@ -46,3 +46,8 @@ for url in urls:
     except Exception as error:
         result[url] = dict(error=str(error))
 Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
+
+# Surface results in the check even when artifact storage is inaccessible.
+for url, value in result.items():
+    line = json.dumps([url, value], ensure_ascii=True).replace('%', '%25')
+    print('::notice::' + line[:12000])
