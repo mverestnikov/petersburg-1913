@@ -1,0 +1,24 @@
+name: City experiment
+on:
+  push:
+    branches: [iteration4-city]
+  workflow_dispatch:
+    inputs:
+      bbox:
+        description: West,south,east,north
+        default: '30.31952,59.932005,30.32848,59.936495'
+        required: true
+permissions:
+  contents: read
+jobs:
+  city:
+    runs-on: ubuntu-latest
+    env:
+      BBOX: ${{ inputs.bbox || '30.31952,59.932005,30.32848,59.936495' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python city/download.py "$BBOX"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: osm
+          path: district.osm
