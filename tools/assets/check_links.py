@@ -50,7 +50,7 @@ Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
 # Public download search. Only report metadata.
 import re
 import html
-from urllib.parse import urljoin
+
 
 def notice(data):
     print("::notice::" + json.dumps(data, ensure_ascii=False).replace("%", "%25")[:8000])
@@ -58,7 +58,7 @@ def notice(data):
 for url, value in result.items():
     if 'models/0e4' in url or 'models/db4' in url:
         notice(value)
-for url in ['https://piter3d.ru/zdanija/kazanskij-sobor-suvenir.html','https://piter3d.ru/sitemap.xml']:
+for url in ['https://piter3d.ru/zdanija/dom-kompanii-zinger.html']:
     try:
         with urlopen(url, timeout=20) as r:
             raw = r.read(3000000).decode('utf8', errors='replace')
@@ -82,7 +82,7 @@ notice({q: v if isinstance(v,str) else [m for m in v if re.search('cathedral|kaz
         for q,v in result.items() if not q.startswith('https')})
 Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
 
-for uid in ['f63be236646745ccbaf657ba5e599a79', 'b608d693abd44c02aa6bb32a9b29a497',
+for uid in ['b309d4f8ff4040aba5cfb0b64f30213d', 'f63be236646745ccbaf657ba5e599a79', 'b608d693abd44c02aa6bb32a9b29a497',
             '0e4afd578af748ceb5844c4d12a76b49']:
     try:
         with urlopen(api + 'models/' + uid, timeout=20) as response:
@@ -101,4 +101,15 @@ for q in ['Dom Zingera','Zingera','Zinger House','House of Books','Dom Knigi',
                           if re.search('zing|sing|kaz|sobor|spb|knig|nevsk|петер|зинг|невск|книг',m['name'],re.I)]
     except Exception as error:
         matches[q] = str(error)
-notice(matches)
+result['alternate_names'] = matches
+downloads = {}
+for uid in ['b608d693abd44c02aa6bb32a9b29a497','f63be236646745ccbaf657ba5e599a79',
+            'db4460e67e164cdcb33b0c3ba31c641d']:
+    try:
+        with urlopen(api + 'models/' + uid + '/download', timeout=20) as response:
+            downloads[uid] = list(json.load(response).keys())
+    except Exception as error:
+        downloads[uid] = str(error)
+notice(downloads)
+result['anonymous_download'] = downloads
+Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
