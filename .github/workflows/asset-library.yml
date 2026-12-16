@@ -22,6 +22,8 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y blender python3-pil
+          trap 'tail -15 /tmp/process.log | while read -r line; do echo "::warning::$line"; done' ERR
+          exec > >(tee /tmp/process.log) 2>&1
           /usr/bin/python3 tools/assets/download.py
           blender -b --factory-startup --python-exit-code 1 -P tools/assets/audit.py
           /usr/bin/python3 tools/assets/prepare.py

@@ -51,3 +51,34 @@ Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
 for url, value in result.items():
     line = json.dumps([url, value], ensure_ascii=True).replace('%', '%25')
     print('::notice::' + line[:12000])
+
+# Inspect the public product descriptions and terms, without copying files.
+import re
+import html
+from urllib.parse import urljoin
+
+def notice(data):
+    print("::notice::" + json.dumps(data, ensure_ascii=False).replace("%", "%25").replace("\n", " ")[:9000])
+
+def inspect_page(url):
+    try:
+        with urlopen(url, timeout=20) as r:
+            raw = r.read(3000000).decode('utf8', errors='replace')
+        links = [urljoin(url, s) for s in re.findall(r'(?:href=["\']|<loc>)([^"\'<> ]+)', raw)]
+        matches = sorted(set(s for s in links if re.search('zinger|singer|kazansk|licen|licen[sz]|litsenz|kontakt|contact|ofer|prav|uslov|sitemap|download|sketchfab',s,re.I)))
+        clean = re.sub(r'<(script|style).*?</\1>', '', raw, flags=re.S | re.I)
+        body = ' '.join(html.unescape(re.sub('<[^>]*>', ' ', clean)).split())
+        notice([url, matches[:30], body[:4800] if '.xml' not in url else ''])
+        return matches
+    except Exception as e:
+        notice([url, str(e)])
+        return []
+
+links = inspect_page('https://piter3d.ru/zdanija/kazanskij-sobor-suvenir.html')
+links += inspect_page('https://piter3d.ru/sitemap.xml')
+for link in sorted(set(links)):
+    if link.startswith('https://piter3d.ru/') and re.search('zinger|singer|licen|kontakt|contact|ofert|uslov', link, re.I):
+        inspect_page(link)
+with urlopen(api + 'models/0e4afd578af748ceb5844c4d12a76b49', timeout=20) as response:
+    model = json.load(response)
+    notice([model['description'], model['user']['profileUrl']])
