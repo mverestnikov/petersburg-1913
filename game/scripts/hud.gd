@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Plan = preload("res://scripts/plan.gd")
 var map_yaw: float = 39
 var touch: bool = false
 var stick: Vector2
@@ -55,24 +56,26 @@ func draw_map() -> void:
 	canvas.draw_circle(c,91,Color("524942"))
 	canvas.draw_arc(c,94,0,TAU,96,gold,2,true)
 	canvas.draw_set_transform(c,deg_to_rad(map_yaw))
-	for y: int in [-14,14,48]:
+	for y: int in [14,48]:
 		for i in range(-3,4):
-			if y!=-14 or abs(i)>1:
-				canvas.draw_rect(Rect2(Vector2(i*21-9,y-12 if y<0 else y),Vector2(18,12)),Color("352e2b"))
+			canvas.draw_rect(Rect2(Vector2(i*21-9,y),Vector2(18,12)),Color("352e2b"))
 	canvas.draw_rect(Rect2(-89,-8,178,16),Color("a59882"))
-	canvas.draw_arc(Vector2(0,-47),26,0,PI,32,gold,4)
-	canvas.draw_circle(Vector2(0,-47),10,gold)
+	for side: int in [-1,1]:
+		var start: float = PI if side<0 else PI*1.5
+		canvas.draw_arc(Vector2(side*Plan.HALF_PORTICO,Plan.END_Z),Plan.RADIUS,start,start+Plan.SWEEP,24,gold,4)
+	canvas.draw_line(Vector2(-18,Plan.PORTICO_Z),Vector2(18,Plan.PORTICO_Z),gold,4)
+	canvas.draw_circle(Vector2(0,Plan.CENTRE_Z),9,gold)
 	var marker: Vector2 = pos.limit_length(84)
 	canvas.draw_circle(marker,7,ink)
 	canvas.draw_circle(marker,5,gold)
 	canvas.draw_set_transform(Vector2.ZERO)
-	canvas.draw_string(font,Vector2(163,49),"N",0,-1,18,gold)
+	canvas.draw_string(font,c+Vector2.DOWN.rotated(deg_to_rad(map_yaw))*85+Vector2(-6,6),"N",0,-1,18,gold)
 	canvas.draw_rect(Rect2(217,28,246,66),ink)
 	canvas.draw_string(font,Vector2(233,54),"Санкт-Петербургъ, 1913",0,-1,17,gold)
 	canvas.draw_string(font,Vector2(233,79),"Невский проспектъ",0,-1,17,Color.WHITE)
 	if label_time>0:
 		canvas.draw_rect(Rect2(24,230,260,42),ink)
-		canvas.draw_string(font,Vector2(36,258),"Казанский соборъ · %d м" % roundi(pos.distance_to(Vector2(0,-45))),0,-1,18,gold)
+		canvas.draw_string(font,Vector2(36,258),"Казанский соборъ · %d м" % roundi(pos.distance_to(Vector2(0,Plan.CENTRE_Z))),0,-1,18,gold)
 	if touch:
 		var center: Vector2 = Vector2(148,canvas.size.y-144)
 		canvas.draw_circle(center,96,ink)
