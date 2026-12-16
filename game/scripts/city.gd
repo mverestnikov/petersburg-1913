@@ -1,5 +1,8 @@
 extends "res://scripts/geometry.gd"
 
+enum Quality { AUTO, FULL, ECONOMY }
+@export var quality: Quality = Quality.AUTO
+@export var cool: bool = false
 @export var shadows: bool = true
 @export var reflections: bool = true
 @export var lanterns: bool = true
@@ -196,7 +199,7 @@ func house(x: float,z: float,n: int) -> void:
 				node.add_child(glow)
 				glow.position = Vector3(u,2,1.1)
 				glow.light_color = Color("ffbf64")
-				glow.light_energy = 1.8
+				glow.light_energy = 1.05
 				glow.omni_range = 4
 			if i==0:
 				piece(u,1.58,.48,1.55,3.16,.22,"55332c")
@@ -400,7 +403,7 @@ func cathedral() -> void:
 				wing.add_child(uplight)
 				uplight.position = Vector3(0,2,6.7)
 				uplight.light_color = Color("ffac53")
-				uplight.light_energy = 4
+				uplight.light_energy = 1.55
 				uplight.omni_range = 8
 			begin(wing)
 			var rows: Array[float] = [-5.4,-1.8,1.8,5.4]
@@ -494,7 +497,7 @@ func lamp(x: float,z: float) -> void:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		finish().material_override = m
 		var gradient: Gradient = Gradient.new()
-		gradient.colors = PackedColorArray([Color(1,.66,.2,.58),Color(1,.37,.09,.13),Color(1,.22,.04,0)])
+		gradient.colors = PackedColorArray([Color(1,.66,.2,.34),Color(1,.37,.09,.07),Color(1,.22,.04,0)])
 		gradient.offsets = PackedFloat32Array([0,.33,1])
 		var glow_map: GradientTexture2D = GradientTexture2D.new()
 		glow_map.gradient = gradient
@@ -505,31 +508,49 @@ func lamp(x: float,z: float) -> void:
 			var glow: Sprite3D = Sprite3D.new()
 			node.add_child(glow)
 			glow.texture = glow_map
-			glow.pixel_size = .071
+			glow.pixel_size = .045
 			glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			glow.position = Vector3(s*.89,5.55,.18)
 		var l: OmniLight3D = OmniLight3D.new()
 		node.add_child(l)
 		l.position.y = 4
 		l.light_color = Color("ffae59")
-		l.light_energy = 6
+		l.light_energy = 3.2
 		l.omni_range = 10
 
 func light() -> void:
+	var economy: bool = quality==Quality.ECONOMY or (quality==Quality.AUTO and OS.has_feature("web"))
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	add_child(sun)
-	sun.rotation_degrees = Vector3(-32,-42,0)
-	sun.light_color = Color("aecfff")
-	sun.light_energy = .43
-	sun.shadow_enabled = shadows
-	sun.directional_shadow_max_distance = 160
+	sun.rotation_degrees = Vector3(-23,52,0)
+	sun.light_color = Color("b1c6ec" if cool else "ffd1b4")
+	sun.light_energy = .25
+	sun.shadow_enabled = shadows and not economy
+	sun.shadow_blur = 1.6
+	sun.directional_shadow_max_distance = 90
+	sun.directional_shadow_blend_splits = true
 	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("526079")
+	env.sky = Sky.new()
+	var atmosphere: ShaderMaterial = ShaderMaterial.new()
+	atmosphere.shader = preload("res://assets/materials/dusk.gdshader")
+	env.sky.sky_material = atmosphere
+	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("a3b6da")
-	env.ambient_light_energy = .63
+	env.ambient_light_color = Color("99aed9" if cool else "abb5cf")
+	env.ambient_light_energy = .44
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = .82
+	env.tonemap_white = 3.2
+	env.adjustment_enabled = true
+	env.adjustment_saturation = .95
+	env.adjustment_contrast = 1.12
+	env.fog_enabled = true
+	env.fog_light_color = Color("8797b4" if cool else "b09ba6")
+	env.fog_density = .0038
+	env.fog_sky_affect = .18
 	get_viewport().world_3d.environment = env
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if economy else Viewport.MSAA_2X
 
 func person(parent: Node3D,coat: String) -> Node3D:
 	var body: Node3D = group(parent)
