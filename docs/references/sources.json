@@ -8,7 +8,8 @@
     "sha1": "003847da3c300bb06cd2c2309c54d09dd5ecd34f",
     "source": "https://commons.wikimedia.org/wiki/File:Plan_SPB_Suvorin_1913.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Plan_SPB_Suvorin_1913.jpg",
-    "status": "downloaded"
+    "status": "downloaded",
+    "publish": true
   },
   {
     "path": "maps/1913/iodko-1913.jpg",
@@ -18,7 +19,8 @@
     "purpose": "Независимый план для сверки топологии; масштаб 300 саженей на дюйм (~1:25200).",
     "source": "https://commons.wikimedia.org/wiki/File:Plan_SPB_Iodko_1913.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Plan_SPB_Iodko_1913.jpg",
-    "status": "downloaded"
+    "status": "downloaded",
+    "publish": true
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-1900.jpg",
@@ -28,7 +30,8 @@
     "purpose": "Боковой ракурс, купол, барабан, портик, колонны и цоколь.",
     "source": "https://commons.wikimedia.org/wiki/File:Kazan_Cathedral_in_1900.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Kazan_Cathedral_in_1900.jpg",
-    "status": "not_downloaded"
+    "status": "not_downloaded",
+    "publish": false
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-postcard-101.jpg",
@@ -38,7 +41,8 @@
     "purpose": "Вид колоннады с ограждением, центральная часть храма, балюстрада.",
     "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospekt_SPb_000000101_1_m.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Nevsky_prospekt_SPb_000000101_1_m.jpg",
-    "status": "not_downloaded"
+    "status": "not_downloaded",
+    "publish": false
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-postcard-184.jpg",
@@ -48,7 +52,8 @@
     "purpose": "Памятник Барклаю-де-Толли, конечный портик, каннелюры и фонарь.",
     "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospekt_SPb_000000184_1_m.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Nevsky_prospekt_SPb_000000184_1_m.jpg",
-    "status": "not_downloaded"
+    "status": "not_downloaded",
+    "publish": false
   },
   {
     "path": "streets/nevsky-prospect/nevsky-tram-1911-1917.jpg",
@@ -58,7 +63,8 @@
     "purpose": "Ритм фасадов, маркизы, трамваи, экипажи, толпа. Не доказательство точного маршрута у собора в 1913.",
     "source": "https://commons.wikimedia.org/wiki/File:Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
-    "status": "downloaded"
+    "status": "downloaded",
+    "publish": true
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-photochrom-1896.jpg",
@@ -68,7 +74,8 @@
     "purpose": "Front view from Nevsky: colonnade, porticos, dome, monument and road surface. Coronation-era decorations are not evidence of 1913 conditions.",
     "source": "https://commons.wikimedia.org/wiki/File:Kazanskiy.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Kazanskiy.jpg",
-    "status": "not_downloaded"
+    "status": "not_downloaded",
+    "publish": true
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-book-1913.jpg",
@@ -79,6 +86,86 @@
     "source": "https://commons.wikimedia.org/wiki/File:Kazan_Cathedral,_Saint_Petersburg,_c._1913.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Kazan_Cathedral%2C_Saint_Petersburg%2C_c._1913.jpg",
     "sha1": "f3fd560fdecae606e68d895f338778f82e5a8c63",
-    "status": "not_downloaded"
+    "status": "not_downloaded",
+    "publish": true
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-loc-1880.jpg",
+    "date": "1880",
+    "creator": "Library of Congress, LCCN2014646331",
+    "rights": "PD-US / Public Domain Mark (Commons)",
+    "purpose": "Earlier architectural reference; not 1913 square conditions.",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazan_Cathedral%2C_St._Petersburg%2C_Russia_LCCN2014646331.jpg",
+    "commons_file": "File:Kazan Cathedral, St. Petersburg, Russia LCCN2014646331.jpg",
+    "status": "not_downloaded",
+    "publish": true,
+    "sha1": "67b589cc6dbdc203a21fe4651b95f21ba02decc6"
+  },
+  {
+    "path": "streets/nevsky-prospect/nevsky-gostiny-duma-1902.jpg",
+    "date": "1902 (publication)",
+    "creator": "Henry Norman; Internet Archive Book Images",
+    "rights": "PD-US (published in New York in 1902); Flickr Commons no known restrictions",
+    "purpose": "Gostiny Dvor, Duma tower, street frontage, horse-drawn transport; pre-Singer context.",
+    "source": "https://commons.wikimedia.org/wiki/File:All_the_Russias-_travels_and_studies_in_contemporary_European_Russia%2C_Finland%2C_Siberia%2C_the_Caucasus%2C_and_Central_Asia_(1902)_(14597493308).jpg",
+    "commons_file": "File:All the Russias- travels and studies in contemporary European Russia, Finland, Siberia, the Caucasus, and Central Asia (1902) (14597493308).jpg",
+    "status": "not_downloaded",
+    "publish": true,
+    "sha1": "aab415cd3397d699d084a2d123724a99240abf6e"
+  },
+  {
+    "path": "landmarks/gostiny-dvor/gostiny-nevsky-pre1917.jpg",
+    "date": "before 1917",
+    "creator": "Unknown",
+    "rights": "PD-old / Public Domain Mark; US publication evidence to review",
+    "purpose": "Gostiny Dvor, street frontage and Duma tower.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospect_and_Gostiny_dvor_in_1900s.jpg",
+    "commons_file": "File:Nevsky prospect and Gostiny dvor in 1900s.jpg",
+    "status": "not_downloaded",
+    "publish": false
+  },
+  {
+    "path": "landmarks/city-duma/duma-1900-1917.jpg",
+    "date": "1900–1917",
+    "creator": "Unknown",
+    "rights": "PD-old; US publication evidence to review",
+    "purpose": "Duma tower and neighboring frontage.",
+    "source": "https://commons.wikimedia.org/wiki/File:City_duma.jpg",
+    "commons_file": "File:City duma.jpg",
+    "status": "not_downloaded",
+    "publish": false
+  },
+  {
+    "path": "landmarks/gostiny-dvor/gostiny-postcard-113.jpg",
+    "date": "1900–1917",
+    "creator": "Unknown; library postcard collection",
+    "rights": "Public Domain Mark; US publication evidence to review",
+    "purpose": "Gostiny Dvor historical postcard.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevsky_prospekt_SPb_000000113_1_m.jpg",
+    "commons_file": "File:Nevsky prospekt SPb 000000113 1 m.jpg",
+    "status": "not_downloaded",
+    "publish": false
+  },
+  {
+    "path": "streets/catherine-canal/canal-dubovskoy-1905.jpg",
+    "date": "1905",
+    "creator": "Nikolay Dubovskoy; State Russian Museum",
+    "rights": "PD-Art / PD-US (Commons)",
+    "purpose": "Painting, not a photograph; contextual canal atmosphere only.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nikolay_Dubovskoy_Na_Ekaterininskom_kanale_letom_1905.jpg",
+    "commons_file": "File:Nikolay Dubovskoy Na Ekaterininskom kanale letom 1905.jpg",
+    "status": "not_downloaded",
+    "publish": true
+  },
+  {
+    "path": "landmarks/singer-house/singer-modern-2014.jpg",
+    "date": "2014-07-27",
+    "creator": "Alex 'Florstein' Fedorov, Wikimedia Commons",
+    "rights": "CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/; original unchanged",
+    "purpose": "Modern geometry reference only; not evidence of 1913 details.",
+    "source": "https://commons.wikimedia.org/wiki/File:Singer_House_SPB_01.jpg",
+    "commons_file": "File:Singer House SPB 01.jpg",
+    "status": "not_downloaded",
+    "publish": true
   }
 ]
