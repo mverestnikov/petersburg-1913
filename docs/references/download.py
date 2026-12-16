@@ -15,14 +15,15 @@ ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "sources.json"
 LIMIT = 64 * 1024 * 1024
 UA = "Petersburg1913HistoricalReference/2.0 (https://github.com/mverestnikov/petersburg-1913)"
+ALLOWED_HOSTS = ("commons.wikimedia.org", "upload.wikimedia.org", "mf.b37mrtl.ru")
 
 def fetch(url, limit):
     for attempt in range(3):
         try:
-            if urlparse(url).scheme != "https" or urlparse(url).hostname not in ("commons.wikimedia.org", "upload.wikimedia.org"):
+            if urlparse(url).scheme != "https" or urlparse(url).hostname not in ALLOWED_HOSTS:
                 raise ValueError("Unexpected source host")
             with urlopen(Request(url, headers={"User-Agent": UA}), timeout=45) as response:
-                if urlparse(response.url).hostname not in ("commons.wikimedia.org", "upload.wikimedia.org"):
+                if urlparse(response.url).hostname not in ALLOWED_HOSTS:
                     raise ValueError("Unexpected redirect host")
                 data = response.read(limit + 1)
             if len(data) > limit:
