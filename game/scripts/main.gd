@@ -1,8 +1,12 @@
 extends "res://scripts/city.gd"
 
-@export var pitch: float = 60
-@export var yaw: float = 39
-@export var width: float = 44
+@export_group("Camera")
+@export var perspective: bool = true
+@export_range(10,75) var pitch: float = 14
+@export_range(35,80) var horizontal_fov: float = 77
+@export var yaw: float = 98
+@export var width: float = 22
+@export_group("")
 @export var force_touch: bool = false
 var player: CharacterBody3D = CharacterBody3D.new()
 var camera: Camera3D = Camera3D.new()
@@ -28,13 +32,19 @@ func _ready() -> void:
 	ring.material_override = halo
 	player.add_child(ring)
 	ring.position.y = .08
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE if perspective else Camera3D.PROJECTION_ORTHOGONAL
+	camera.fov = horizontal_fov
+	camera.near = .25
+	camera.far = 370
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	add_child(camera)
-	camera.position = player.position + camera.basis.z*95
+	camera.position = camera_target()
 	camera.size = width
 	build()
+	if not perspective:
+		# Orthographic rays start 95 m behind the focus plane.
+		get_viewport().world_3d.environment.fog_density = .00085
 	add_child(hud)
 	hud.map_yaw = yaw
 	hud.touch = force_touch
@@ -58,6 +68,15 @@ func direction(v: Vector2) -> Vector3:
 	d.y = 0
 	return camera.basis.x*v.x + d.normalized()*v.y
 
+func camera_target() -> Vector3:
+	# Keep the same horizontal span at the focus plane in either projection.
+	if not perspective:
+		return player.position + camera.basis.z*95
+	var distance: float = width/(2*tan(deg_to_rad(horizontal_fov*.5)))
+	var aspect: float = camera.get_viewport().get_visible_rect().size.aspect()
+	# Leave more space ahead, including on wide touch screens.
+	return player.position + camera.basis.z*distance + camera.basis.y*(width*.21/aspect)
+
 func walk(v: Vector2,run: bool,dt: float) -> void:
 	player.velocity = direction(v.limit_length())*(5.0 if run else 1.8)
 	player.move_and_slide()
@@ -66,24 +85,39 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 		hero.rotation.y = lerp_angle(hero.rotation.y,atan2(player.velocity.x,player.velocity.z),1-exp(-14*dt))
 		phase += dt*speed*3.6
 	stride(hero,sin(phase)*minf(speed,.55))
-	camera.position = camera.position.lerp(player.position+camera.basis.z*95,1-exp(-7*dt))
+	camera.position = camera.position.lerp(camera_target(),1-exp(-7*dt))
 
 func _physics_process(dt: float) -> void:
 	var v: Vector2 = Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
-	width = clampf(width+dt*26*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),23,110)
+	width = clampf(width+dt*26*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),16,110)
 	camera.size = width
 	traffic(dt)
 	hud.pos = Vector2(player.position.x,player.position.z)
-	for part in hidden_parts:
-		part.show()
-	hidden_parts.clear()
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(player.position+Vector3.UP*.7,player.position+camera.basis.z*95,2)
+	update_occlusion()
+
+func update_occlusion() -> void:
+	var blockers: Array[Node3D] = []
+	var excluded: Array[RID] = []
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	for i in 6:
-		var hit: Dictionary = space.intersect_ray(query)
-		if hit.is_empty():
-			break
-		hidden_parts.append(hit.collider)
-		hit.collider.hide()
-		query.exclude = query.exclude + [hit.rid]
+	for height: float in [.15,.95,1.82]:
+		var start: Vector3 = player.position + Vector3.UP*height
+		var end: Vector3 = camera.global_position
+		if not perspective:
+			end = start + camera.basis.z*95
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(start,end,2)
+		ray.hit_from_inside = true
+		while excluded.size()<16:
+			ray.exclude = excluded
+			var hit: Dictionary = space.intersect_ray(ray)
+			if hit.is_empty():
+				break
+			excluded.append(hit.rid)
+			blockers.append(hit.collider)
+	for part in hidden_parts:
+		if not blockers.has(part):
+			part.show()
+	for part in blockers:
+		if not hidden_parts.has(part):
+			part.hide()
+	hidden_parts = blockers

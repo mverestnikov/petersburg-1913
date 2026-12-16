@@ -13,7 +13,8 @@ bool road=z<7.88;
 bool walk=z<14. && z>8.12;
 if(world.y>0.005 && !walk){
 	ALBEDO=COLOR.rgb;
-	ROUGHNESS=.21;
+	ROUGHNESS=.36;
+	METALLIC=z<3. ? .76 : 0.;
 }else{
 	vec2 uv=p*(road?vec2(2.7,4.9):(walk?vec2(.86,1.33):vec2(1.4,2.4)));
 	uv.x+=mod(floor(uv.y),2.)*.5;
@@ -22,13 +23,25 @@ if(world.y>0.005 && !walk){
 	float joint=smoothstep(.4,.51,length(max(edge-.32,vec2(0.)))+.32);
 	float wet=.5+.24*sin(p.x*1.14+sin(p.y*3.))+.23*sin(p.y*1.83+p.x*.72);
 	ALBEDO=COLOR.rgb*(.92+.19*n-.19*joint-.13*wet);
-	ROUGHNESS=road?.38-.21*wet:.69;
+	ROUGHNESS=road?.54-.27*wet+.22*joint:.75;
+	SPECULAR=road?.36:.18;
+	NORMAL=normalize(NORMAL + vec3(dFdx(joint),dFdy(joint),0.)*.095);
 	if(reflections && road){
-		float dx=mod(p.x+16.+.41*(n-.5),16.)-8.;
-		float dist=abs(abs(dx)-.89);
-		float glow=exp(-dist*2.7-(8.-z)*.41);
-		float streak=(.22+n)*(.35+wet)*(1.-joint);
-		EMISSION=vec3(1.,.51,.19)*glow*streak+vec3(.11,.14,.21)*wet*(.21+n*.34);
+		// Intersect the reflected viewing ray with the lantern plane.
+		vec3 eye=(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz;
+		vec2 along=eye.xz/max(length(eye.xz),.001);
+		vec2 across=vec2(-along.y,along.x);
+		vec2 virtual_pos=p-5.*eye.xz/max(eye.y,.13);
+		float light=0.;
+		for(int side=-1;side<=1;side+=2){
+			vec2 delta=virtual_pos-vec2(clamp(round((virtual_pos.x-8.)/16.)*16.+8.,-72.,72.),float(side)*8.6);
+			float spread=abs(dot(delta,across))+.48*abs(n-.5);
+			float trail=abs(dot(delta,along));
+			light+=exp(-1.25*spread-.08*trail);
+		}
+		float streak=(.25+n*n)*(.26+wet)*(1.-joint);
+		EMISSION=vec3(1.65,.78,.28)*light*streak+vec3(.055,.058,.085)*wet;
+
 	}
 }
 }"
