@@ -38,6 +38,14 @@ func model(parent: Node3D,asset: String) -> Node3D:
 				# Godot 4.7 can omit this flag on surface zero despite COLOR_0.
 				mat.vertex_color_use_as_albedo = true
 				mat.vertex_color_is_srgb = true
+				if mat.resource_name in ["cloth","foliage","bronze","enamel"]:
+					var detail: String = {"cloth":"wool","foliage":"canopy"}.get(mat.resource_name,"patina")
+					mat.albedo_texture = load(MODELS+detail+".png")
+					mat.normal_enabled = true
+					mat.normal_texture = load(MODELS+detail+"_n.png")
+					mat.normal_scale = .44
+					mat.uv1_scale = Vector3.ONE*(3.0 if detail=="wool" else 1.25)
+					mat.albedo_color = Color(1.18,1.18,1.18)
 				if mat.resource_name in ["stone","plaster","wood"]:
 					var tile: String = {"wood":"oak","plaster":"plaster","stone":"lime"}[mat.resource_name]
 					var ext: String = ".png" if tile=="lime" else ".jpg"
@@ -91,13 +99,10 @@ func build() -> void:
 				piece(middle,.085,z-4+k*2,width-.14,.016,1.93,"516440" if k%2 else "4c6143")
 			for i in int(width/1.5):
 				var bush: float = 1+.22*sin(i*7+row)
-				if side>0:
-					var spray: Node3D = model(self,"lilac")
-					spray.position = Vector3(10+i*1.5,.1,z-4)
-					spray.rotation.y = i*2.39
-					spray.scale = Vector3.ONE*bush
-					continue
-				piece(side*(10+i*1.5),.44,z-4,1.9,bush,1.38,"637244" if i%3 else "536744",2)
+				var spray: Node3D = model(self,"lilac")
+				spray.position = Vector3(side*(10+i*1.5),.1,z-4)
+				spray.rotation.y = i*2.39
+				spray.scale = Vector3.ONE*bush
 	finish()
 	embankment()
 	landmarks()
@@ -213,7 +218,7 @@ func house(x: float,z: float,n: int) -> void:
 	solid(node,Vector3(0,(h+4)/2,-6),Vector3(21,h-4,12))
 	for j in 2:
 		piece(0,h+1,-3-j*6,21,.25,6.6,DARK,0,-.31 if j==0 else .31,Vector3.RIGHT)
-		piece(6-j*12,h+2,-5,1.1,2.6,.9,wall)
+		piece(6-j*12,h+2,-5,1.1,2.6,.9,"af7962",0,0,Vector3.FORWARD,Finish.BRICK)
 		piece(6-j*12,h+3.3,-5,1.3,.24,1.1,DARK)
 	for side: int in [-1,1]:
 		piece(side*9.94,(h+4)/2,.12,.87,h-4,.36,STONE)
@@ -245,9 +250,9 @@ func house(x: float,z: float,n: int) -> void:
 			var cloth: String = "633342" if n%2 else COPPER
 			if style==1:
 				cloth = "c9ae85"
-			piece(u,3.46,.65,2.98,.16,1.49,cloth,0,.48,Vector3.RIGHT)
+			piece(u,3.46,.65,2.98,.16,1.49,cloth,0,.48,Vector3.RIGHT,Finish.CANVAS)
 			for stripe in 5:
-				piece(u-1.22+stripe*.6,3.5,.65,.25,.16,1.51,STONE,0,.48,Vector3.RIGHT)
+				piece(u-1.22+stripe*.6,3.5,.65,.25,.16,1.51,STONE,0,.48,Vector3.RIGHT,Finish.CANVAS)
 			if abs(i)==2 and lanterns:
 				var glow: OmniLight3D = OmniLight3D.new()
 				node.add_child(glow)
@@ -449,23 +454,9 @@ func column(x: float,z: float,extra: float = 0) -> void:
 func tree(x: float,z: float) -> void:
 	var node: Node3D = group(self,Vector3(x,0,z),true)
 	solid(node,Vector3(0,3,0),Vector3(.55,6,.55))
-	if z<0:
-		var linden: Node3D = model(node,"linden")
-		linden.rotation.y = x*2.4
-		linden.scale = Vector3.ONE*(1+.14*sin(x))
-		return
-	begin(node)
-	piece(0,2,0,.42,4,.42,"473531",1)
-	var phase: float = sin(x*7+z)
-	var height: float = 6.6+phase*1.15
-	for i in 9:
-		var a: float = phase+i*2.4
-		var radius: float = 1.74-i*.17
-		var crown: Vector3 = Vector3(sin(a)*radius,height-2.25+i*.49,cos(a)*radius)
-		beam(Vector3(0,2.3+i*.2,0),crown,.19,"503c32")
-		var tint: String = ["415741","677546","596939","89904e","778340"][(i+int(absf(x)))%5]
-		piece(crown.x,crown.y,crown.z,2.6+phase*.4,3.3,2.7,tint,2,.34*sin(a))
-	finish()
+	var linden: Node3D = model(node,"linden")
+	linden.rotation.y = x*2.4
+	linden.scale = Vector3.ONE*(1+.14*sin(x))
 
 func fence(x: float,z: float) -> void:
 	var node: Node3D = group(self,Vector3(x,0,z),true)

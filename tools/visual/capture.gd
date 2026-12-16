@@ -11,6 +11,10 @@ func shoot() -> void:
 	var camera: Camera3D = game.camera
 	for view: Array in [
 		["play",camera.position,game.player.position,44],
+		["arch",Vector3(6,4,2),Vector3(0,5,14),64],
+		["courtyard",Vector3(5,5,35),Vector3(13,6,48),58],
+		["west",Vector3(-45,6,2),Vector3(-52,6,14),65],
+		["park",Vector3(-27,4,-10),Vector3(-19,1,-24),53],
 		["avenue",Vector3(42,5.2,-4),Vector3(23,2,5.5),46],
 		["shop",Vector3(12,3,3),Vector3(18,3.7,14),55],
 		["tram",Vector3(37,3.5,-5),Vector3(26,1.9,1.86),43],

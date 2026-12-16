@@ -27,12 +27,12 @@ void fragment(){
     float rock=texture(granite,uv).r*2.08;
     vec2 slope=texture(relief,uv).rg-.5;
     float wet=smoothstep(-.3,.29,grain.x+.25*grain.y);
-    if(walk){
+    if(walk || z>=14.){
         rock=texture(slab,uv).r*1.24;
         slope=(texture(slab_n,uv).rg-.5)*.57;
     }
     if(world.y>0.005 && !walk){
-        ALBEDO=COLOR.rgb;
+        ALBEDO=COLOR.rgb*(.98+grain.z*.34);
         ROUGHNESS=.22;
         METALLIC=z<3. ? .76 : 0.;
     }else{

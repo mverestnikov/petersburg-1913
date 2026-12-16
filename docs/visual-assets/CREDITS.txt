@@ -23,3 +23,10 @@ https://github.com/mverestnikov/petersburg-1913/tree/ad6d90166472ddc15227d00c722
 Надписи переведены в геометрию из DejaVu Serif Bold.
 https://dejavu-fonts.github.io/License.html
 Godot и лицензии компонентов — https://godotengine.org/license/
+
+Материалы остальной сцены · Poly Haven, CC0 1.0
+Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/brick_wall_005
+Charlotte Baglioni — https://polyhaven.com/a/granite_tile
+Для процедурных объектов в RG сохранены компоненты карты нормалей,
+в B — яркость диффузной карты. Максимальная сторона 512 пикселей.
+Карты шерсти, листвы, газона и патинированного металла созданы для проекта.
