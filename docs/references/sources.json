@@ -200,7 +200,10 @@
     "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
     "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779579.jpg",
     "publish": true,
-    "status": "not_downloaded"
+    "status": "downloaded",
+    "sha256": "3c241ebe9ecc2a188f5915bf58e03b637f3516662b19a40d02d18e6e5cb4dccc",
+    "sha1": "c9441b04f458ee65cd435c25695fa488ce2f000b",
+    "bytes": 183082
   },
   {
     "path": "landmarks/singer-house/singer-eagle-zodchy-1906.jpg",
@@ -211,7 +214,10 @@
     "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
     "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779577.jpg",
     "publish": true,
-    "status": "not_downloaded"
+    "status": "downloaded",
+    "sha256": "7871ebd0bf7e9dc565434e0bcb9e4a9dc4209ed276b03c207f150e61448af924",
+    "sha1": "477982323689594a37a0e5e5e706ae63a3a81c8a",
+    "bytes": 200642
   },
   {
     "path": "landmarks/singer-house/singer-construction-1902-1903.jpg",
@@ -222,7 +228,10 @@
     "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
     "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779578.jpg",
     "publish": true,
-    "status": "not_downloaded"
+    "status": "downloaded",
+    "sha256": "c2fb90456d94773099ec7cbb0f59609c244c3a42f918512b466290ef1f08d18b",
+    "sha1": "9c9489b51cf22e87d679e78f3dcbe07898faf7c4",
+    "bytes": 217094
   },
   {
     "path": "streets/nevsky-prospect/nevsky-25-bulla-1913.jpg",
@@ -233,7 +242,10 @@
     "source": "https://commons.wikimedia.org/wiki/File:Nevsky_Prospect_25_1913.jpg",
     "commons_file": "File:Nevsky Prospect 25 1913.jpg",
     "publish": true,
-    "status": "not_downloaded"
+    "status": "downloaded",
+    "sha256": "ea09598c894bdc6c7cd64b7f96f7c2cc427091edf12034129b6e103bf59dc02d",
+    "sha1": "3b0f72b2317b4f4bd7669bd29f2d517127e1e33d",
+    "bytes": 1753514
   },
   {
     "path": "landmarks/kazan-cathedral/kazan-loc-photochrom-1890.jpg",
@@ -244,6 +256,9 @@
     "source": "https://commons.wikimedia.org/wiki/File:St._Petersbourg._La_Cath%C3%A9drale_de_N.D._De_Kasan_LCCN2017660346.jpg",
     "commons_file": "File:St. Petersbourg. La Cathédrale de N.D. De Kasan LCCN2017660346.jpg",
     "publish": true,
-    "status": "not_downloaded"
+    "status": "downloaded",
+    "sha256": "edff9841d0ad4947bec515ab8e762136811850f3464bb5c62b307e1c11a5fd2d",
+    "sha1": "3778e433e7bac0643ab538e0bbf1bdb5ef219590",
+    "bytes": 352193
   }
 ]
