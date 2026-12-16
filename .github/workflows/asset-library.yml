@@ -20,10 +20,11 @@ jobs:
           name: public-metadata
           path: report.json
       - run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-pil
-          trap 'tail -15 /tmp/process.log | while read -r line; do echo "::warning::$line"; done' ERR
-          exec > >(tee /tmp/process.log) 2>&1
-          /usr/bin/python3 tools/assets/download.py
-          blender -b --factory-startup --python-exit-code 1 -P tools/assets/audit.py
-          /usr/bin/python3 tools/assets/prepare.py
+          curl -fsSL --retry 2 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          curl -fsSL https://download.blender.org/release/Blender4.3/blender-4.3.2.sha256 -o /tmp/checksums
+          grep 'blender-4.3.2-linux-x64.tar.xz$' /tmp/checksums | cut -d' ' -f1 | sed 's|$|  /tmp/blender.tar.xz|' | sha256sum -c
+          tar xf /tmp/blender.tar.xz -C /tmp
+          python3 -m pip install Pillow
+          python3 tools/assets/download.py
+          /tmp/blender-4.3.2-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/assets/audit.py
+          python3 tools/assets/prepare.py

@@ -47,38 +47,37 @@ for url in urls:
         result[url] = dict(error=str(error))
 Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
 
-# Surface results in the check even when artifact storage is inaccessible.
-for url, value in result.items():
-    line = json.dumps([url, value], ensure_ascii=True).replace('%', '%25')
-    print('::notice::' + line[:12000])
-
-# Inspect the public product descriptions and terms, without copying files.
+# Public download search. Only report metadata.
 import re
 import html
 from urllib.parse import urljoin
 
 def notice(data):
-    print("::notice::" + json.dumps(data, ensure_ascii=False).replace("%", "%25").replace("\n", " ")[:9000])
+    print("::notice::" + json.dumps(data, ensure_ascii=False).replace("%", "%25")[:8000])
 
-def inspect_page(url):
+for url, value in result.items():
+    if 'models/0e4' in url or 'models/db4' in url:
+        notice(value)
+for url in ['https://piter3d.ru/zdanija/kazanskij-sobor-suvenir.html','https://piter3d.ru/sitemap.xml']:
     try:
         with urlopen(url, timeout=20) as r:
             raw = r.read(3000000).decode('utf8', errors='replace')
-        links = [urljoin(url, s) for s in re.findall(r'(?:href=["\']|<loc>)([^"\'<> ]+)', raw)]
-        matches = sorted(set(s for s in links if re.search('zinger|singer|kazansk|licen|licen[sz]|litsenz|kontakt|contact|ofer|prav|uslov|sitemap|download|sketchfab',s,re.I)))
+        links = re.findall(r'(?:href="|<loc>)([^"<> ]+)', raw)
+        matches = sorted(set(s for s in links if re.search('zinger|singer|kazansk|licen|uslov|download|sketchfab',s,re.I)))
         clean = re.sub(r'<(script|style).*?</\1>', '', raw, flags=re.S | re.I)
         body = ' '.join(html.unescape(re.sub('<[^>]*>', ' ', clean)).split())
-        notice([url, matches[:30], body[:4800] if '.xml' not in url else ''])
-        return matches
+        notice([url, matches[:20], body[:3500] if '.xml' not in url else ''])
     except Exception as e:
         notice([url, str(e)])
-        return []
 
-links = inspect_page('https://piter3d.ru/zdanija/kazanskij-sobor-suvenir.html')
-links += inspect_page('https://piter3d.ru/sitemap.xml')
-for link in sorted(set(links)):
-    if link.startswith('https://piter3d.ru/') and re.search('zinger|singer|licen|kontakt|contact|ofert|uslov', link, re.I):
-        inspect_page(link)
-with urlopen(api + 'models/0e4afd578af748ceb5844c4d12a76b49', timeout=20) as response:
-    model = json.load(response)
-    notice([model['description'], model['user']['profileUrl']])
+for query in ['St Petersburg','Saint Petersburg','Kazan Cathedral','Zinger','Singer House','Казанский','Зингер','Kazansky']:
+    url = api + 'search?' + urlencode(dict(type='models', q=query, downloadable='true', count=24))
+    try:
+        with urlopen(url, timeout=20) as response:
+            result[query] = [[m['name'],m['viewerUrl'],(m.get('license') or {}).get('label')]
+                             for m in json.load(response)['results']]
+    except Exception as e:
+        result[query] = str(e)
+notice({q: v if isinstance(v,str) else [m for m in v if re.search('cathedral|kazan|singer|zinger|собор|казан|зингер|nevsky|невск',m[0],re.I)]
+        for q,v in result.items() if not q.startswith('https')})
+Path('report.json').write_text(json.dumps(result, indent=2, ensure_ascii=False))
