@@ -1,0 +1,51 @@
+name: Import historical references
+on:
+  push:
+    branches: [docs/historical-references]
+    paths:
+      - '.github/workflows/import-historical-references.yml'
+      - 'docs/references/sources.json'
+      - 'docs/references/download.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: historical-reference-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/docs/historical-references'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/historical-references
+      - name: Validate and download approved originals
+        id: download
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 docs/references/download.py --stage 2>&1 | tee /tmp/reference-import.log
+      - name: Publish verified files
+        shell: bash
+        run: |
+          if git diff --cached --quiet; then
+            echo "No changes needed"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: import verified historical reference originals"
+          git push origin HEAD:docs/historical-references
+      - name: Upload import report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historical-reference-import-report
+          path: /tmp/reference-import.log
+          if-no-files-found: warn
+      - name: Report partial download failures
+        if: steps.download.outcome != 'success'
+        run: exit 1
