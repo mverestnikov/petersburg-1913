@@ -29,3 +29,5 @@ python3 -m http.server 8000 --directory build --bind 127.0.0.1
 Workflow Web создаёт артефакт petersburg-web. Для публикации выберите GitHub Actions в Settings → Pages, задайте Actions variable `PUBLISH_PAGES=true` и разрешите Pages и OIDC для workflow. Запустите его на основной ветке. Ссылка появится в deployment github-pages. Откройте её в браузере компьютера или Safari на iPad в альбомной ориентации. Без публикации можно раздать build в доверенной локальной сети командой `python3 -m http.server 8000 --directory build` и открыть на планшете адрес компьютера с портом 8000.
 
 [Итерация 2 и скриншоты](docs/city-assets/README.md) · [Отчёт, ограничения и устройство проекта](docs/report.md) · [Спецификации](openspec/changes/initial-playable-prototype)
+
+[Библиотека 3D-ассетов и материалов](docs/asset-library/index.md) · [Казанский собор и Дом Зингера](docs/asset-library/landmarks.md) · [Asset Showcase](docs/asset-library/README.md)
