@@ -49,5 +49,6 @@ orm_texture = ExtResource("arm")
         **audit.get(name,dict(triangles=None)), texture_pixels=sorted(sizes),
         bytes=sum((folder / (cache/p).relative_to(cache/name/'1k')).stat().st_size for p in info['files']) + (0 if model else asset.stat().st_size),
         path=str(asset), preview='docs/asset-library/'+name+'.jpg', godot='pending'))
+records.extend(json.loads(Path('tools/assets/landmarks.json').read_text()))
 Path('docs/asset-library/manifest.json').write_text(json.dumps(records,indent=2)+'\n')
 (library/'catalog.gd').write_text('extends RefCounted\n\nconst PATHS: Array[String] = [\n'+''.join('\t"res://'+r['path'][5:]+'",\n' for r in records)+']\n')

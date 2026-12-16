@@ -34,4 +34,5 @@ const PATHS: Array[String] = [
 	"res://assets/library/shop/vintage_oil_lamp/vintage_oil_lamp_1k.gltf",
 	"res://assets/library/materials/white_plaster_02/white_plaster_02.tres",
 	"res://assets/library/shop/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+	"res://assets/library/architecture/kazan_cathedral_02/kazan_cathedral_02.glb",
 ]

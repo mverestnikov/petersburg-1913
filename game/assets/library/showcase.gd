@@ -29,6 +29,8 @@ func _ready() -> void:
 	caption.add_theme_font_size_override("font_size", 22)
 	if "--capture" in OS.get_cmdline_user_args():
 		for i: int in PATHS.size():
+			if "--last" in OS.get_cmdline_user_args() and i != PATHS.size() - 1:
+				continue
 			display(i)
 			await RenderingServer.frame_post_draw
 			var image: Image = get_viewport().get_texture().get_image()
@@ -77,7 +79,7 @@ func display(i: int) -> void:
 	base_size = maxf(bounds.size.x, bounds.size.y * 1.78) * 1.25 + bounds.size.z * 0.45
 	camera.size = base_size
 	camera.position = Vector3(0, 0, base_size * 2)
-	pivot.rotation_degrees = Vector3(9, -15, 0)
+	pivot.rotation_degrees = Vector3(22, -15, 0) if id == "kazan_cathedral_02" else Vector3(9, -15, 0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_right"):

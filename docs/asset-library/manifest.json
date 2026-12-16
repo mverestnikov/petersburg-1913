@@ -876,5 +876,40 @@
     "path": "game/assets/library/shop/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
     "preview": "docs/asset-library/wooden_bookshelf_worn.jpg",
     "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "kazan_cathedral_02",
+    "category": "architecture",
+    "source": "https://sketchfab.com/3d-models/kazanskiy-kafedralniy-sobor-2-spb-b608d693abd44c02aa6bb32a9b29a497",
+    "author": "Dmitrii (@pankow)",
+    "license": "CC-BY-4.0",
+    "price": 0,
+    "period": "modern photogrammetry",
+    "download": "user supplied GLB",
+    "preparation": "cropped, rotated, estimated scale, distant views only",
+    "triangles": 32086,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2642436,
+    "path": "game/assets/library/architecture/kazan_cathedral_02/kazan_cathedral_02.glb",
+    "preview": "docs/asset-library/kazan_cathedral_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered",
+    "format": "GLB",
+    "note": "Xcode Photogrammetry. \nDataset: drone 120 shots + 200 shots from flickr.com",
+    "title": "Kazanskiy Kafedralniy Sobor #2, SPB",
+    "original": "docs/asset-library/originals/kazan_cathedral_02.glb",
+    "sha256_original": "2611a1d19e85853b64fa75e080113d4e0beecda0f5d8dbeb1278b357f2bebcfa",
+    "meshes": 1,
+    "materials": 1,
+    "dimensions_xyz_blender_m": [
+      155.9487,
+      157.9492,
+      74.0079
+    ],
+    "original_faces": 100000
   }
 ]

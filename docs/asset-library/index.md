@@ -6,6 +6,7 @@
 
 Объект | Файлы | Треугольники | Автор
 ---|---|---:|---
+[Казанский собор №2](kazan_cathedral_02.jpg) | [Модель и лицензия](landmarks.md) | 32086 | [Dmitrii](https://sketchfab.com/pankow)
 [Задвижка ворот](gate_latch_01.jpg) | [gate_latch_01](../../game/assets/library/architecture/gate_latch_01) | 5480 | [Desktoy](https://polyhaven.com/a/gate_latch_01)
 [Железные ворота](large_iron_gate.jpg) | [large_iron_gate](../../game/assets/library/architecture/large_iron_gate) | 38140 | [Josh Dean](https://polyhaven.com/a/large_iron_gate)
 [Фабричные фасады](modular_factory_facade.jpg) | [modular_factory_facade](../../game/assets/library/architecture/modular_factory_facade) | 175014 | [James Ray Cock](https://polyhaven.com/a/modular_factory_facade)

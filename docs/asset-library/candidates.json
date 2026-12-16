@@ -20,26 +20,6 @@
     "note": "Xcode Photogrammetry playing with YouTube drone video"
   },
   {
-    "name": "Казанский собор — версия 2",
-    "category": "architecture",
-    "source": "https://sketchfab.com/3d-models/kazanskiy-kafedralniy-sobor-2-spb-b608d693abd44c02aa6bb32a9b29a497",
-    "author": "Dmitrii (@pankow)",
-    "license": "CC-BY-4.0",
-    "price": 0,
-    "period": "modern photogrammetry",
-    "download": "enabled, anonymous download HTTP 401",
-    "preparation": "excluded",
-    "faces": 100000,
-    "triangles": null,
-    "texture_pixels": null,
-    "bytes": null,
-    "path": null,
-    "preview": null,
-    "godot": "not tested",
-    "format": null,
-    "note": "Xcode Photogrammetry. \nDataset: drone 120 shots + 200 shots from flickr.com"
-  },
-  {
     "name": "Дом Зингера",
     "category": "architecture",
     "source": "https://sketchfab.com/3d-models/house-of-the-singer-company-0e4afd578af748ceb5844c4d12a76b49",
