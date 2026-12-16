@@ -59,5 +59,26 @@
     "source": "https://commons.wikimedia.org/wiki/File:Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Saint_Petersburg_-_Nevsky_Prospekt_tram_and_street_life_postcard_(1911-1917)_-_Maksim_Bahdanovich_Museum.jpg",
     "status": "downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-photochrom-1896.jpg",
+    "date": "1896 (English description gives 1899)",
+    "creator": "Photochrom Prints Collection, Library of Congress, LC-DIG-ppmsc-03896",
+    "rights": "PD-US / Public Domain Mark (Commons)",
+    "purpose": "Front view from Nevsky: colonnade, porticos, dome, monument and road surface. Coronation-era decorations are not evidence of 1913 conditions.",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazanskiy.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/50/Kazanskiy.jpg",
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-book-1913.jpg",
+    "date": "1913 (publication date, illustration not photograph)",
+    "creator": "Russia, London: A. & C. Black, 1913; Internet Archive Book Images",
+    "rights": "PD-US (published 1913); Commons/Flickr: no known copyright restrictions",
+    "purpose": "Period illustration; useful for artistic context, not a measured photograph.",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazan_Cathedral,_Saint_Petersburg,_c._1913.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/16/Kazan_Cathedral%2C_Saint_Petersburg%2C_c._1913.jpg",
+    "sha1": "f3fd560fdecae606e68d895f338778f82e5a8c63",
+    "status": "not_downloaded"
   }
 ]
