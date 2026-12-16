@@ -190,5 +190,60 @@
     "sha256": "82d0564766a10809186385369f9fab465444a45dbb9514bd1b28cdf3ba3fdc06",
     "sha1": "acbabc0b4470906d69ae9769c2d717c076175560",
     "bytes": 5597765
+  },
+  {
+    "path": "landmarks/singer-house/singer-postcard-1905-1907.jpg",
+    "date": "1905–1907",
+    "creator": "Unknown postcard publisher; reproduction via Gateway to Russia",
+    "rights": "Public domain as identified by source (historical postcard)",
+    "purpose": "Completed facade, corner tower and adjacent streets before 1913; compare signage with dated sources.",
+    "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
+    "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779579.jpg",
+    "publish": true,
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/singer-house/singer-eagle-zodchy-1906.jpg",
+    "date": "1906 (publication)",
+    "creator": "Зодчий, 1906; photographer not identified; reproduction via Gateway to Russia",
+    "rights": "Public domain as identified by source; published 1906",
+    "purpose": "Original eagle sculpture and facade details, prior to removal in the Soviet period.",
+    "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
+    "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779577.jpg",
+    "publish": true,
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/singer-house/singer-construction-1902-1903.jpg",
+    "date": "1902–1903",
+    "creator": "Unknown photographer; reproduction via Gateway to Russia",
+    "rights": "Public domain as identified by source",
+    "purpose": "Construction-stage context, not finished 1913 appearance.",
+    "source": "https://www.gw2ru.com/travel/1643-singer-house-petersburg",
+    "url": "https://mf.b37mrtl.ru/rbthmedia/images/2022.12/original/6392f3e851de876794779578.jpg",
+    "publish": true,
+    "status": "not_downloaded"
+  },
+  {
+    "path": "streets/nevsky-prospect/nevsky-25-bulla-1913.jpg",
+    "date": "1913",
+    "creator": "Карл Булла (1853–1929)",
+    "rights": "Public Domain Mark (Commons); photograph of 1913 Romanov anniversary",
+    "purpose": "Direct 1913 reference for Nevsky 25 (cathedral clergy house) and immediate street context; ceremonial decorations not everyday conditions.",
+    "source": "https://commons.wikimedia.org/wiki/File:Nevsky_Prospect_25_1913.jpg",
+    "commons_file": "File:Nevsky Prospect 25 1913.jpg",
+    "publish": true,
+    "status": "not_downloaded"
+  },
+  {
+    "path": "landmarks/kazan-cathedral/kazan-loc-photochrom-1890.jpg",
+    "date": "1890 (LOC catalog)",
+    "creator": "Photoglob Co., publisher; Library of Congress ppmsca.52745",
+    "rights": "Public Domain Mark; LOC no known restrictions on publication; listed in Detroit Publishing 1905 catalog",
+    "purpose": "Historic color photochrom, facade and surroundings; earlier than 1913.",
+    "source": "https://commons.wikimedia.org/wiki/File:St._Petersbourg._La_Cath%C3%A9drale_de_N.D._De_Kasan_LCCN2017660346.jpg",
+    "commons_file": "File:St. Petersbourg. La Cathédrale de N.D. De Kasan LCCN2017660346.jpg",
+    "publish": true,
+    "status": "not_downloaded"
   }
 ]
