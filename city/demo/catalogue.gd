@@ -23,7 +23,7 @@ func _ready() -> void:
 		library.compose(flank,14,h,floors,i if i!=5 else 1,1)
 		library.piece(x,.06,2,width+.5,.13,5,"c7b49e")
 		for side in [-1,1]:
-			library.piece(x,h+1.46,-7+side*3.5,width+.22,.29,7.83,"656c73",0,side*.4,Vector3.RIGHT)
+			library.piece(x,h+1.46,-7+side*3.5,width+.22,.29,7.83,"656c73d2",0,side*.4,Vector3.RIGHT)
 		library.compose(Transform3D(Basis.IDENTITY,Vector3(x,0,0)),width,h,floors,i,3,1 if i==5 else 0)
 	library.finish().material_override=library.surface
 	library.flush()
@@ -36,7 +36,7 @@ func _ready() -> void:
 	print("City ready")
 
 func view(index: int) -> void:
-	var i := mini(5,index-1)
+	var i := clampi(index-1,0,5)
 	var x := (i-3)*34.
 	camera.position=Vector3(x+8,1.71,28.5 if i==5 else 23.8)
 	camera.fov=57

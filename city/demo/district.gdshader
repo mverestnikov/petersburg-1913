@@ -3,11 +3,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 
 uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec2 extent;
-varying vec3 world;
-
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
-}
+#include "res://finish.gdshaderinc"
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
@@ -107,25 +103,32 @@ void fragment() {
 	vec3 c=COLOR.rgb;
 	int kind=int(round(COLOR.a*255.));
 	if(kind>=3 && kind<=6) {
-		c=facade(c,kind,UV);
+		c=facade(render_coat(c),kind,UV);
+	} else if(kind==223) {
+		c*=.13+1.24*texture(masonry,elevation()/vec2(1.68,1.28)).b;
+	} else if(kind==0) {
+		c=render_coat(c);
 	} else if(kind==1 || kind==7 || kind==9) {
 		vec2 uv=UV*(kind==7 ? vec2(5.2,8.9) : (kind==9 ? vec2(.66,2.1) : vec2(.87,1.47)));
-		if(kind==9 && world.y<.3) uv.y=world.y*2.;
+		if(kind==9) {
+			vec2 granite=abs(axis.y)>.6 ? world.xz : elevation();
+			float g=texture(masonry,granite/vec2(5.8,3.8)).g;
+			c*=.32+.88*g-.23*(1.-smoothstep(-1.6,-.62,world.y));
+		}
 		uv.x+=mod(floor(uv.y),2.)*.5;
 		vec2 edge=abs(fract(uv)-.5);
 		float joint=smoothstep(kind==7 ? .416 : .472,.5,max(edge.x,edge.y));
 		float detail=1.-smoothstep(.08,.47,length(fwidth(uv)));
-		c*=.935+detail*(.113*(hash(floor(uv))-.5)-.20*joint);
+		c*=.935+detail*(.113*(hash(floor(uv))-.5)-(kind==9 ? .0 : .20)*joint);
 	} else if(kind==8) {
-		float seam=abs(fract((UV.x+.22*UV.y)*1.58)-.5);
-		c*=.96-.19*smoothstep(.45,.498,seam)*(1.-smoothstep(.08,.45,length(fwidth(UV))));
+		c=standing_seam(c);
 	} else if(kind==255 && c.g>c.b*1.35 && c.r<c.g*1.18) {
 		float leaf=noise(world.xz*2.4+world.y*2.);
 		c*=mix(.67,1.15,smoothstep(.42,.5,leaf));
 		if(abs(dot(NORMAL,VIEW))<.23) c*=.58;
 	}
 	// A cool fill keeps shaded walls readable. Water has its own palette.
-	EMISSION=c*vec3(.491,.536,.659)+vec3(.037,.029,.052);
+	EMISSION=c*vec3(.447,.485,.613)+vec3(.037,.029,.052);
 	ALBEDO=c;
 	if(kind==2) {
 		EMISSION=canal(UV);

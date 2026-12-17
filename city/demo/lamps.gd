@@ -40,9 +40,9 @@ func populate(file: FileAccess) -> void:
 				var node := MultiMeshInstance3D.new()
 				node.multimesh = batch
 				if close:
-					node.visibility_range_end = 122
+					node.visibility_range_end = 84 if kind=="lamp" else 122
 				else:
-					node.visibility_range_begin = 122
+					node.visibility_range_begin = 84 if kind=="lamp" else 122
 					if kind != "tree":
 						node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
@@ -107,7 +107,7 @@ func dormer(close: bool) -> void:
 		piece(s*.39,1.22,.72,.95,.32,1.7,STONE,0,s*.49)
 
 func chimney(close: bool) -> void:
-	piece(0,.56,0,.76,2.96,.68,"94695c")
+	piece(0,.56,0,.76,2.96,.68,"94695cdf")
 	piece(0,2.05,0,.95,.2,.86,SLATE)
 	if close:
 		piece(0,1.86,0,.87,.19,.78,STONE)

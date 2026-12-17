@@ -5,7 +5,7 @@ from pathlib import Path
 import math
 
 size = 512
-atlas = Image.new("RGB", (size * 4, size * 4))
+atlas = Image.new("RGB", (size * 4, size * 6))
 ink = "#282533"
 gold = "#edcd86"
 ivory = "#ded7c8"
@@ -31,7 +31,7 @@ def letters(text):
     im.paste(banner.crop((21, 0, 491, 74)).resize((470, 228)), (21, 142))
 
 
-for tile in range(16):
+for tile in range(24):
     im = Image.new("RGB", (size, size), ink)
     d = ImageDraw.Draw(im)
     for y in range(size):
@@ -49,6 +49,25 @@ for tile in range(16):
         rect(x + 20, h - 18, x + 33, h, "#3e445b")
         for j in (20, 56):
             rect(x + j, h + 12, x + j + 14, h + 40, "#595b6b")
+    if tile == 20:
+        # Pleated drapes behind the bay windows.
+        for x, sign in [(0, 1), (512, -1)]:
+            for k, tint in enumerate(["#938481", "#756870", "#b0a097", "#776d70"]):
+                w = sign * (151 - 27 * k)
+                d.polygon(
+                    [
+                        (x, 0),
+                        (x + w, 0),
+                        (x + w * 0.31, 345),
+                        (x + w * 0.63, 512),
+                        (x, 512),
+                    ],
+                    tint,
+                )
+        for x in (100, 256, 412):
+            rect(x - 7, 0, x + 7, 512, ink)
+        for y in (126, 149):
+            rect(0, y, 512, y + 9, ink)
     if tile < 6:
         frame = [ivory, "#dad0ba", "#333243", "#ded4bd", "#343044", "#9e835c"][tile]
         if tile in (0, 1, 3):
@@ -138,7 +157,7 @@ for tile in range(16):
             rect(i, 0, i + 6, 512, ink)
         for y in (190, 376, 413):
             rect(0, y, 512, y + 9, ink)
-    if tile in (9, 10, 11):
+    if tile in (9, 10, 11, 21, 22, 23):
         for x in (30, 275):
             rect(x, 296, x + 199, 470, "#423747", wood)
             for i in range(6):
@@ -152,11 +171,41 @@ for tile in range(16):
                     ink,
                 )
                 rect(a, 384, a + 23, 388, gold)
+        # Small wares and shelving sit behind the main sash.
+        if tile in (11, 21, 22, 23):
+            rect(18, 325, 494, 445, "#3d3741")
+            for x in (70, 180, 323, 440):
+                if tile == 11:
+                    d.ellipse((x + 15, 351, x + 47, 389), None, ivory, 7)
+                    d.pieslice((x - 30, 325, x + 30, 391), 0, 180, ivory)
+                    d.ellipse((x - 43, 391, x + 43, 399), gold)
+                elif tile == 21:
+                    d.ellipse((x - 42, 354, x + 42, 409), "#b8763b", gold, 4)
+                    for dx in (-20, 0, 20):
+                        line([(x + dx, 366), (x + dx - 10, 383)], "#f5d399", 5)
+                elif tile == 22:
+                    rect(x - 20, 344, x + 20, 414, "#52675d", gold)
+                    for j in range(7):
+                        a = j * 2.39
+                        tx, ty = x + int(37 * math.cos(a)), 296 + int(23 * math.sin(a))
+                        line([(x, 345), (tx, ty)], "#89996b", 6)
+                        d.ellipse(
+                            (tx - 15, ty - 14, tx + 15, ty + 14),
+                            ["#d49583", ivory, "#ab5658"][j % 3],
+                        )
+                else:
+                    for j, col in enumerate(["#916567", "#a18760", "#53706a"]):
+                        y = 321 + j * 35
+                        rect(x - 42, y, x + 42, y + 32, col, ink)
+                        line([(x + 24, y), (x + 24, y + 31)], ivory, 6)
+            rect(15, 417, 497, 425, wood)
         for x in (0, 250, 493):
             rect(x, 0, x + 19, 512, ink)
         for y in (108, 439, 498):
             rect(0, y, 512, y + 13, ink)
-        for x in range(38, 512, 64):
+        for x in range(40, 512, 72):
+            rect(x, 0, x + 5, 108, ink)
+        for x in ([74, 196, 321, 438] if tile == 9 else []):
             d.polygon([(x, 14), (x - 27, 70), (x, 104), (x + 27, 70)], gold, wood)
         if tile == 9:
             for x in (132, 377):
@@ -167,19 +216,61 @@ for tile in range(16):
             for x in (126, 382):
                 rect(x, 0, x + 9, 512, ink)
         if tile == 11:
-            line([(0, 100), (256, 310), (512, 100)], "#b69764", 6)
-    if tile >= 12:
-        rect(0, 0, 512, 512, ["#243944", "#663333", "#33433f", "#483538"][tile - 12])
+            for x in (133, 380):
+                d.arc((x - 68, 155, x + 68, 287), 0, 360, gold, 5)
+                d.arc((x - 37, 187, x + 37, 253), 10, 170, ivory, 7)
+                line([(x - 34, 220), (x + 34, 220)], ivory, 6)
+    if 12 <= tile < 20:
+        rect(
+            0,
+            0,
+            512,
+            512,
+            [
+                "#243944",
+                "#663333",
+                "#33433f",
+                "#483538",
+                "#455443",
+                "#30435b",
+                "#663842",
+                "#523927",
+            ][tile - 12],
+        )
         rect(8, 24, 503, 487, None, gold, 9)
         rect(17, 48, 494, 463, None, gold, 3)
-        letters(["К Н И Г И", "БУЛОЧНАЯ", "АПТЕКА", "Ч А Й"][tile - 12])
+        letters(
+            [
+                "К Н И Г И",
+                "БУЛОЧНАЯ",
+                "АПТЕКА",
+                "Ч А Й",
+                "ЦВѢТЫ",
+                "Ч А С Ы",
+                "СУКНА",
+                "КОФЕ",
+            ][tile - 12]
+        )
         for y in (105, 375):
             line([(86, y), (426, y)], gold, 6)
             d.polygon([(256, y - 24), (234, y), (256, y + 24), (278, y)], gold)
     else:
         rect(0, 0, 511, 511, None, ink, 15)
         rect(14, 14, 497, 497, None, "#9d876f", 3)
+    if tile < 8 or 9 <= tile <= 11 or tile >= 20:
+        # Projected shadow of the lintel and recessed jambs. Keep it inside the frame.
+        shade = Image.new("RGBA", im.size)
+        pen = ImageDraw.Draw(shade)
+        for k in range(48):
+            pen.line(
+                (17, 17 + k, 495, 17 + k), fill=(19, 15, 32, round(155 * (1 - k / 48)))
+            )
+            pen.line(
+                (17 + k, 17, 17 + k, 495), fill=(18, 21, 36, round(126 * (1 - k / 48)))
+            )
+        pen.line((492, 22, 492, 492, 23, 492), fill=(255, 226, 169, 160), width=5)
+        im.paste(shade, mask=shade.getchannel("A"))
     atlas.paste(im, (tile % 4 * size, tile // 4 * size))
-atlas.resize((1536, 1536), Image.Resampling.LANCZOS).save(
+atlas.resize((1536, 2304), Image.Resampling.LANCZOS).save(
     Path(__file__).parent / "demo/openings.png"
 )

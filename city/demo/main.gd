@@ -35,6 +35,7 @@ func _ready() -> void:
 	var nz := file.get_32()
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
 	var material := preload("res://facade.tres")
+	material.set_shader_parameter("masonry",preload("res://masonry.png"))
 	material.set_shader_parameter("shore",ImageTexture.create_from_image(bank))
 	material.set_shader_parameter("extent",Vector2(width,depth))
 	var data := file.get_buffer(file.get_length() - file.get_position())
@@ -64,7 +65,7 @@ func _ready() -> void:
 	add_child(camera)
 	view(7 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
-	label.text = "  1–8   Ракурсы     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  1–9, 0   Ракурсы     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
 	label.position = Vector2(16,666)
 	add_child(label)
@@ -107,9 +108,16 @@ func view(index: int) -> void:
 			camera.position = Vector3(112,6,-133)*scale_map
 			camera.look_at(Vector3(80,10,-164)*scale_map)
 
+		9:
+			camera.position = Vector3(102,1.77,-146)*scale_map
+			camera.look_at(Vector3(96,3.35,-154)*scale_map)
+		0:
+			camera.position = Vector3(105,33,-142)*scale_map
+			camera.look_at(Vector3(93,22,-161)*scale_map)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_8:
+		if event.keycode >= KEY_0 and event.keycode <= KEY_9:
 			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:
 		dragging = event.pressed
@@ -127,8 +135,8 @@ func _process(delta: float) -> void:
 	camera.position.y = maxf(1.6,camera.position.y)
 	# Keep street haze while preserving roof contrast on high flyovers.
 	var height: float = camera.position.y
-	camera.environment.fog_density = 0.00155 / (1.0 + maxf(0.0,height-20.0)/52.0)
-	sun.directional_shadow_max_distance = maxf(span*.85,height*2.15)
+	camera.environment.fog_density = 0.00107 / (1.0 + maxf(0.0,height-20.0)/52.0)
+	sun.directional_shadow_max_distance = maxf(120.,height*2.15)
 
 func lighting() -> void:
 	sun.rotation_degrees = Vector3(-27,-39,0)
@@ -136,8 +144,8 @@ func lighting() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = span * .85
 	sun.shadow_bias = 0.06
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.light_energy = 0.78
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.light_energy = 0.81
 	add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -149,7 +157,7 @@ func lighting() -> void:
 	env.ambient_light_color = Color("c6dbff")
 	env.ambient_light_energy = 0.45
 	env.fog_enabled = true
-	env.fog_density = 0.00155
+	env.fog_density = 0.00107
 	env.fog_sky_affect = 0.0
 	env.fog_light_color = Color("d4c7c9")
 	camera.environment = env
