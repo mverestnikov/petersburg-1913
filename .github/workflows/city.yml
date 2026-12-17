@@ -18,11 +18,6 @@ jobs:
       BBOX: ${{ inputs.bbox || '30.31952,59.932005,30.32848,59.936495' }}
     steps:
       - uses: actions/checkout@v4
-      - run: test -s city/horizon.json.gz || python city/horizon.py "$BBOX"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: horizon
-          path: city/horizon.json.gz
       - name: Install stable editor and matching templates
         run: |
           version=$(cat .godot-version)
@@ -40,6 +35,12 @@ jobs:
       - name: Generate district
         run: |
           pip install shapely==2.2.0 playwright==1.62.0
+          python city/horizon.py "$BBOX"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon
+          path: city/horizon.json.gz
+      - run: |
           if [[ "$BBOX" == "30.31952,59.932005,30.32848,59.936495" ]]; then
             python city/generate.py
           else
