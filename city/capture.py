@@ -39,7 +39,9 @@ with sync_playwright() as pw:
     ):
         page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.locator("canvas").focus()
-    for key, name in enumerate(["air", "street", "canal", "quay", "roofs", "shops"], 1):
+    for key, name in enumerate(
+        ["air", "street", "canal", "quay", "roofs", "shops", "water", "facade"], 1
+    ):
         page.keyboard.press(str(key))
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>

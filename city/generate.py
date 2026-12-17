@@ -120,6 +120,22 @@ for rel in root.findall("relation"):
                 waters.append(face.difference(holes))
 
 # little-endian float32 position, normal, UV, RGB and material code
+# Shared prop transforms: metres, rotation about Y, horizontal scale.
+props = {
+    k: [] for k in ("lamp", "tree", "balcony", "dormer", "bench", "awning", "chimney")
+}
+
+
+def instance(kind, x, y, z, angle=0, scale=1):
+    if abs(x) < width / 2 - 0.65 and abs(z) < depth / 2 - 0.65:
+        props[kind].append(struct.pack("<5f", x, y, z, angle, scale))
+
+
+def bays_for(length, style):
+    pitch = (3.25, 3.05, 3.75, 3.45)[style]
+    return round(length / pitch) if length >= 2.35 else 0
+
+
 buf = bytearray()
 pack = struct.Struct("<8fI").pack
 
@@ -142,11 +158,12 @@ def slab(g, y, color, bottom=None, wall=0x897D72, floors=0):
                 if length < 0.001:
                     continue
                 normal = ((Z - z) / length, 0, (x - X) / length)
-                bays = round(length / 3.2) if floors else length
+                bays = bays_for(length, (wall >> 24) - 3) if floors else length
                 a, b = (x, bottom, z, 0, 0), (X, bottom, Z, bays, 0)
                 c, d = (X, y, Z, bays, floors), (x, y, z, 0, floors)
-                tri(a, b, c, wall, normal)
-                tri(c, d, a, wall, normal)
+                face = wall if not floors or bays else wall & 0xFFFFFF
+                tri(a, b, c, face, normal)
+                tri(c, d, a, face, normal)
 
 
 def crop(items):
@@ -197,19 +214,11 @@ def roof_shell(outline, height, paint, mansard):
     for ridge in parts(outer):
         if ridge.area > 4:
             p = ridge.representative_point()
-            chimney = sh.box(p.x - 0.55, p.y - 0.38, p.x + 0.55, p.y + 0.38)
-            top = rings[-1][1] + 1.65
-            slab(chimney, top, 0x76504A, height, 0x995E48)
-            slab(
-                chimney.buffer(0.1, join_style="mitre"),
-                top + 0.17,
-                0x473D39,
-                top,
-                0xDFBE95,
-            )
+            instance("chimney", p.x, rings[-1][1] - 0.4, p.y)
+    return rings[-1][1]
 
 
-def ornaments(area, h, floors, style):
+def ornaments(area, h, floors, style, crest):
     # Local X along the wall, local Z out into the street.
     for p in parts(area):
         for (x, z), (X, Z) in zip(p.exterior.coords, p.exterior.coords[1:]):
@@ -230,82 +239,63 @@ def ornaments(area, h, floors, style):
                 ]
                 slab(sh.Polygon(corners), high, color, low, color)
 
-            bays = round(length / 3.2)
+            bays = bays_for(length, style)
             step = length / bays
             floor = h / floors
-            trim = 0xEFD9B6
-            iron = 0x253139
+            angle = math.atan2(-dz, dx)
+
+            def place(kind, u, y, offset=0, scale=1):
+                instance(
+                    kind,
+                    x + dx * u + dz * offset,
+                    y,
+                    z + dz * u - dx * offset,
+                    angle,
+                    scale,
+                )
+
+            trim = (0xE2CEB5, 0xECDABF, 0xB49D78, 0xDCCBB8)[style]
             bar(length / 2, length, 0, 0.24, floor - 0.13, floor + 0.12, trim)
+            bar(length / 2, length, 0, 0.24, h - 0.57, h - 0.45, trim)
             for i in range(bays):
                 u = (i + 0.5) * step
-                if i % 4 == 0:
-                    bar(i * step + 0.12, 0.32, 0, 0.17, 0.22, h - 0.12, trim)
-                if i % 4 == style and floors >= 3:
-                    bar(u, step * 0.94, 0, 1.14, floor + 0.12, floor + 0.39, trim)
-                    for level in (0.48, 1.22):
-                        bar(
-                            u,
-                            step * 0.91,
-                            1,
-                            1.08,
-                            floor + level,
-                            floor + level + 0.075,
-                            iron,
-                        )
-                    for side in (-1, 1):
-                        bar(
-                            u + side * step * 0.44,
-                            0.08,
-                            0,
-                            1.08,
-                            floor + 1.22,
-                            floor + 1.3,
-                            iron,
-                        )
-                    for j in range(-3, 4):
-                        bar(
-                            u + j * step * 0.145,
-                            0.047,
-                            1,
-                            1.08,
-                            floor + 0.39,
-                            floor + 1.24,
-                            iron,
-                        )
-                elif style in (0, 2) and i % 3 == 1:
-                    bar(
-                        u,
-                        step * 0.91,
-                        0,
-                        0.96,
-                        floor * 0.73,
-                        floor * 0.8,
-                        0x9E4031 if style == 0 else 0x24605A,
-                    )
-                    for stripe in range(-2, 3):
-                        bar(
-                            u + stripe * step * 0.18,
-                            step * 0.065,
-                            0.958,
-                            0.98,
-                            floor * 0.73,
-                            floor * 0.8,
-                            0xF5E3BC,
-                        )
+                if style in (0, 1) and i % 4 == 0:
+                    bar(i * step + 0.12, 0.26, 0, 0.13, floor, h - 0.5, trim)
+                if i % 3 == 1 and h > 8:
+                    place("dormer", u, h + 0.19, -0.48, 1.14 if style == 2 else 0.92)
+                if crest and i % 7 == 3:
+                    place("chimney", u, crest - 2.5, -3)
+                if i % (5 if style == 0 else 4) == style and floors >= 3:
+                    place("balcony", u, floor + 0.09, 0, min(1.3, step / 3.25))
+                    if style == 2 and floors >= 4:
+                        place("balcony", u, 2 * floor + 0.09)
+                elif style in (1, 2) and i % 3 == 1:
+                    place("awning", u, floor * 0.8, 0, step / 3.4)
 
 
 water, deck, road = map(crop, (waters, bridges, roads))
 land = frame.difference(water)
 streets = road.buffer(9)
-slab(land, 0, 0x1B6A690, -2)
+slab(land, 0, 0x1BAAA99, -2, 0x9927673)
 slab(water, -1.6, 0x22C626F)
-slab(deck, 0.035, 0x1979081, -0.55)
+slab(deck, 0.035, 0x1B9A797, -0.55, 0x9927673)
 parks = crop(green).intersection(land)
-slab(parks, 0.04, 0x84934D)
+slab(parks, 0.04, 0x999858)
 walk = crop(walks).intersection(land.union(deck))
-slab(walk, 0.07, 0x1CFBCA1, 0.02)
-slab(road, 0.085, 0x7777170)
-palette = [0xE9BE82, 0xC98973, 0x9DB7AF, 0xE9CB9D, 0xB99280, 0x95AEBA, 0xC6C9A6]
+slab(walk, 0.07, 0x1CDB9A5, 0.02)
+slab(road, 0.085, 0x776737A)
+palette = [
+    0xD8B785,
+    0xB8796D,
+    0x91A6AC,
+    0xE3CEAF,
+    0xC69F8A,
+    0x8296AC,
+    0xA1AC93,
+    0xCCA165,
+    0xD2ADA1,
+]
+painted = []
 count = 0
 for area, t in houses:
     if area.intersection(frame).area < 1:
@@ -313,33 +303,49 @@ for area, t in houses:
     levels = number(t.get("building:levels"), 1 if area.area < 120 else 4)
     h = max(2, number(t.get("height"), levels * 3.8))
     floors = max(1, round(h / 3.8))
-    style = count % 4
-    wall = palette[count % len(palette)]
-    roof = 0x8000000 + [0x485966, 0x496E69, 0x895247, 0x555865, 0x657980][count % 5]
+    # Choose by tags and dimensions, not position in the extract.
+    seed = round(area.area * 10) + round(area.length)
+    style = {
+        "classicism": 0,
+        "eclecticism": 1,
+        "art_nouveau": 2,
+        "neoclassicism": 3,
+    }.get(t.get("building:architecture"), seed % 4)
+    if (
+        1895 <= number(t.get("start_date"), 0) <= 1913
+        and "building:architecture" not in t
+    ):
+        style = 2
+    wall = palette[seed % len(palette)]
+    painted.append((area, wall))
+    roof = 0x8000000 + [0x4F5B6E, 0x536F70, 0x8B5650, 0x535360, 0x657080][seed % 5]
     slab(area, h, roof, 0, ((3 + style) << 24) + wall, floors)
     eaves = area.buffer(0.36, join_style="mitre", mitre_limit=2)
-    slab(eaves, h + 0.21, roof, h - 0.19, 0xEFD7AF)
+    slab(eaves, h + 0.21, roof, h - 0.19, 0xDFCEB9)
     if floors >= 2:
-        roof_shell(eaves, h + 0.23, roof, style in (1, 2))
-        ornaments(area, h, floors, style)
+        crest = roof_shell(eaves, h + 0.23, roof, style in (1, 2))
+        ornaments(area, h, floors, style, crest)
     count += 1
 
 # Stone coping and iron rail on exposed banks only.
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
     frame.boundary.buffer(0.2)
 )
-slab(bank.buffer(0.36), 0.43, 0x94897F, 0)
-slab(bank.buffer(0.045), 0.76, 0x283336, 0.69, 0x283336)
-slab(bank.buffer(0.065), 1.1, 0x293838, 1, 0x293838)
+slab(bank.buffer(0.38), 0.32, 0x9AC8C80, 0, 0x994756E)
+slab(bank.buffer(0.05), 1.22, 0x272538, 1.15, 0x272538)
 for segment in sh.get_parts(bank):
-    for i in range(math.ceil(segment.length / 1.8)):
-        slab(
-            segment.interpolate(i * 1.8).buffer(0.09, quad_segs=1),
-            1.12,
-            0x273333,
-            0.4,
-            0x273333,
-        )
+    for a, b in zip(segment.coords, segment.coords[1:]):
+        x, z = a
+        X, Z = b
+        length = math.dist(a, b)
+        if length < 0.01:
+            continue
+        normal = ((Z - z) / length, 0, (x - X) / length)
+        repeat = max(1, round(length / 1.82))
+        q, r = (x, 0.32, z, 0, 0), (X, 0.32, Z, repeat, 0)
+        s, t = (X, 1.16, Z, repeat, 1), (x, 1.16, z, 0, 1)
+        tri(q, r, s, 0xA302D39, normal)
+        tri(s, t, q, 0xA302D39, normal)
 
 lamps = [
     nodes[n.get("id")]
@@ -350,39 +356,7 @@ lamps = [
 
 
 def tree(pt, seed):
-    slab(pt.buffer(0.19, quad_segs=1), 5, 0x684C3A, 0, 0x604633)
-    for k in range(3):
-        shade = [0x697D39, 0xA69B41, 0x89954A, 0xB77732, 0x57713F][(seed + k // 2) % 5]
-        angle = k * 2.1 + seed
-        x, z = pt.x + math.cos(angle) * 1.2, pt.y + math.sin(angle) * 1.2
-        y = 5 + seed % 3 + k * 0.8
-
-        def ring(radius, dy):
-            return [
-                (
-                    x + radius * math.cos(i * math.pi / 4),
-                    y + dy,
-                    z + radius * math.sin(i * math.pi / 4),
-                    0,
-                    0,
-                )
-                for i in range(8)
-            ]
-
-        low, mid, high = ring(1.56, -1.62), ring(2.18, 0), ring(1.54, 1.98)
-        for i in range(8):
-            j = (i + 1) % 8
-            theta = (i + 0.5) * math.pi / 4
-
-            def normal(slope):
-                scale = math.sqrt(1 - slope * slope)
-                return (math.cos(theta) * scale, slope, math.sin(theta) * scale)
-
-            tri(low[j], low[i], (x, y - 2.15, z, 0, 0), shade, normal(-0.91))
-            for a, b, slope in [(low, mid, -0.34), (mid, high, 0.31)]:
-                tri(a[i], a[j], b[i], shade, normal(slope))
-                tri(b[i], a[j], b[j], shade, normal(slope))
-            tri(high[i], high[j], (x, y + 2.86, z, 0, 0), shade, normal(0.86))
+    instance("tree", pt.x, 0, pt.y, seed * 2.4, 0.84 + seed % 5 * 0.055)
 
 
 trees = 0
@@ -415,7 +389,6 @@ for line in sh.get_parts(road.boundary):
             lamps.append((q.x, q.y))
 
 # Follow the bank tangent and face the seat towards the water.
-benches = 0
 for segment in sh.get_parts(bank):
     for i in range(int(segment.length / 19)):
         d = 9 + i * 19
@@ -431,25 +404,13 @@ for segment in sh.get_parts(bank):
                 lamps.append((center.x, center.y))
             continue
 
-        def slat(left, right, near, far, bottom, top, color):
-            outline = sh.Polygon(
-                [
-                    (center.x + u * dx + v * dz, center.y + u * dz - v * dx)
-                    for u, v in [(left, near), (right, near), (right, far), (left, far)]
-                ]
-            )
-            slab(outline, top, color, bottom, color)
+        instance("bench", center.x, 0, center.y, math.atan2(-dz, dx))
 
-        for side in (-0.76, 0.76):
-            slat(side - 0.05, side + 0.05, -0.27, 0.28, 0, 0.49, 0x263336)
-            slat(side - 0.05, side + 0.05, 0.2, 0.29, 0.49, 1.02, 0x263336)
-        for j in range(3):
-            slat(-1, 1, -0.28 + j * 0.17, -0.13 + j * 0.17, 0.49, 0.56, 0x985434)
-            slat(-1, 1, 0.15, 0.21, 0.65 + j * 0.13, 0.76 + j * 0.13, 0xB16C39)
-        benches += 1
-
+for x, z in lamps:
+    instance("lamp", x, 0, z)
+print({k: len(v) for k, v in props.items()})
 print(
-    f"{benches} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(lamps)} lamps, "
+    f"{len(props['bench'])} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(props['lamp'])} lamps, "
     f"{water.area:.0f} m² water, {deck.area:.0f} m² bridges, {len(buf)//108} triangles"
 )
 if bounds == default:
@@ -462,8 +423,35 @@ if bounds != default:
         a = road.representative_point()
         b = sh.Point(a.x, a.y - 5)
         view = (a.x, a.y, b.x, b.y)
+
+
+def reflection_map():
+    """Bake only water texels. RGB is nearest facade, alpha is bank distance."""
+    import numpy as np
+
+    # Roughly one sample per metre with a cap for larger areas.
+    nx, nz = min(768, math.ceil(width)), min(768, math.ceil(depth))
+    image = np.zeros((nz, nx, 4), dtype=np.uint8)
+    if water.is_empty or not painted:
+        return struct.pack("<II", nx, nz) + image.tobytes()
+    x, z = np.meshgrid(
+        ((np.arange(nx) + 0.5) / nx - 0.5) * width,
+        ((np.arange(nz) + 0.5) / nz - 0.5) * depth,
+    )
+    mask = sh.contains_xy(water.buffer(1.6), x, z)
+    points = sh.points(x[mask], z[mask])
+    ids = sh.STRtree([p for p, c in painted]).nearest(points)
+    colors = np.array([[(c >> 16) & 255, (c >> 8) & 255, c & 255] for p, c in painted])
+    image[mask, :3] = colors[ids]
+    image[mask, 3] = np.clip(sh.distance(water.boundary, points) * 22, 0, 255)
+    return struct.pack("<II", nx, nz) + image.tobytes()
+
+
 (base / "demo/district.bin").write_bytes(
-    struct.pack("<6fI", width, depth, *view, len(lamps))
-    + b"".join(struct.pack("<ff", *point) for point in lamps)
+    struct.pack("<6f", width, depth, *view)
+    + b"".join(
+        struct.pack("<I", len(items)) + b"".join(items) for items in props.values()
+    )
+    + reflection_map()
     + buf
 )

@@ -16,61 +16,75 @@ func _ready() -> void:
 	street_target.y += street_target.distance_to(street_eye)*0.09
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
-	for i in range(file.get_32()):
-		lamps.lamp(file.get_float(), file.get_float())
+	lamps.populate(file)
+	var nx := file.get_32()
+	var nz := file.get_32()
+	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
+	var material := preload("res://facade.tres")
+	material.set_shader_parameter("shore",ImageTexture.create_from_image(bank))
+	material.set_shader_parameter("extent",Vector2(width,depth))
 	var data := file.get_buffer(file.get_length() - file.get_position())
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	mesh.set_material(preload("res://facade.tres"))
+	mesh.set_material(material)
+	var grille := SurfaceTool.new()
+	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron := ShaderMaterial.new()
+	iron.shader = preload("res://iron.gdshader")
+	grille.set_material(iron)
+	var have_grille := false
 	for offset in range(0, data.size(), 36):
 		var code := data.decode_u32(offset + 32)
-		mesh.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))
-		mesh.set_uv(Vector2(data.decode_float(offset+24), data.decode_float(offset+28)))
-		mesh.set_normal(Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20)))
-		mesh.add_vertex(Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8)))
+		var batch := grille if code >> 24 == 10 else mesh
+		have_grille = have_grille or batch == grille
+		batch.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))
+		batch.set_uv(Vector2(data.decode_float(offset+24), data.decode_float(offset+28)))
+		batch.set_normal(Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20)))
+		batch.add_vertex(Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8)))
 	var district := MeshInstance3D.new()
 	district.mesh = mesh.commit()
+	if have_grille:
+		grille.commit(district.mesh)
 	add_child(district)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-27,-39,0)
 	sun.light_color = Color("ffe0b6")
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = span * 1.4
-	sun.shadow_bias = 0.04
+	sun.directional_shadow_max_distance = span * .85
+	sun.shadow_bias = 0.06
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.light_energy = 0.78
 	add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("649acc")
-	sky.sky_horizon_color = Color("ffeaca")
-	sky.ground_bottom_color = Color("324653")
-	sky.sky_curve = 0.17
-	sky.ground_horizon_color = sky.sky_horizon_color
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("res://sky.gdshader")
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c6dbff")
 	env.ambient_light_energy = 0.45
 	env.fog_enabled = true
-	env.fog_density = 0.00032
-	env.fog_sky_affect = 0.08
-	env.fog_light_color = Color("ecdcca")
+	env.fog_density = 0.00155
+	env.fog_sky_affect = 0.0
+	env.fog_light_color = Color("d4c7c9")
 	camera.environment = env
+	camera.near = 0.30
 	camera.far = span * 4
 	add_child(camera)
-	view(1)
+	view(7 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
-	label.text = "  1  3  5   С высоты     2  4  6   Улица     WASD  Полёт     Q/E  Высота     Мышь  Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  1–8   Ракурсы     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
-	label.position = Vector2(16,16)
+	label.position = Vector2(16,666)
 	add_child(label)
 	print("City ready")
 
 func panel() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("192a36da")
-	style.set_content_margin_all(8)
+	style.bg_color = Color("23243da0")
+	style.set_content_margin_all(6)
+	style.set_corner_radius_all(4)
 	return style
 
 func view(index: int) -> void:
@@ -96,9 +110,16 @@ func view(index: int) -> void:
 			camera.position = Vector3(80,1.75,-153)*scale_map
 			camera.look_at(Vector3(20,8,-178)*scale_map)
 
+		7:
+			camera.position = Vector3(107,8,2)*scale_map
+			camera.look_at(Vector3(81,6,131)*scale_map)
+		8:
+			camera.position = Vector3(112,6,-133)*scale_map
+			camera.look_at(Vector3(80,10,-164)*scale_map)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_8:
 			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:
 		dragging = event.pressed
