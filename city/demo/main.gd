@@ -5,6 +5,7 @@ var span: float
 var street_eye: Vector3
 var street_target: Vector3
 var dragging := false
+var sun := DirectionalLight3D.new()
 
 func _ready() -> void:
 	var file := FileAccess.open("res://district.bin", FileAccess.READ)
@@ -46,7 +47,6 @@ func _ready() -> void:
 	if have_grille:
 		grille.commit(district.mesh)
 	add_child(district)
-	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-27,-39,0)
 	sun.light_color = Color("ffe0b6")
 	sun.shadow_enabled = true
@@ -135,3 +135,7 @@ func _process(delta: float) -> void:
 	motion.y += axis(KEY_E,KEY_Q)
 	camera.position += motion * delta * clampf(camera.position.y,7,90)
 	camera.position.y = maxf(1.6,camera.position.y)
+	# Keep street haze while preserving roof contrast on high flyovers.
+	var height: float = camera.position.y
+	camera.environment.fog_density = 0.00155 / (1.0 + maxf(0.0,height-20.0)/52.0)
+	sun.directional_shadow_max_distance = maxf(span*.85,height*2.15)
