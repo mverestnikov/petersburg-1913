@@ -10,6 +10,7 @@ from pathlib import Path
 
 import shapely as sh
 from shapely.ops import polygonize
+from backdrop import bake
 
 base = Path(__file__).parent
 default = "30.31952,59.932005,30.32848,59.936495"
@@ -64,6 +65,7 @@ sizes = dict(
     footway=2.8,
 )
 public = []
+wood = []
 for w in root.findall("way"):
     t = tags(w)
     line = ways.get(w.get("id"))
@@ -78,6 +80,8 @@ for w in root.findall("way"):
         (walks if kind in ("footway", "steps", "path", "pedestrian") else roads).append(
             path
         )
+        if kind in ("primary", "secondary"):
+            wood.append(path)
         if sizes[kind] >= 5:
             public.append(path)
         if t.get("bridge") == "yes":
@@ -125,7 +129,24 @@ for rel in root.findall("relation"):
 # little-endian float32 position, normal, UV, RGB and material code
 # Shared prop transforms: metres, rotation about Y, horizontal scale.
 props = {
-    k: [] for k in ("lamp", "tree", "balcony", "dormer", "bench", "awning", "chimney")
+    k: []
+    for k in (
+        "lamp",
+        "tree",
+        "balcony",
+        "dormer",
+        "bench",
+        "awning",
+        "chimney",
+        "linden",
+        "shrub",
+        "flowers",
+        "poster",
+        "kiosk",
+        "sign",
+        "pot",
+        "drain",
+    )
 }
 
 
@@ -150,7 +171,9 @@ def tri(a, b, c, color, normal=(0, 1, 0)):
 
 def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None):
     for p in parts(g.intersection(frame)):
-        for f in sh.constrained_delaunay_triangles(p).geoms:
+        for f in (
+            sh.constrained_delaunay_triangles(p).geoms if color is not None else []
+        ):
             points = sh.orient_polygons(f).exterior.coords[:3]
             tri(*[(x, y, z, x, z) for x, z in points], color)
         if bottom is None:
@@ -300,14 +323,42 @@ water, deck, road = map(crop, (waters, bridges, roads))
 land = frame.difference(water)
 avenues = sh.union_all(public)
 built = sh.union_all([a for a, t in houses])
-slab(land, 0, 0x1BAAA99, -2, 0x9927673)
+# Join the carriageways before offsetting. No kerbs across junctions.
+axes_road = road
+road = (
+    road.buffer(0.42, quad_segs=2)
+    .buffer(-0.42, quad_segs=2)
+    .intersection(frame)
+    .simplify(0.09)
+)
+dry = land.union(deck)
+walk = crop(walks).intersection(dry).difference(road)
+parks = crop(green).intersection(land).difference(road.union(walk))
+slab(land, 0, None, -2, 0x9927673)
 slab(water, -1.6, 0x22C626F)
-slab(deck, 0.035, 0x1B9A797, -0.55, 0x9927673)
-parks = crop(green).intersection(land)
-slab(parks, 0.04, 0x999858)
-walk = crop(walks).intersection(land.union(deck))
-slab(walk, 0.07, 0x1CDB9A5, 0.02)
-slab(road, 0.085, 0x776737A)
+slab(deck, 0.023, None, -0.55, 0x9927673)
+slab(parks, 0.162, 0xBA1A45C)
+# 14 cm granite riser, 24 cm cap, 30 cm cobbled channel.
+slab(dry.difference(road).difference(parks), 0.146, 0x1CDB9A5)
+timber = sh.union_all(wood).intersection(road)
+slab(road.difference(timber), 0.03, 0x7807B7A)
+slab(timber, 0.03, 0xC897B72)
+kerb = road.boundary.difference(frame.boundary.buffer(0.18)).simplify(0.18)
+slab(
+    kerb.buffer(0.12, quad_segs=1).intersection(dry), 0.174, 0xDC1AF9D, 0.02, 0xD908179
+)
+slab(road.difference(road.buffer(-0.43, quad_segs=1)).simplify(0.09), 0.048, 0xE635F60)
+for line in sh.get_parts(kerb):
+    for i in range(int(line.length / 24)):
+        d = 12 + i * 24
+        a, b = line.interpolate(d), line.interpolate(d + 0.5)
+        for side in (-1, 1):
+            q = sh.Point(
+                a.x + side * (b.y - a.y) * 0.56, a.y - side * (b.x - a.x) * 0.56
+            )
+            if road.contains(q) and road.boundary.distance(q) > 0.23:
+                instance("drain", q.x, 0.052, q.y, math.atan2(a.y - b.y, b.x - a.x))
+                break
 # Stratified sampling of the supplied wall palette by footprint, not facade area.
 palette = [
     (35, [0xE3C681, 0xC6A063, 0xD4BC98]),
@@ -364,7 +415,7 @@ for area, t in visible:
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
     frame.boundary.buffer(0.2)
 )
-slab(bank.buffer(0.38), 0.32, 0x9AC8C80, 0, 0x99A8580)
+slab(bank.buffer(0.38), 0.37, 0x9AC8C80, 0, 0x99A8580)
 slab(bank.buffer(0.05), 1.22, 0x303632, 1.15, 0x303632)
 for segment in sh.get_parts(bank):
     for a, b in zip(segment.coords, segment.coords[1:]):
@@ -389,7 +440,14 @@ lamps = [
 
 
 def tree(pt, seed):
-    instance("tree", pt.x, 0, pt.y, seed * 2.4, 0.84 + seed % 5 * 0.055)
+    instance(
+        "linden" if seed % 3 == 0 else "tree",
+        pt.x,
+        0.14,
+        pt.y,
+        seed * 2.4,
+        0.78 + seed % 7 * 0.067,
+    )
 
 
 trees = 0
@@ -405,14 +463,22 @@ for node in root.findall("node"):
 lawn = parks.difference(built.union(road).union(walk)).buffer(-3.5)
 for p in parts(lawn):
     for i in range(round(p.area / 130)):
-        pt = p.exterior.interpolate(i * 12 + 4)
+        pt = p.exterior.interpolate((i + 0.35) / round(p.area / 130), normalized=True)
         tree(pt, trees)
         trees += 1
 
 # Regular lamp spacing on the pavement, avoiding street crossings.
 clear = land.union(deck).difference(built.buffer(1.3)).difference(road.buffer(0.42))
-pavement = walk.intersection(clear)
-for line in sh.get_parts(road.boundary):
+pavement = (
+    crop(walks)
+    .intersection(dry)
+    .intersection(
+        land.union(deck)
+        .difference(built.buffer(1.3))
+        .difference(axes_road.buffer(0.42))
+    )
+)
+for line in sh.get_parts(axes_road.boundary):
     for i in range(int(line.length / 28)):
         pt = line.interpolate(14 + i * 28)
         if pavement.is_empty or pavement.distance(pt) > 3:
@@ -437,10 +503,90 @@ for segment in sh.get_parts(bank):
                 lamps.append((center.x, center.y))
             continue
 
-        instance("bench", center.x, 0, center.y, math.atan2(-dz, dx))
+        instance("bench", center.x, 0.146, center.y, math.atan2(-dz, dx))
 
 for x, z in lamps:
-    instance("lamp", x, 0, z)
+    instance("lamp", x, 0.14, z)
+# Street furnishings follow walking routes, shopfronts and corners.
+occupied = [sh.Point(*pos).buffer(0.48) for pos in lamps]
+for k in ("bench", "tree", "linden"):
+    for tr in props[k]:
+        x, _, z, _, _ = struct.unpack("<5f", tr)
+        occupied.append(sh.Point(x, z).buffer(1.05))
+
+
+def place(k, pt, angle, r, ground=0.146):
+    if any(p.distance(pt) < r for p in occupied):
+        return False
+    if frame.boundary.distance(pt) < r or not frame.contains(pt):
+        return False
+    instance(k, pt.x, ground, pt.y, angle)
+    occupied.append(pt.buffer(r))
+    return True
+
+
+for lawn_piece in parts(parks.buffer(-1.25, quad_segs=2)):
+    if lawn_piece.area < 5:
+        continue
+    for i in range(int(lawn_piece.length / 6)):
+        q = lawn_piece.exterior.interpolate(i * 6 + 1)
+        if walk.distance(q) < 4 and built.distance(q) > 2:
+            place("flowers" if i % 4 == 0 else "shrub", q, i * 1.72, 1.05, 0.16)
+    if lawn_piece.area > 65:
+        place("flowers", lawn_piece.representative_point(), 0, 1.15, 0.16)
+
+space = dry.difference(road.union(parks).union(built))
+# Retain a clear riverside promenade. Plant only in broad paved margins.
+for segment in sh.get_parts(bank):
+    for i in range(int(segment.length / 11)):
+        a, b = [segment.interpolate(5 + i * 11 + d) for d in (0, 1)]
+        for side in (-1, 1):
+            q = sh.Point(
+                a.x + (b.y - a.y) * 6.45 * side, a.y - (b.x - a.x) * 6.45 * side
+            )
+            if (
+                space.contains(q.buffer(2.3))
+                and walk.distance(q) > 0.5
+                and water.distance(q) > 5
+            ):
+                if place("linden", q, i * 2.7, 2.4):
+                    slab(q.buffer(1.2, quad_segs=3), 0.158, 0xB726342)
+                    trees += 1
+for tr in fronts:
+    x, z, a, w, h, f, style, seed, side = struct.unpack("<5f4I", tr)
+    if style == 6:
+        continue
+
+    def along(u, d):
+        return sh.Point(
+            x + u * math.cos(a) + d * math.sin(a), z - u * math.sin(a) + d * math.cos(a)
+        )
+
+    if style in (1, 2, 4, 5) and w > 10:
+        for u in (-w * 0.5 + 1, w * 0.5 - 1):
+            q = along(u, 1.18)
+            if space.contains(q.buffer(0.72)):
+                place("pot", q, a, 0.56)
+    if w < 11:
+        continue
+    # Reserve the centre of the footway. A kiosk needs a wide forecourt.
+    for k, r, d in [("kiosk", 2.3, 6.6), ("poster", 0.95, 3.8), ("sign", 0.68, 2.7)]:
+        q = along((w * 0.5 - 1.6) * (1 if seed % 2 else -1), d)
+        if not space.contains(q.buffer(r)) or walk.distance(q) > 4:
+            continue
+        if k == "sign" and side == 1:
+            continue
+        if k == "kiosk" and (walk.contains(q) or style not in (1, 2, 4, 5)):
+            continue
+        if k == "poster" and road.distance(q) > 4:
+            continue
+        if any(
+            math.hypot(X - q.x, Z - q.y) < (68 if k == "kiosk" else 36)
+            for X, _, Z, _, _ in map(lambda t: struct.unpack("<5f", t), props[k])
+        ):
+            continue
+        if place(k, q, a, r):
+            break
 print({k: len(v) for k, v in props.items()})
 print(
     f"{len(props['bench'])} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(props['lamp'])} lamps, "
@@ -493,3 +639,5 @@ def reflection_map():
 )
 
 print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
+
+bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412)

@@ -2,6 +2,8 @@
 
 import sys, gzip, json, subprocess, tempfile, math
 from pathlib import Path
+from shapely import LineString
+from shapely.ops import polygonize
 import xml.etree.ElementTree as ET
 
 base = Path(__file__).resolve().parent
@@ -42,8 +44,6 @@ for way in root.findall("way"):
         features.append(["r", tags["highway"], pts])
 # OSM often records a whole block with its courtyard as one relation.
 # Only outer walls matter at this distance. Join fragmented outer ways.
-from shapely.ops import polygonize
-from shapely import LineString
 
 for rel in root.findall("relation"):
     tags = {t.get("k"): t.get("v") for t in rel.findall("tag")}

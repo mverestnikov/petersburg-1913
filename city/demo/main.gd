@@ -42,6 +42,12 @@ func _ready() -> void:
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	mesh.set_material(material)
+	var ground := SurfaceTool.new()
+	ground.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var paving := ShaderMaterial.new()
+	paving.shader=preload("res://ground.gdshader")
+	paving.set_shader_parameter("paving",preload("res://paving.png"))
+	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := ShaderMaterial.new()
@@ -51,21 +57,29 @@ func _ready() -> void:
 	for offset in range(0, data.size(), 36):
 		var code := data.decode_u32(offset + 32)
 		var batch := grille if code >> 24 == 10 else mesh
+		var kind := code >> 24
+		if kind==1 or kind==7 or (kind>=11 and kind<=14):
+			batch=ground
 		have_grille = have_grille or batch == grille
 		batch.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))
 		batch.set_uv(Vector2(data.decode_float(offset+24), data.decode_float(offset+28)))
 		batch.set_normal(Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20)))
 		batch.add_vertex(Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8)))
+	var pavement := MeshInstance3D.new()
+	pavement.mesh=ground.commit()
+	pavement.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pavement)
 	var district := MeshInstance3D.new()
 	district.mesh = mesh.commit()
 	if have_grille:
 		grille.commit(district.mesh)
 	add_child(district)
+	backdrop(Vector2(width,depth)*.5)
 	lighting()
 	add_child(camera)
 	view(7 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
-	label.text = "  1–9, 0   Ракурсы     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  0–9  Виды   P  Сквер   K  Киоск   T  Тумба     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
 	label.position = Vector2(16,666)
 	add_child(label)
@@ -115,8 +129,20 @@ func view(index: int) -> void:
 			camera.position = Vector3(105,33,-142)*scale_map
 			camera.look_at(Vector3(93,22,-161)*scale_map)
 
+		11:
+			camera.position = Vector3(30,1.81,-119)*scale_map
+			camera.look_at(Vector3(61,3.8,-90)*scale_map)
+		12:
+			camera.position = Vector3(143,1.82,-138)*scale_map
+			camera.look_at(Vector3(153,2.26,-141)*scale_map)
+		13:
+			camera.position = Vector3(31,1.78,-161)*scale_map
+			camera.look_at(Vector3(20,2.23,-167)*scale_map)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
+		if event.keycode in [KEY_P,KEY_K,KEY_T]:
+			view(11+[KEY_P,KEY_K,KEY_T].find(event.keycode))
 		if event.keycode >= KEY_0 and event.keycode <= KEY_9:
 			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:
@@ -136,7 +162,7 @@ func _process(delta: float) -> void:
 	# Keep street haze while preserving roof contrast on high flyovers.
 	var height: float = camera.position.y
 	camera.environment.fog_density = 0.00107 / (1.0 + maxf(0.0,height-20.0)/52.0)
-	sun.directional_shadow_max_distance = maxf(120.,height*2.15)
+	sun.directional_shadow_max_distance = maxf(88.,height*2.15)
 
 func lighting() -> void:
 	sun.rotation_degrees = Vector3(-27,-39,0)
@@ -162,4 +188,24 @@ func lighting() -> void:
 	env.fog_light_color = Color("d4c7c9")
 	camera.environment = env
 	camera.near = 0.30
-	camera.far = span * 4
+	camera.far = maxf(1800.,span * 4)
+
+func backdrop(edge: Vector2) -> void:
+	var file := FileAccess.open("res://horizon.bin",FileAccess.READ)
+	var shell := SurfaceTool.new()
+	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in file.get_32():
+		var vertex := Vector3(file.get_float(),file.get_float(),file.get_float())
+		shell.set_uv(Vector2(file.get_float(),file.get_float()))
+		shell.set_color(Color.hex((file.get_32()<<8)|255))
+		shell.add_vertex(vertex)
+	for index in file.get_buffer(file.get_length()-file.get_position()).to_int32_array():
+		shell.add_index(index)
+	var distant := MeshInstance3D.new()
+	distant.mesh=shell.commit()
+	distant.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var haze := ShaderMaterial.new()
+	haze.shader=preload("res://horizon.gdshader")
+	haze.set_shader_parameter("edge",edge)
+	distant.material_override=haze
+	add_child(distant)

@@ -24,6 +24,9 @@ names = (
         "facade",
         "detail",
         "seams",
+        "park",
+        "kiosk",
+        "poster",
     ]
 )
 server = ThreadingHTTPServer(
@@ -58,9 +61,10 @@ with sync_playwright() as pw:
         predicate=lambda m: "City ready" in m.text, timeout=90000
     ):
         page.goto(f"http://127.0.0.1:{server.server_port}/")
+    page.set_default_timeout(120000)
     page.locator("canvas").focus()
     for key, name in enumerate(names, 1):
-        page.keyboard.press(str(key % 10))
+        page.keyboard.press(str(key % 10) if key <= 10 else "pkt"[key - 11])
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>
                 resolve(document.querySelector('canvas').toDataURL('image/jpeg', 0.94))
