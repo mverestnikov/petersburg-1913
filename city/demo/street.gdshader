@@ -18,8 +18,8 @@ void fragment(){
 	} else if(COLOR.a<.92){
 		c*=.13+1.24*texture(masonry,vec2(world.x+world.z,world.y)/vec2(1.68,1.28)).b;
 	} else if(c.g>c.b*1.35 && c.r<c.g*1.18){
-		float leaf=texture(masonry,(world.xz+world.y*.68)*.24).r;
-		c*=mix(.72,1.23,smoothstep(.64,.74,leaf));
+		float leaf=texture(bed,(world.xz+world.y*vec2(.78,-.56))*.22).a;
+		c*=mix(.7,1.28,smoothstep(.39,.66,leaf));
 		if(abs(dot(NORMAL,VIEW))<.24) c*=.58;
 	}
 	ALBEDO=c;

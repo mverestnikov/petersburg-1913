@@ -82,4 +82,17 @@ for i in range(110):
         X, Y = x + 5 * math.sin(a), y + 5 * math.cos(a)
         d.ellipse((X - 4, Y - 4, X + 4, Y + 4), color)
     d.ellipse((x - 3, y - 3, x + 3, y + 3), gold)
+# Alpha stores an independent, tileable leaf mask, not transparency.
+leaf = Image.new("L", (256, 256), 129)
+brush = ImageDraw.Draw(leaf)
+for radius, count in [(15, 300), (6, 920), (3, 2300)]:
+    for _ in range(count):
+        x, y = rng.randrange(256), rng.randrange(256)
+        tone = rng.choice([55, 94, 152, 196, 225])
+        for a in (x - 256, x, x + 256):
+            for b in (y - 256, y, y + 256):
+                brush.ellipse(
+                    (a - radius, b - radius * 0.6, a + radius, b + radius * 0.6), tone
+                )
+im.putalpha(leaf)
 im.save(Path(__file__).parent / "demo/bed.png")

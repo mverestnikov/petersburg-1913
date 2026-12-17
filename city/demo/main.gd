@@ -47,6 +47,7 @@ func _ready() -> void:
 	var paving := ShaderMaterial.new()
 	paving.shader=preload("res://ground.gdshader")
 	paving.set_shader_parameter("paving",preload("res://paving.png"))
+	paving.set_shader_parameter("bed",preload("res://bed.png"))
 	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
