@@ -87,8 +87,8 @@ func view(index: int) -> void:
 			camera.position = Vector3(115,100,162)*scale_map
 			camera.look_at(Vector3(79,7,-73)*scale_map)
 		4:
-			camera.position = Vector3(100,1.85,-19)*scale_map
-			camera.look_at(Vector3(94,8,66)*scale_map)
+			camera.position = Vector3(98,1.85,-10)*scale_map
+			camera.look_at(Vector3(109,6,56)*scale_map)
 		5:
 			camera.position = Vector3(-123,78,-91)*scale_map
 			camera.look_at(Vector3(60,4,-138)*scale_map)
