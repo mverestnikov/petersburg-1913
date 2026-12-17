@@ -15,6 +15,19 @@ func _ready() -> void:
 	street_eye = Vector3(file.get_float(),1.8,file.get_float())
 	street_target = Vector3(file.get_float(),2.3,file.get_float())
 	street_target.y += street_target.distance_to(street_eye)*0.09
+	var library := preload("res://modules.gd").new()
+	add_child(library)
+	for i in file.get_32():
+		var x := file.get_float()
+		var z := file.get_float()
+		var frame := Transform3D(Basis(Vector3.UP,file.get_float()),Vector3(x,0,z))
+		var length := file.get_float()
+		var height := file.get_float()
+		var floors := file.get_32()
+		var style := file.get_32()
+		var seed_value := file.get_32()
+		library.compose(frame,length,height,floors,style,seed_value,file.get_32()-1)
+	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
 	lamps.populate(file)
@@ -47,30 +60,7 @@ func _ready() -> void:
 	if have_grille:
 		grille.commit(district.mesh)
 	add_child(district)
-	sun.rotation_degrees = Vector3(-27,-39,0)
-	sun.light_color = Color("ffe0b6")
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = span * .85
-	sun.shadow_bias = 0.06
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.light_energy = 0.78
-	add_child(sun)
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	var sky := ShaderMaterial.new()
-	sky.shader = preload("res://sky.gdshader")
-	env.sky.sky_material = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("c6dbff")
-	env.ambient_light_energy = 0.45
-	env.fog_enabled = true
-	env.fog_density = 0.00155
-	env.fog_sky_affect = 0.0
-	env.fog_light_color = Color("d4c7c9")
-	camera.environment = env
-	camera.near = 0.30
-	camera.far = span * 4
+	lighting()
 	add_child(camera)
 	view(7 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
@@ -139,3 +129,29 @@ func _process(delta: float) -> void:
 	var height: float = camera.position.y
 	camera.environment.fog_density = 0.00155 / (1.0 + maxf(0.0,height-20.0)/52.0)
 	sun.directional_shadow_max_distance = maxf(span*.85,height*2.15)
+
+func lighting() -> void:
+	sun.rotation_degrees = Vector3(-27,-39,0)
+	sun.light_color = Color("ffe0b6")
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = span * .85
+	sun.shadow_bias = 0.06
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.light_energy = 0.78
+	add_child(sun)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("res://sky.gdshader")
+	env.sky.sky_material = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("c6dbff")
+	env.ambient_light_energy = 0.45
+	env.fog_enabled = true
+	env.fog_density = 0.00155
+	env.fog_sky_affect = 0.0
+	env.fog_light_color = Color("d4c7c9")
+	camera.environment = env
+	camera.near = 0.30
+	camera.far = span * 4

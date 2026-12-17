@@ -1,3 +1,4 @@
+import sys
 import base64
 from pathlib import Path
 from functools import partial
@@ -7,8 +8,16 @@ from threading import Thread
 
 from playwright.sync_api import sync_playwright
 
+catalogue = "--catalogue" in sys.argv
+folder = "catalogue/" if catalogue else ""
+names = (
+    ["classic", "eclectic", "modern", "neo", "market", "corner"]
+    if catalogue
+    else ["air", "street", "canal", "quay", "roofs", "shops", "water", "facade"]
+)
 server = ThreadingHTTPServer(
-    ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="build/city")
+    ("127.0.0.1", 0),
+    partial(SimpleHTTPRequestHandler, directory="build/city/" + folder),
 )
 Thread(target=server.serve_forever, daemon=True).start()
 with sync_playwright() as pw:
@@ -39,9 +48,7 @@ with sync_playwright() as pw:
     ):
         page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.locator("canvas").focus()
-    for key, name in enumerate(
-        ["air", "street", "canal", "quay", "roofs", "shops", "water", "facade"], 1
-    ):
+    for key, name in enumerate(names, 1):
         page.keyboard.press(str(key))
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>
@@ -49,7 +56,7 @@ with sync_playwright() as pw:
             )))""")
         data = base64.b64decode(uri.split(",")[1])
         assert len(data) > 25000, name
-        Path(f"city/{name}.jpg").write_bytes(data)
+        Path(f"city/{folder}{name}.jpg").write_bytes(data)
         print(name, len(data), flush=True)
     browser.close()
     assert not errors, errors

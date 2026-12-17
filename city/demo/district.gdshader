@@ -24,14 +24,14 @@ float noise(vec2 p) {
 vec3 facade(vec3 wall, int style, vec2 uv) {
 	vec2 f=fract(uv);
 	float x=abs(f.x-.5), y=f.y;
-	bool shop=uv.y<1.;
+	bool ground=uv.y<1.;
 	bool ornate=style==4;
 	bool modern=style==5;
 	float seed=hash(floor(uv)+wall.rg*16.);
 	vec3 trim=mix(vec3(.881,.803,.743),wall,.39);
 	vec3 ink=vec3(.146,.139,.197);
 	vec3 c=wall;
-	if(shop) {
+	if(ground) {
 		c=mix(wall,vec3(.64,.54,.51),.44);
 		if (fract(y*9.)<.042) c*=.81;
 		if (y<.13) c=vec3(.42,.36,.38);
@@ -42,13 +42,13 @@ vec3 facade(vec3 wall, int style, vec2 uv) {
 	}
 	if (ornate && x>.43) c=trim*.91;
 	if (y>.941) c=y<.965 ? wall*.65 : trim;
-	float w=shop ? .342 : (modern ? .297 : (style==6 ? .18 : .214));
-	bool door=shop && mod(floor(uv.x),5.)==1.;
-	float sill=door ? .015 : (shop ? .108 : .202);
+	float w=ground ? .185 : (modern ? .297 : (style==6 ? .18 : .214));
+	bool door=ground && mod(floor(uv.x),5.)==1.;
+	float sill=door ? .015 : (ground ? .108 : .202);
 	float top=modern ? .818 : .758;
-	bool arch=(shop && style!=6) || (modern && uv.y<2.) || (ornate && uv.y<2.);
-	if(style==6 && !shop) top=.80;
-	if(modern && !shop) {
+	bool arch= (modern && uv.y<2.) || (ornate && uv.y<2.);
+	if(style==6 && !ground) top=.80;
+	if(modern && !ground) {
 		sill=.115;
 		if(uv.y>=2.) top=.867;
 	}
@@ -65,10 +65,10 @@ vec3 facade(vec3 wall, int style, vec2 uv) {
 		float crossbar=modern ? .63 : .568;
 		if (modern && y>.70 && x>.078 && x<.10) pane=ink;
 		if (modern && abs(y-.705)<.015) pane=vec3(.65,.48,.26);
-		if (x<.011 || abs(y-crossbar)<.011 || ((shop||modern) && abs(x-w*.59)<.009))
-			pane=(shop||modern) ? ink : trim*.71;
+		if (x<.011 || abs(y-crossbar)<.011 || ((ground||modern) && abs(x-w*.59)<.009))
+			pane=(ground||modern) ? ink : trim*.71;
 		if(arch && y>.611 && abs(x-(y-.61))<.01) pane=ink;
-		if(shop && y<.22) pane=ink;
+		if(ground && y<.22) pane=ink;
 		if(door) {
 			if(x>.23 || y<.31 || abs(y-.55)<.02) pane=vec3(.31,.206,.192);
 			if(x<.016) pane=ink;
@@ -76,7 +76,7 @@ vec3 facade(vec3 wall, int style, vec2 uv) {
 		}
 		c=pane;
 	}
-	if(!shop) {
+	if(!ground) {
 		float hood=style==3 && uv.y<2. ? .926-x*.38 : .831;
 		if(!arch && x<w+.101 && abs(y-hood)<.033) c=y<hood-.009 ? wall*.6 : trim;
 		if(ornate && abs(y-.84)<.07 && x<.05) c=trim;

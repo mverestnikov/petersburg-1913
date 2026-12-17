@@ -8,5 +8,5 @@ void fragment() {
 	float ring=abs(length(vec2((fract(UV.x*5.)-.5)*.43,UV.y-.74))-.119);
 	if(p.x<.472 && p.y<.46 && rod<.421 && ring>.019 && abs(p.y-.102)>.019) discard;
 
-	ALBEDO=vec3(.125,.123,.186);
+	ALBEDO=vec3(.188,.212,.196);
 }

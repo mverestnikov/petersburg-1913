@@ -1,6 +1,6 @@
 extends "res://geometry.gd"
 # Local -Z points out from the facade.
-const IRON := "292739"
+const IRON := "303632"
 const GOLD := "b28a50"
 const STONE := "e2cfb7"
 const SLATE := "45485e"

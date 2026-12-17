@@ -6,7 +6,18 @@ import numpy as np
 
 data = (Path(__file__).parent / "demo/district.bin").read_bytes()
 width, depth = unpack_from("<ff", data)
-pos = 24
+(count,) = unpack_from("<I", data, 24)
+pos = 28
+totals = [0] * 7
+for _ in range(count):
+    x, z, yaw, w, h, levels, style, seed, side = unpack_from("<5f4I", data, pos)
+    assert (
+        np.isfinite([x, z, yaw, w, h]).all() and w >= 2.99 and levels > 0 and h >= 2.79
+    )
+    assert side <= 2 and (side != 1) == (style == 5)
+    totals[style] += 1
+    pos += 36
+print("Street modules by style, then yards", totals)
 for kind in ("lamp", "tree", "balcony", "dormer", "bench", "awning", "chimney"):
     (count,) = unpack_from("<I", data, pos)
     pos += 4
