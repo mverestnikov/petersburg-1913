@@ -7,11 +7,13 @@ bool veil(vec3 view_pos, mat4 inv_view, vec2 pixel) {
 	vec3 p = mat3(inv_view) * view_pos;
 	float t = dot(p,ray) / dot(ray,ray);
 	if(t <= .0 || t >= .984) return false;
-	float r = length(p - ray*t) / max(.05,t);
-	if(r > 15.) return false;
+	// Project each foreground fragment onto the plane through the walker.
+	// Distance to a vertical capsule keeps the opening tight around head and feet.
+	vec3 delta=transpose(mat3(inv_view))*(p/t-ray);
+	vec2 d=vec2(delta.x,max(0.,abs(delta.y)-.57));
+	float r2=dot(d,d);
+	if(r2>3.61) return false;
+	float fade=(1.-smoothstep(.24,3.61,r2))*smoothstep(.016,.052,1.-t);
 	float pattern=fract(52.982 * fract(dot(floor(pixel),vec2(.06711056,.00583715))));
-	float fade = (1.-smoothstep(2.,10.5,r)) * smoothstep(.016,.041,1.-t);
-	// A close foreground wall may cover most of the view.
-	fade=max(fade,.72*(1.-smoothstep(6.,15.,r))*(1.-smoothstep(.72,.93,t)));
-	return pattern < fade*.84;
+	return pattern < fade*.982;
 }

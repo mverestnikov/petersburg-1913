@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const Plan = preload("res://scripts/plan.gd")
+signal camera_requested
 var district_mode := false
 var destination: Vector2
 var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
@@ -49,7 +50,10 @@ func _input(e: InputEvent) -> void:
 				sprint = e.index
 				running = true
 			elif e.position.distance_to(size-Vector2(253,197))<56:
-				act()
+				if district_mode:
+					camera_requested.emit()
+				else:
+					act()
 		else:
 			if pad==e.index:
 				pad = -1
@@ -70,8 +74,8 @@ func draw_map() -> void:
 		canvas.draw_string(font,Vector2(196,47),"Петербургъ  ·  1913",0,-1,18,gold)
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
 		if not touch:
-			canvas.draw_rect(Rect2(22,canvas.size.y-53,546,34),ink)
-			canvas.draw_string(font,Vector2(35,canvas.size.y-30),"WASD  Ходьба     Shift  Бег     Q/E  Поворот     Колесо  Масштаб",0,-1,16,gold)
+			canvas.draw_rect(Rect2(22,canvas.size.y-53,710,34),ink)
+			canvas.draw_string(font,Vector2(35,canvas.size.y-30),"WASD  Ходьба     Shift  Бег     Q/E  Поворот     Колесо  Масштаб     1–3  Камера",0,-1,16,gold)
 		draw_controls(ink,gold,font)
 		return
 	var c: Vector2 = Vector2(111,117)
@@ -106,10 +110,10 @@ func draw_controls(ink: Color,gold: Color,font: Font) -> void:
 		var center: Vector2 = Vector2(148,canvas.size.y-144)
 		canvas.draw_circle(center,96,ink)
 		canvas.draw_circle(center+stick*78,32,gold)
-		for i in (1 if district_mode else 2):
+		for i in 2:
 			var p: Vector2 = canvas.size-(Vector2(120,124) if i==0 else Vector2(253,197))
 			canvas.draw_circle(p,62-i*10,ink)
-			canvas.draw_string(font,p+Vector2(-55,9),"Бег" if i==0 else "E",HORIZONTAL_ALIGNMENT_CENTER,110,26,gold)
+			canvas.draw_string(font,p+Vector2(-55,9),"Бег" if i==0 else ("Вид" if district_mode else "E"),HORIZONTAL_ALIGNMENT_CENTER,110,26,gold)
 
 func draw_frame() -> void:
 	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("202430ea"))

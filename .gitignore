@@ -25,3 +25,5 @@ mono_crash.*.json
 # *.pck
 /build/
 /game/district/
+
+__pycache__/

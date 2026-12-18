@@ -61,4 +61,23 @@ func run() -> void:
 		await travel(offset.normalized(),offset.length())
 		print("route ",target,game.player.position)
 	check(game.player.position.distance_to(k*Vector3(0,1.005,29))<.4,"walk from Singer to landing")
+	# Approach along the passage axis, rotate across it, then exit.
+	game.player.position=Vector3(140,.03,-14.4)
+	check(game.vault_weight(Vector3(1,0,.22))>.99,"along vault")
+	check(game.vault_weight(Vector3.FORWARD)<.01,"sideways near vault")
+	game.player.position=start
+	check(game.vault_weight(Vector3.RIGHT)<.01,"open street")
+	game.follow=start
+	for preset in [0,2,1]:
+		game.choose_view(preset)
+		for frame in 60:
+			game._physics_process(1./60)
+		check(absf(game.width-game.VIEWS[preset].y)<.05,"smooth zoom %d"%preset)
+		check(game.camera.is_position_in_frustum(start+Vector3.UP*1.8) and game.camera.is_position_in_frustum(start),"full silhouette")
+	await travel(game.camera.basis.x,1.8)
+	check(game.gait>4. and absf(game.actor.elbows[0].rotation.x)>1.,"run pose")
+	for i in 35:
+		await physics_frame
+		game.walk(Vector2.ZERO,false,1./60)
+	check(game.gait<.01 and absf(game.actor.knees[0].rotation.x)<.01,"return to rest")
 	quit(1 if failures else 0)

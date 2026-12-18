@@ -7,14 +7,58 @@ var footing := StaticBody3D.new()
 var kazan_frame := Transform3D.IDENTITY
 var singer_frame := Transform3D.IDENTITY
 var camera_heading := 26.0
-var zoom := 24.0
+# Tilt from horizontal and horizontal span at 16:9 in metres.
+const VIEWS := [Vector2(17,11),Vector2(27,14),Vector2(38,18)]
+var preset := 1
+var zoom := 14.0
+var gait := 0.
+var actor := preload("res://scripts/walker.gd").new()
 var follow: Vector3
+
+# The same centre lines used for the passage clearance tests also identify
+# places where an aligned camera can travel beneath a vault.
+var passages: Array[Vector4] = []
+var underpass := 0.
+
+func read_passages() -> void:
+	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
+	while file.get_position()<file.get_length():
+		file.get_32() # OSM id
+		var count := file.get_32()
+		file.get_float() # clear width
+		var prev := Vector2.ZERO
+		for i in count:
+			var p := Vector2(file.get_float(),file.get_float())
+			if i>0 and p.distance_squared_to(prev)>.001:
+				passages.append(Vector4(prev.x,prev.y,p.x,p.y))
+			prev=p
+
+func vault_weight(arm: Vector3) -> float:
+	var p := Vector2(player.position.x,player.position.z)
+	var axis := Vector2(arm.x,arm.z).normalized()
+	var weight := 0.
+	for line in passages:
+		var a := Vector2(line.x,line.y)
+		var b := Vector2(line.z,line.w)
+		if p.distance_squared_to(a) > pow(a.distance_to(b)+4.,2): continue
+		var distance := p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
+		var aligned := absf(axis.dot((b-a).normalized()))
+		weight=maxf(weight,(1.-smoothstep(.85,3.8,distance))*smoothstep(.9,.985,aligned))
+	return weight
+
+func spawn_visual() -> void:
+	hero = actor
+	player.add_child(actor)
 
 func _ready() -> void:
 	district.playable = true
 	add_child(district)
-	district.sun.directional_shadow_max_distance = 56
+	district.sun.directional_shadow_max_distance = 39
+	district.sun.shadow_opacity = .72
+	district.sun.shadow_bias = .035
+	district.camera.environment.ambient_light_energy = .59
 	install_collision()
+	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	player.position = Vector3(110,.146,-144)
@@ -23,17 +67,24 @@ func _ready() -> void:
 		var location := JavaScriptBridge.get_interface("location")
 		if location:
 			match str(location.hash):
+				"#garden":
+					player.position=Vector3(36,.162,-109)
+					camera_heading=-145
+				"#yard":
+					player.position=Vector3(156,.146,-11)
+					camera_heading=77
+				"#portico":
+					player.position=kazan_frame*Vector3(0,1.005,29)
+					camera_heading=163
 				"#arch":
 					player.position=Vector3(140,.03,-14.4)
 					camera_heading=-103
-					zoom=17
 				"#steps":
 					player.position=kazan_frame*Vector3(0,1.005,33)
 					camera_heading=163
 				"#square":
 					player.position=kazan_frame*Vector3(-11,.146,41)
 					camera_heading=132
-					zoom=36
 				"#canal":
 					player.position=Vector3(90,.146,20)
 					camera_heading=-47
@@ -46,19 +97,22 @@ func _ready() -> void:
 	capsule.radius = .32
 	(player.get_child(0) as CollisionShape3D).shape = capsule
 	camera.environment = district.camera.environment
-	camera.fov = 49
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	get_viewport().size_changed.connect(frame_view)
+	frame_view()
 	camera.near = .14
-	camera.far = 260
+	camera.far = 155
 	yaw = camera_heading
 	width = zoom
-	pitch = 48
+	underpass = vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
+	pitch = lerpf(VIEWS[preset].x,10.,underpass)
 	add_child(camera)
 	camera.make_current()
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	follow = player.position
 	camera.position = camera_target()
 	hud.district_mode = true
+	hud.camera_requested.connect(func(): choose_view((preset+1)%VIEWS.size()))
 	hud.destination = Vector2(kazan_frame.origin.x,kazan_frame.origin.z)
 	hud.touch = force_touch or DisplayServer.is_touchscreen_available()
 	add_child(hud)
@@ -131,9 +185,13 @@ func portico() -> void:
 	for tr: Transform3D in district.wing_solids:
 		block(kazan_frame*tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
 
+func frame_view() -> void:
+	var size := get_viewport().get_visible_rect().size
+	camera.fov = lerpf(47.,33.,smoothstep(.6,1.65,size.x/size.y))
+
 func camera_target() -> Vector3:
-	var distance := width/(2*tan(deg_to_rad(camera.fov*.5)))
-	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*.86
+	var distance := lerpf(width*.95,clampf(width*.38,3.9,5.6),underpass)
+	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*distance*lerpf(.075,.029,underpass)
 
 func sync_focus() -> void:
 	var centre := player.position + Vector3.UP*.93
@@ -146,7 +204,8 @@ func _exit_tree() -> void:
 
 func walk(v: Vector2,run: bool,dt: float) -> void:
 	var old := player.position
-	super.walk(v,run,dt)
+	player.velocity = direction(v.limit_length())*(5. if run else 1.8)
+	player.move_and_slide()
 	var p := player.position
 	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.6,p-Vector3.UP*2,4)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -155,20 +214,37 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 	else:
 		player.position.y=hit.position.y
 
+	var motion := player.position-old
+	motion.y=0
+	var speed := motion.length()/dt
+	var turn := 0.
+	if speed>.01:
+		turn=angle_difference(hero.rotation.y,atan2(motion.x,motion.z))
+		hero.rotation.y += turn*(1.-exp(-13.*dt))
+		phase += motion.length()*lerpf(4.25,2.52,smoothstep(2.,5.,speed))
+	gait=lerpf(gait,speed,1.-exp(-14.*dt))
+	actor.pose(phase,gait,turn)
+
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	camera_heading += (float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_E)))*dt*86.
 	yaw = lerpf(yaw,camera_heading,1.-exp(-12.*dt))
-	width = clampf(width+dt*18*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),15,43)
+	zoom = clampf(zoom+dt*12*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),7,29)
+	width = lerpf(width,zoom,1.-exp(-10.*dt))
 	# Rise progressively when the planned camera boom crosses a wall.
 	# Sample the horizontal plan at head height, independent of current pitch.
 	var aim := player.position+Vector3.UP*1.48
-	var arm := Basis(Vector3.UP,deg_to_rad(yaw)).z*width*.73
+	var arm := Basis(Vector3.UP,deg_to_rad(yaw)).z*width*.90
 	var probe := PhysicsRayQueryParameters3D.create(aim,aim+arm,2)
 	var hit := get_world_3d().direct_space_state.intersect_ray(probe)
-	var target_pitch := 48.
+	var target_pitch: float = VIEWS[preset].x
 	if not hit.is_empty():
-		target_pitch+=21.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
+		target_pitch+=10.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
+	var tunnel := vault_weight(arm)
+	if not hit.is_empty():
+		tunnel*=smoothstep(3.,5.8,aim.distance_to(hit.position))
+	underpass=lerpf(underpass,tunnel,1.-exp(-6.*dt))
+	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
@@ -177,10 +253,18 @@ func _physics_process(dt: float) -> void:
 	camera.position=camera_target()+follow-player.position
 	sync_focus()
 
+func choose_view(index: int) -> void:
+	preset=index
+	zoom=VIEWS[index].y
+
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_1,KEY_2,KEY_3]:
+		choose_view(e.keycode-KEY_1)
+	if e is InputEventMagnifyGesture:
+		zoom/=e.factor
 	if e is InputEventMouseButton and e.pressed:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: width-=2
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: width+=2
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom-=1.4
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom+=1.4
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		camera_heading -= e.relative.x*.24
 	if e is InputEventScreenDrag and e.position.x>get_viewport().get_visible_rect().size.x*.5 and e.index!=hud.sprint:

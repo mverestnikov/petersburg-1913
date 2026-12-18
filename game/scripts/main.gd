@@ -20,6 +20,9 @@ func spawn_player() -> void:
 	player.collision_mask = 2
 	player.position = Vector3(34,0,-3.9)
 	solid(player,Vector3(0,.9,0),Vector3(.58,1.8,.58))
+	spawn_visual()
+
+func spawn_visual() -> void:
 	hero = person(player,"ad4232")
 	var ring: MeshInstance3D = MeshInstance3D.new()
 	var torus: TorusMesh = TorusMesh.new()
