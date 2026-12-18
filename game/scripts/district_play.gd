@@ -248,6 +248,9 @@ func sync_focus() -> void:
 	actor.occluded.set_shader_parameter("feet",player.global_position)
 	hud.pos = Vector2(centre.x,centre.z)
 	hud.map_yaw = yaw
+	hud.show_ring = preset==ROOFTOP and not camera.is_position_behind(centre)
+	if hud.show_ring:
+		hud.ring_center = camera.unproject_position(centre)
 
 func _exit_tree() -> void:
 	if hash_change:

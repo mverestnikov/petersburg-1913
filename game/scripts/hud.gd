@@ -6,6 +6,8 @@ var district_mode := false
 var destination: Vector2
 var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 var chart: Control
+var show_ring := false
+var ring_center: Vector2
 var map_yaw: float = 39
 var touch: bool = false
 var stick: Vector2
@@ -69,6 +71,10 @@ func draw_map() -> void:
 	var gold: Color = Color("f6d29a")
 	var font: Font = ThemeDB.fallback_font
 	if district_mode:
+		if show_ring:
+			var radius := clampf(canvas.size.y*.033,24.,44.)
+			canvas.draw_arc(ring_center,radius,0,TAU,64,ink,5.,true)
+			canvas.draw_arc(ring_center,radius,0,TAU,64,gold,2.6,true)
 		canvas.draw_rect(Rect2(22,22,160,160),gold)
 		canvas.draw_rect(Rect2(182,22,208,37),ink)
 		canvas.draw_string(font,Vector2(196,47),"Петербургъ  ·  1913",0,-1,18,gold)

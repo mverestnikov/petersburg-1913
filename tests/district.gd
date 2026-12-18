@@ -89,9 +89,10 @@ func run() -> void:
 	check(eye.z>.8 and game.boom<5.,"camera outside Singer wall")
 	check(game.camera.is_position_in_frustum(game.player.position) and game.camera.is_position_in_frustum(game.player.position+Vector3.UP*1.8),"wall framing")
 	game.open_view("#canal/5")
-	check(game.preset==game.ROOFTOP and game.camera.position.y>30,"route five")
+	check(game.preset==game.ROOFTOP and game.camera.position.y>30 and game.hud.show_ring,"route five with marker")
 	game.hud.camera_requested.emit()
-	check(game.preset==0,"cycle back to first camera")
+	game._physics_process(1./60)
+	check(game.preset==0 and not game.hud.show_ring,"cycle back without marker")
 	game.open_view("#entry/1")
 	check(game.preset==0 and game.camera.is_position_in_frustum(game.player.position),"compare entrance height")
 	# The canopy shares its MultiMesh with adjacent trees. Only the single
