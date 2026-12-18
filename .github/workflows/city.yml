@@ -1,7 +1,7 @@
 name: City experiment
 on:
   push:
-    branches: [iteration9-streets]
+    branches: [iteration10-landmarks]
     paths-ignore: ['city/catalogue/*.jpg', 'city/*.jpg', 'city/previous/*.jpg', 'city/README.md']
   workflow_dispatch:
     inputs:

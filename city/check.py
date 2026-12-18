@@ -87,3 +87,10 @@ assert (
     | (abs(centers[:, 2]) >= depth / 2 - 0.002)
 ).all()
 print("Backdrop:", total, "vertices,", len(faces), "triangles")
+
+anchors = np.fromfile(Path(__file__).parent / "demo/landmarks.bin",
+                      dtype=[("kind","<u4"),("x","<f4"),("z","<f4")])
+assert len(set(anchors["kind"])) == len(anchors)
+for kind, x, z in anchors:
+    assert kind in (1, 2) and abs(x) < width/2 and abs(z) < depth/2
+    print("Landmark", kind, round(float(x), 2), round(float(z), 2))

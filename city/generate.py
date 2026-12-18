@@ -1,6 +1,7 @@
 """Generate batched triangles in metres, X east, Z south."""
 
 import gzip
+import shutil
 import math
 import re
 import struct
@@ -370,6 +371,13 @@ palette = [
 ]
 visible = [(a, t) for a, t in houses if a.intersection(frame).area >= 1]
 visible.sort(key=lambda pair: (round(pair[0].area * 7919) % 10007, pair[0].length))
+# Local origins at the dome axis and west end of the Nevsky shop front.
+# Use the same projection as the OSM nodes on shifted crops.
+landmarks = {
+    "Казанский собор": (1, 30.324608, 59.934259, 81),
+    "Дом Зингера": (2, 30.325535, 59.9356595, 65),
+}
+anchors = bytearray()
 painted = []
 count = 0
 for area, t in visible:
@@ -402,6 +410,14 @@ for area, t in visible:
     )
     wall = colors[seed % len(colors)]
     painted.append((area, wall))
+    name = t.get("name")
+    if name in landmarks:
+        kind, lng, latitude, reach = landmarks[name]
+        x, z = (lng - lon) * dx, (lat - latitude) * dz
+        if area.distance(sh.Point(x, z)) < 1 and frame.contains(area) and frame.boundary.distance(sh.Point(x,z)) > reach:
+            anchors.extend(struct.pack("<Iff", kind, x, z))
+            count += 1
+            continue
     roof = 0x8000000 + [0x656C73, 0x536E65, 0x925B4D, 0x656C73, 0x536E65][seed % 5]
     slab(area, h, roof, 0, ((3 + style % 4) << 24) + wall, floors, (style, seed))
     eaves = area.buffer(0.36, join_style="mitre", mitre_limit=2)
@@ -410,6 +426,15 @@ for area, t in visible:
         roof_shell(eaves, h + 0.23, roof, style in (1, 2))
 
     count += 1
+
+if bounds == default:
+    assert {row[0] for row in struct.iter_unpack("<Iff", anchors)} == {1, 2}
+(base / "demo/landmarks.bin").write_bytes(anchors)
+# Reuse Blender exports without tracking a second copy in the Web project.
+assets = base / "demo/kazan_parts"
+assets.mkdir(exist_ok=True)
+for part in ("dome", "pediment", "capital", "pavilion"):
+    shutil.copyfile(base.parent / f"game/assets/nevsky/{part}.glb", assets / f"{part}.glb")
 
 # Stone coping and iron rail on exposed banks only.
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
