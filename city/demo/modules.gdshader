@@ -4,7 +4,9 @@ uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
 
 #include "res://finish.gdshaderinc"
 
+#include "res://occlusion.gdshaderinc"
 void fragment() {
+	if (PROJECTION_MATRIX[3].w < .5 && veil(VERTEX,INV_VIEW_MATRIX,FRAGCOORD.xy)) discard;
 	vec3 c = COLOR.rgb;
 	if(COLOR.a<.8) {
 		c=texture(atlas,UV).rgb;

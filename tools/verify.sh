@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
+python3 city/generate.py
+python3 city/playable.py
 godot --version | grep -F "$(cat .godot-version).stable"
 run_godot() {
   godot --headless --path game "$@" 2>&1 | tee /tmp/petersburg-godot.log
@@ -12,6 +14,9 @@ for script in game/scripts/*.gd; do
   run_godot --check-only --script "${script#game/}"
 done
 run_godot --quit-after 5
+run_godot --fixed-fps 60 --script ../tests/district.gd
+grep -q "PASS walk from Singer to landing" /tmp/petersburg-godot.log
+run_godot --fixed-fps 60 --script ../tests/passages.gd
 run_godot --script ../tests/play.gd
 grep -q 'PASS arch' /tmp/petersburg-godot.log
 run_godot --script ../tests/camera.gd

@@ -1,0 +1,64 @@
+extends SceneTree
+
+var game: Node3D
+var failures := 0
+
+func check(ok: bool, label: String) -> void:
+	print("PASS " if ok else "FAIL ",label, " ",game.player.position)
+	if not ok: failures+=1
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func travel(world: Vector3, metres: float) -> void:
+	var basis: Basis = game.camera.basis
+	var forward := Vector3(basis.z.x,0,basis.z.z).normalized()
+	var stick := Vector2(world.dot(basis.x),world.dot(forward))
+	for i in roundi(metres*12):
+		await physics_frame
+		game.walk(stick,true,1./60)
+
+func run() -> void:
+	game=load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	await physics_frame
+	await physics_frame
+	game.set_physics_process(false)
+	var k: Transform3D = game.kazan_frame
+	var s: Transform3D = game.singer_frame
+	check(game.camera.current and game.hero.is_visible_in_tree(),"active camera and hero")
+	var start: Vector3 = game.player.position
+	await travel(game.camera.basis.x,2.)
+	check((game.player.position-start).dot(game.camera.basis.x)>1.95,"screen right")
+	game.player.position = s*Vector3(10,.15,4)
+	await travel(-s.basis.z,8)
+	var p: Vector3 = s.affine_inverse()*game.player.position
+	check(p.z>.6 and p.z<1.2,"Singer shop wall")
+	game.player.position = k*Vector3(0,.15,40)
+	await travel(-k.basis.z,11)
+	p=k.affine_inverse()*game.player.position
+	check(p.z<29.2 and p.y>.98,"climb through central column gap")
+	await travel(-k.basis.z,6)
+	p=k.affine_inverse()*game.player.position
+	check(p.z>25.4 and p.z<26,"portico entrance wall")
+	await travel(k.basis.z,15)
+	p=k.affine_inverse()*game.player.position
+	check(p.z>39.8 and p.y<.2,"descend to square")
+	game.player.position = k*Vector3(2.06,.15,40)
+	await travel(-k.basis.z,12)
+	p=k.affine_inverse()*game.player.position
+	check(p.z>32 and p.z<33,"column blocks player")
+	game.player.position = Vector3(90,.15,20)
+	await travel(Vector3.RIGHT,25)
+	check(game.player.position.x<106 and game.player.position.x>91,"canal edge")
+	game.player.position = Vector3(100,.15,-130)
+	await travel(Vector3.RIGHT,48)
+	check(game.player.position.x>147,"cross bridge")
+	game.player.position=start
+	for target: Vector3 in [Vector3(108,0,-133), Vector3(69,0,-143), Vector3(66,0,-112), k*Vector3(0,0,39), k*Vector3(0,0,29)]:
+		var offset: Vector3 = target-game.player.position
+		offset.y=0
+		await travel(offset.normalized(),offset.length())
+		print("route ",target,game.player.position)
+	check(game.player.position.distance_to(k*Vector3(0,1.005,29))<.4,"walk from Singer to landing")
+	quit(1 if failures else 0)

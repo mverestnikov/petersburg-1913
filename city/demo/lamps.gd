@@ -6,6 +6,8 @@ const STONE := "e2cfb7"
 const SLATE := "45485e"
 const TILE := 64.0
 
+var solids: Array[Transform3D] = []
+
 func populate(file: FileAccess) -> void:
 	ball.radial_segments = 6
 	ball.rings = 2
@@ -20,6 +22,15 @@ func populate(file: FileAccess) -> void:
 			var p := Vector3(file.get_float(), file.get_float(), file.get_float())
 			var basis := Basis(Vector3.UP, file.get_float())
 			var size := file.get_float()
+			var bounds := Vector3.ZERO
+			match kind:
+				"kiosk": bounds=Vector3(2.4,2.5,2.4)
+				"bench": bounds=Vector3(2,.94,.75)
+				"lamp","sign": bounds=Vector3(.32,2,.32)
+				"tree","linden": bounds=Vector3(.38,2,.38)*size
+				"poster": bounds=Vector3(1.05,2,1.05)
+			if not bounds.is_zero_approx():
+				solids.append(Transform3D(basis*Basis.from_scale(bounds),p+Vector3.UP*bounds.y*.5))
 			basis = basis.scaled(Vector3.ONE*size) if kind in ["tree","linden"] else basis*Basis.from_scale(Vector3(size,1,1))
 			var key := Vector2i(floori(p.x/TILE), floori(p.z/TILE))
 			if not tiles.has(key):

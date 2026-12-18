@@ -15,7 +15,7 @@ var hero: Node3D
 var phase: float = 0
 var hidden_parts: Array[Node3D] = []
 
-func _ready() -> void:
+func spawn_player() -> void:
 	add_child(player)
 	player.collision_mask = 2
 	player.position = Vector3(34,0,-3.9)
@@ -32,6 +32,9 @@ func _ready() -> void:
 	ring.material_override = halo
 	player.add_child(ring)
 	ring.position.y = .08
+
+func _ready() -> void:
+	spawn_player()
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE if perspective else Camera3D.PROJECTION_ORTHOGONAL
 	camera.fov = horizontal_fov
 	camera.near = .25

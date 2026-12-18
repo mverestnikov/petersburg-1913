@@ -99,7 +99,9 @@ vec3 canal(vec2 uv) {
 	return water*mix(.52,1.,smoothstep(.0,.16,d));
 }
 
+#include "res://occlusion.gdshaderinc"
 void fragment() {
+	if (PROJECTION_MATRIX[3].w < .5 && veil(VERTEX,INV_VIEW_MATRIX,FRAGCOORD.xy)) discard;
 	vec3 c=COLOR.rgb;
 	int kind=int(round(COLOR.a*255.));
 	if(kind>=3 && kind<=6) {

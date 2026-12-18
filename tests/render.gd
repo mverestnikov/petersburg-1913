@@ -6,7 +6,7 @@ func _initialize() -> void:
 func run() -> void:
 	var output: String = ProjectSettings.globalize_path("res://../docs/render")
 	DirAccess.make_dir_recursive_absolute(output)
-	var scene: PackedScene = load("res://scenes/main.tscn")
+	var scene: PackedScene = load("res://scenes/prototype.tscn")
 	var variants: PackedStringArray = OS.get_cmdline_user_args()
 	if variants.is_empty():
 		variants = PackedStringArray(["street","lite","ortho","high","cool"])

@@ -1,6 +1,10 @@
 extends CanvasLayer
 
 const Plan = preload("res://scripts/plan.gd")
+var district_mode := false
+var destination: Vector2
+var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+var chart: Control
 var map_yaw: float = 39
 var touch: bool = false
 var stick: Vector2
@@ -15,6 +19,13 @@ func _ready() -> void:
 	add_child(canvas)
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.draw.connect(draw_map)
+	if district_mode:
+		chart=Control.new()
+		canvas.add_child(chart)
+		chart.position=Vector2(24,24)
+		chart.size=Vector2(156,156)
+		chart.clip_contents=true
+		chart.draw.connect(draw_frame)
 
 func act() -> void:
 	label_time = 2
@@ -22,6 +33,8 @@ func act() -> void:
 func _process(dt: float) -> void:
 	label_time -= dt
 	canvas.queue_redraw()
+	if district_mode:
+		chart.queue_redraw()
 
 func _input(e: InputEvent) -> void:
 	var size: Vector2 = canvas.size
@@ -51,6 +64,16 @@ func draw_map() -> void:
 	var ink: Color = Color("101b2cda")
 	var gold: Color = Color("f6d29a")
 	var font: Font = ThemeDB.fallback_font
+	if district_mode:
+		canvas.draw_rect(Rect2(22,22,160,160),gold)
+		canvas.draw_rect(Rect2(182,22,208,37),ink)
+		canvas.draw_string(font,Vector2(196,47),"Петербургъ  ·  1913",0,-1,18,gold)
+		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
+		if not touch:
+			canvas.draw_rect(Rect2(22,canvas.size.y-53,546,34),ink)
+			canvas.draw_string(font,Vector2(35,canvas.size.y-30),"WASD  Ходьба     Shift  Бег     Q/E  Поворот     Колесо  Масштаб",0,-1,16,gold)
+		draw_controls(ink,gold,font)
+		return
 	var c: Vector2 = Vector2(111,117)
 	canvas.draw_circle(c,97,ink)
 	canvas.draw_circle(c,91,Color("524942"))
@@ -76,11 +99,26 @@ func draw_map() -> void:
 	if label_time>0:
 		canvas.draw_rect(Rect2(24,230,260,42),ink)
 		canvas.draw_string(font,Vector2(36,258),"Казанский соборъ · %d м" % roundi(pos.distance_to(Vector2(0,Plan.CENTRE_Z))),0,-1,18,gold)
+	draw_controls(ink,gold,font)
+
+func draw_controls(ink: Color,gold: Color,font: Font) -> void:
 	if touch:
 		var center: Vector2 = Vector2(148,canvas.size.y-144)
 		canvas.draw_circle(center,96,ink)
 		canvas.draw_circle(center+stick*78,32,gold)
-		for i in 2:
+		for i in (1 if district_mode else 2):
 			var p: Vector2 = canvas.size-(Vector2(120,124) if i==0 else Vector2(253,197))
 			canvas.draw_circle(p,62-i*10,ink)
 			canvas.draw_string(font,p+Vector2(-55,9),"Бег" if i==0 else "E",HORIZONTAL_ALIGNMENT_CENTER,110,26,gold)
+
+func draw_frame() -> void:
+	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("202430ea"))
+	var heading := deg_to_rad(map_yaw)
+	chart.draw_set_transform(chart.size*.5-pos.rotated(heading),heading)
+	for i: int in [2,0,1]:
+		if not outlines[i].is_empty():
+			chart.draw_multiline(outlines[i],[Color("eadbc4"),Color("72cbed"),Color("766f68")][i],1.45)
+	chart.draw_circle(destination,5,Color("e4d7ae"))
+	chart.draw_set_transform(Vector2.ZERO)
+	chart.draw_circle(chart.size*.5,7,Color("211d1d"))
+	chart.draw_circle(chart.size*.5,5,Color("ffb44c"))

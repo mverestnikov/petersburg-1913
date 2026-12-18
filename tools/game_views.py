@@ -1,0 +1,56 @@
+import sys
+import base64
+from pathlib import Path
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+server = ThreadingHTTPServer(
+    ("127.0.0.1", 0),
+    partial(SimpleHTTPRequestHandler, directory="build/"),
+)
+Thread(target=server.serve_forever, daemon=True).start()
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(
+        executable_path=os.getenv("CHROMIUM"),
+        args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+    )
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    # Retain the completed WebGL frame for readback even between animation frames.
+    page.add_init_script("""
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(kind, opts) {
+            if (kind === 'webgl2') opts = {...opts, preserveDrawingBuffer: true};
+            return get.call(this, kind, opts);
+        };
+    """)
+    errors = []
+
+    def log(msg):
+        print(msg.text, flush=True)
+        if "SHADER ERROR" in msg.text or "SCRIPT ERROR" in msg.text:
+            errors.append(msg.text)
+
+    page.on("console", log)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(120000)
+    for name in sys.argv[1:] or ["facade","steps","start","square","canal","arch"]:
+        with page.expect_console_message(
+            predicate=lambda m: "District playable" in m.text, timeout=120000
+        ):
+            page.goto(f"http://127.0.0.1:{server.server_port}/?shot={name}#{name}")
+        page.locator("canvas").focus()
+        uri = page.evaluate("""() => new Promise(resolve =>
+            requestAnimationFrame(() => requestAnimationFrame(() =>
+                resolve(document.querySelector('canvas').toDataURL('image/jpeg', 0.94))
+            )))""")
+        data = base64.b64decode(uri.split(",")[1])
+        assert len(data) > 25000, name
+        Path(f"docs/playable/{name}.jpg").write_bytes(data)
+        print(name, len(data), flush=True)
+    browser.close()
+    assert not errors, errors
+server.shutdown()
