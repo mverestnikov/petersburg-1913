@@ -7,9 +7,7 @@ void vertex(){
 	local=VERTEX;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
-#include "res://occlusion.gdshaderinc"
 void fragment(){
-	if (PROJECTION_MATRIX[3].w < .5 && veil(VERTEX,INV_VIEW_MATRIX,FRAGCOORD.xy)) discard;
 	vec3 c=COLOR.rgb;
 	if(cathedral){
 		// Verdigris on the roof sheets, lighter raised ribs, warm limestone below.

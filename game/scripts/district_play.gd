@@ -231,14 +231,13 @@ func camera_target() -> Vector3:
 
 func sync_focus() -> void:
 	var centre := player.position + Vector3.UP*.93
-	RenderingServer.global_shader_parameter_set("walker_focus",Vector4(centre.x,centre.y,centre.z,1))
+	actor.occluded.set_shader_parameter("feet",player.global_position)
 	hud.pos = Vector2(centre.x,centre.z)
 	hud.map_yaw = yaw
 
 func _exit_tree() -> void:
 	if hash_change:
 		JavaScriptBridge.get_interface("window").removeEventListener("hashchange",hash_change)
-	RenderingServer.global_shader_parameter_set("walker_focus",Vector4.ZERO)
 
 func walk(v: Vector2,run: bool,dt: float) -> void:
 	var old := player.position

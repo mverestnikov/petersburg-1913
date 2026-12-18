@@ -7,9 +7,7 @@ varying vec3 world;
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
-#include "res://occlusion.gdshaderinc"
 void fragment(){
-	if (PROJECTION_MATRIX[3].w < .5 && veil(VERTEX,INV_VIEW_MATRIX,FRAGCOORD.xy)) discard;
 	vec3 c=COLOR.rgb;
 	if(COLOR.a<.55){
 		vec4 spray=texture(foliage,UV);
