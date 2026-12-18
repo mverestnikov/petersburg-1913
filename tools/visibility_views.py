@@ -7,7 +7,7 @@ from web_game import web_game
 directory, label = sys.argv[1:3]
 out = Path("docs/visibility") / label
 out.mkdir(parents=True, exist_ok=True)
-views = sys.argv[3:] or ["canal/2", "canal/1", "start/2", "garden/2", "facade/2", "arch/2", "portico/2"]
+views = sys.argv[3:] or ["canal/2", "canal/1", "start/2", "garden/2", "facade/2", "arch/2", "portico/2", "column/2"]
 with web_game(800, 450, directory) as (page, url):
     with page.expect_console_message(predicate=lambda m: "District playable" in m.text):
         page.goto(url)

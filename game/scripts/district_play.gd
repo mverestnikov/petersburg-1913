@@ -13,6 +13,7 @@ var preset := 1
 var zoom := 14.0
 var gait := 0.
 var actor := preload("res://scripts/walker.gd").new()
+var foreground := preload("res://scripts/foreground.gd").new()
 var follow: Vector3
 
 # The same centre lines used for the passage clearance tests also identify
@@ -55,6 +56,7 @@ func spawn_visual() -> void:
 func _ready() -> void:
 	district.playable = true
 	add_child(district)
+	foreground.setup(district.fade_batches)
 	district.sun.directional_shadow_max_distance = 39
 	district.sun.shadow_opacity = .72
 	district.sun.shadow_bias = .035
@@ -116,6 +118,9 @@ func open_view(fragment: String) -> void:
 		"yard":
 			player.position=Vector3(156,.146,-11)
 			camera_heading=77
+		"column":
+			player.position=kazan_frame*Vector3(2.06,1.005,29)
+			camera_heading=163
 		"portico":
 			player.position=kazan_frame*Vector3(0,1.005,29)
 			camera_heading=163
@@ -305,6 +310,7 @@ func _physics_process(dt: float) -> void:
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position
+	foreground.update(camera.global_position,player.global_position,dt)
 	sync_focus()
 
 func choose_view(index: int) -> void:

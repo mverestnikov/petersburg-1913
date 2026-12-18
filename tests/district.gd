@@ -88,4 +88,22 @@ func run() -> void:
 	check(game.camera.is_position_in_frustum(game.player.position) and game.camera.is_position_in_frustum(game.player.position+Vector3.UP*1.8),"wall framing")
 	game.open_view("#entry/1")
 	check(game.preset==0 and game.camera.is_position_in_frustum(game.player.position),"compare entrance height")
+	# The canopy shares its MultiMesh with adjacent trees. Only the single
+	# instance on the line of sight may fade, then it must fully recover.
+	game.open_view("#canal/2")
+	for i in 4:
+		game._physics_process(1./60)
+	var selected: Array=game.foreground.props.filter(func(prop): return prop.overlay!=null)
+	check(selected.size()==1,"only the foreground tree fades")
+	if selected.size()==1:
+		var tree=selected[0]
+		check(tree.batch.multimesh.instance_count>1 and tree.amount>0. and tree.amount<1.,"smooth per-instance transition")
+		for i in 14:
+			game._physics_process(1./60)
+		check(is_equal_approx(tree.amount,1.),"hold translucent tree")
+		game.open_view("#garden/2")
+		for i in 28:
+			game._physics_process(1./60)
+		check(tree.overlay==null and is_zero_approx(tree.amount),"restore opaque tree")
+		check(game.foreground.props.all(func(prop): return prop.overlay==null),"clear garden")
 	quit(1 if failures else 0)
