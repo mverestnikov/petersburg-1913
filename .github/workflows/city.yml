@@ -1,0 +1,60 @@
+name: City experiment
+on:
+  push:
+    branches: [iteration4-city]
+  workflow_dispatch:
+    inputs:
+      bbox:
+        description: West,south,east,north
+        default: '30.31952,59.932005,30.32848,59.936495'
+        required: true
+permissions:
+  contents: read
+jobs:
+  city:
+    runs-on: ubuntu-latest
+    env:
+      BBOX: ${{ inputs.bbox || '30.31952,59.932005,30.32848,59.936495' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable editor and matching templates
+        run: |
+          version=$(cat .godot-version)
+          base="https://github.com/godotengine/godot-builds/releases/download/$version-stable/Godot_v$version-stable"
+          curl -fsSL --retry 3 "${base}_linux.x86_64.zip" -o /tmp/editor.zip
+          unzip /tmp/editor.zip -d /tmp
+          sudo install "/tmp/Godot_v$version-stable_linux.x86_64" /usr/local/bin/godot
+          curl -fsSL --retry 3 "${base}_export_templates.tpz" -o /tmp/templates.tpz
+          dir="$HOME/.local/share/godot/export_templates/$version.stable"
+          mkdir -p "$dir"
+          unzip -j /tmp/templates.tpz 'templates/web_nothreads*' -d "$dir"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate district
+        run: |
+          pip install shapely==2.2.0 playwright==1.62.0
+          if [[ "$BBOX" == "30.31952,59.932005,30.32848,59.936495" ]]; then
+            python city/generate.py
+          else
+            python city/download.py "$BBOX"
+            python city/generate.py "$BBOX" district.osm
+          fi
+      - name: Export WebGL 2
+        run: |
+          mkdir -p build/city
+          godot --headless --path city/demo --import
+          godot --headless --path city/demo --export-release Web ../../build/city/index.html
+          cp city/SOURCE build/city/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: district-web
+          path: build/city/
+      - name: Test in Chromium
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: python city/capture.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: district-views
+          path: city/*.jpg
