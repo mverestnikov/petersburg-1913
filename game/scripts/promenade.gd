@@ -21,7 +21,7 @@ var routes: Array[Route] = []
 func populate(shop: Transform3D) -> void:
 	# A stationary route places a seated figure with a bench.
 	add(Style.ELDER,Vector3(38,.162,-106),Vector3(38,.162,-106),0,0,0,-2.5)
-	add(Style.BLOUSE,Vector3(32,0,-112),Vector3(42,0,-101),1.08,.38,3)
+	add(Style.BLOUSE,Vector3(43.6,0,-113),Vector3(50,0,-105),1.08,.38,3)
 	add(Style.LADY,shop*Vector3(3,0,1.8),shop*Vector3(14,0,1.8),.97,.83,6,PI-.228)
 	add(Style.BOWLER,shop*Vector3(23,0,3),shop*Vector3(6,0,3),1.36,.21,1.7)
 	add(Style.ARTISAN,Vector3(106,0,-147),Vector3(114,0,-145),1.43,.22,2.4)
