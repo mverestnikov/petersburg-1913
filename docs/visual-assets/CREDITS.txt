@@ -1,0 +1,32 @@
+Петербургъ 1913 · Итерация 3 · Авторство моделей и материалов
+
+Референс пропорций Казанского собора
+Kazanskiy Kafedralniy Sobor #2, SPB
+Dmitrii (@pankow) — https://sketchfab.com/pankow
+https://sketchfab.com/3d-models/kazanskiy-kafedralniy-sobor-2-spb-b608d693abd44c02aa6bb32a9b29a497
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Скан использован для сверки размеров. В итоговой игре купол, барабан
+и колонны заново построены в Blender, без фототекстуры или сетки скана.
+В промежуточных сравнительных кадрах показан обрезанный скан выше
+31,5 м с добавленными опорными кольцами и крестом.
+
+Текстуры Poly Haven, CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Charlotte Baglioni — https://polyhaven.com/a/cobblestone_pavement (setts)
+Rob Tuytel — https://polyhaven.com/a/pavement_01 (pavement)
+Rob Tuytel — https://polyhaven.com/a/white_plaster_02 (plaster)
+Jenelle van Heerden — https://polyhaven.com/a/american_walnut_veneer (oak)
+Восемь карт цвета и нормалей из библиотеки проекта, переименованы.
+Библиотека и сведения об источниках
+https://github.com/mverestnikov/petersburg-1913/tree/ad6d90166472ddc15227d00c7226e32a1eba761e/docs/asset-library
+
+Остальные модели этого участка и карты lime, lime_n и water созданы для проекта.
+Надписи переведены в геометрию из DejaVu Serif Bold.
+https://dejavu-fonts.github.io/License.html
+Godot и лицензии компонентов — https://godotengine.org/license/
+
+Материалы остальной сцены · Poly Haven, CC0 1.0
+Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/brick_wall_005
+Charlotte Baglioni — https://polyhaven.com/a/granite_tile
+Для процедурных объектов в RG сохранены компоненты карты нормалей,
+в B — яркость диффузной карты. Максимальная сторона 512 пикселей.
+Карты шерсти, листвы, газона и патинированного металла созданы для проекта.

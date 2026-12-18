@@ -14,7 +14,51 @@ const STONE: String = "dfcba6"
 const GOLD: String = "ffbe62"
 const COPPER: String = "3b676a"
 
+# Shared imported surfaces retain their Blender vertex tints and PBR values.
+const MODELS: String = "res://assets/nevsky/"
+var halo_map: GradientTexture2D
+var glazing: ShaderMaterial = ShaderMaterial.new()
+var scenes: Dictionary[String,PackedScene] = {}
+
+func model(parent: Node3D,asset: String) -> Node3D:
+	var fresh: bool = not scenes.has(asset)
+	if fresh:
+		scenes[asset] = load(MODELS+asset+".glb")
+	var root: Node3D = scenes[asset].instantiate()
+	parent.add_child(root)
+	if fresh:
+		for mesh: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+			for i in mesh.mesh.get_surface_count():
+				var mat: StandardMaterial3D = mesh.mesh.surface_get_material(i) as StandardMaterial3D
+				if not mat:
+					continue
+				if mat.resource_name=="pane":
+					mesh.mesh.surface_set_material(i,glazing)
+					continue
+				# Godot 4.7 can omit this flag on surface zero despite COLOR_0.
+				mat.vertex_color_use_as_albedo = true
+				mat.vertex_color_is_srgb = true
+				if mat.resource_name in ["cloth","foliage","bronze","enamel"]:
+					var detail: String = {"cloth":"wool","foliage":"canopy"}.get(mat.resource_name,"patina")
+					mat.albedo_texture = load(MODELS+detail+".png")
+					mat.normal_enabled = true
+					mat.normal_texture = load(MODELS+detail+"_n.png")
+					mat.normal_scale = .44
+					mat.uv1_scale = Vector3.ONE*(3.0 if detail=="wool" else 1.25)
+					mat.albedo_color = Color(1.18,1.18,1.18)
+				if mat.resource_name in ["stone","plaster","wood"]:
+					var tile: String = {"wood":"oak","plaster":"plaster","stone":"lime"}[mat.resource_name]
+					var ext: String = ".png" if tile=="lime" else ".jpg"
+					mat.albedo_texture = load(MODELS+tile+ext)
+					mat.normal_enabled = true
+					mat.normal_texture = load(MODELS+tile+"_n"+ext)
+					mat.normal_scale = .55
+					if tile=="oak":
+						mat.albedo_color = Color(1.7,1.55,1.4)
+	return root
+
 func build() -> void:
+	glazing.shader = preload("res://assets/materials/window.gdshader")
 	var bounds: Node3D = group(self,Vector3.ZERO,true)
 	for signum: int in [-1,1]:
 		solid(bounds,Vector3(75*signum,1,0),Vector3(1,3,150))
@@ -55,7 +99,10 @@ func build() -> void:
 				piece(middle,.085,z-4+k*2,width-.14,.016,1.93,"516440" if k%2 else "4c6143")
 			for i in int(width/1.5):
 				var bush: float = 1+.22*sin(i*7+row)
-				piece(side*(10+i*1.5),.44,z-4,1.9,bush,1.38,"637244" if i%3 else "536744",2)
+				var spray: Node3D = model(self,"lilac")
+				spray.position = Vector3(side*(10+i*1.5),.1,z-4)
+				spray.rotation.y = i*2.39
+				spray.scale = Vector3.ONE*bush
 	finish()
 	embankment()
 	landmarks()
@@ -131,6 +178,18 @@ func house(x: float,z: float,n: int) -> void:
 	var singer: bool = x==-63 and z==14
 	var style: int = 2 if singer else n%3
 	var h: float = 14+3*style
+	if z==14 and x in [21.0,42.0]:
+		solid(node,Vector3(0,h/2,-6),Vector3(21,h,12))
+		model(node,"books" if x==21 else "chemist")
+		if lanterns:
+			for u in [-7,0,7]:
+				var lamp_light: OmniLight3D = OmniLight3D.new()
+				node.add_child(lamp_light)
+				lamp_light.position = Vector3(u,2.4,1.35)
+				lamp_light.light_color = Color("ffae62")
+				lamp_light.light_energy = 1.65
+				lamp_light.omni_range = 5
+		return
 	begin(node)
 	if singer:
 		wall = "697575"
@@ -159,7 +218,7 @@ func house(x: float,z: float,n: int) -> void:
 	solid(node,Vector3(0,(h+4)/2,-6),Vector3(21,h-4,12))
 	for j in 2:
 		piece(0,h+1,-3-j*6,21,.25,6.6,DARK,0,-.31 if j==0 else .31,Vector3.RIGHT)
-		piece(6-j*12,h+2,-5,1.1,2.6,.9,wall)
+		piece(6-j*12,h+2,-5,1.1,2.6,.9,"af7962",0,0,Vector3.FORWARD,Finish.BRICK)
 		piece(6-j*12,h+3.3,-5,1.3,.24,1.1,DARK)
 	for side: int in [-1,1]:
 		piece(side*9.94,(h+4)/2,.12,.87,h-4,.36,STONE)
@@ -191,9 +250,9 @@ func house(x: float,z: float,n: int) -> void:
 			var cloth: String = "633342" if n%2 else COPPER
 			if style==1:
 				cloth = "c9ae85"
-			piece(u,3.46,.65,2.98,.16,1.49,cloth,0,.48,Vector3.RIGHT)
+			piece(u,3.46,.65,2.98,.16,1.49,cloth,0,.48,Vector3.RIGHT,Finish.CANVAS)
 			for stripe in 5:
-				piece(u-1.22+stripe*.6,3.5,.65,.25,.16,1.51,STONE,0,.48,Vector3.RIGHT)
+				piece(u-1.22+stripe*.6,3.5,.65,.25,.16,1.51,STONE,0,.48,Vector3.RIGHT,Finish.CANVAS)
 			if abs(i)==2 and lanterns:
 				var glow: OmniLight3D = OmniLight3D.new()
 				node.add_child(glow)
@@ -296,9 +355,7 @@ func cathedral() -> void:
 	for i in 8:
 		var pillar: Node3D = group(self,Vector3((i-3.5)*4.74,0,Plan.PORTICO_Z),true)
 		solid(pillar,Vector3(0,7,0),Vector3(1.9,14,1.9))
-		begin(pillar)
-		column(0,0,1.4)
-		finish()
+		model(pillar,"capital").scale = Vector3(1.13,1.035,1.13)
 	begin(core)
 	# Longer western nave, shorter eastern sanctuary, north transept.
 	var length_m: float = Plan.BODY_LENGTH
@@ -320,32 +377,13 @@ func cathedral() -> void:
 	finish()
 	begin(core)
 	var depth: float = Plan.BODY_WIDTH/1.58
-	piece(0,9,16-depth/2,25,18,depth,"b09c7c")
-	# Lunette in the north transept, with radial glazing bars.
-	piece(0,13.1,16.1,11.8,.24,.64,STONE)
-	for i in 23:
-		var u: float = (i-11)*.48
-		var height: float = sqrt(31-u*u)*.73
-		piece(u,13.2+height*.5,16.07,.5,height,.14,"34414a")
-	for i in 25:
-		var angle: float = i*PI/24
-		var rim: Vector3 = Vector3(5.72*cos(angle),13.1+4.18*sin(angle),16.33)
-		piece(rim.x,rim.y,rim.z,.64,.82,.5,STONE,0,angle,Vector3.BACK)
-		if i%3==0:
-			beam(Vector3(0,13.1,16.28),rim,.12,"caba9c")
-	for side: int in [-1,1]:
-		for i in 3:
-			piece(side*(7.6+2*i),14.7,16.12,.8,5.86,.52,STONE)
-	piece(0,17.84,16.22,25,.45,.82,STONE)
-	piece(0,18,16-depth/2,26,1,depth+1,STONE)
+	# The detailed north roof, glazing and drum base share the pediment mesh.
+	piece(0,5.25,16-depth/2,25,10.5,depth,"b09c7c")
 	for s: int in [-1,1]:
-		piece(6.5*s,20,16-depth/2,13.55,.44,depth+1,"456367",0,s*.24)
-		for j in 19:
-			piece(6.5*s,20.23,j*2-20,13.5,.1,.09,COPPER,0,s*.24)
 		for j in 8:
-			piece(s*12.6,9,j*4-14,.32,10,2,DARK)
-			piece(s*12.9,9,j*4-12,.9,16,1.35,STONE)
-		piece(s*12.8,15.7,0,1.3,.52,33,STONE)
+			piece(s*12.6,5.3,j*4-14,.32,8,2,DARK)
+			piece(s*12.9,5.3,j*4-12,.9,10.5,1.35,STONE)
+		piece(s*12.8,10.35,0,1.3,.52,33,STONE)
 	finish().scale = Vector3(1.58,Plan.HEIGHT/44.5,1.58)
 	begin(core)
 	for i in 7:
@@ -356,42 +394,16 @@ func cathedral() -> void:
 			piece(3*i,4,16.3,1.76,6.1,.19,"654137")
 			piece(3*i,4,16.42,.09,6.1,.09,GOLD)
 	piece(0,14,18,25,2.2,5,STONE)
-	for i in 25:
-		piece(i-12,15,18,1,8.2-abs(i-12)*.66,4,"bea37c")
 	for s: int in [-1,1]:
 		piece(s*6.2,17.2,18,13.4,.62,5,COPPER,0,s*.32)
 	for y: float in [13.1,14.7,15.1]:
 		piece(0,y,18,25.6,.24,5.55,"f4dfb6")
 	for i in range(-10,11):
 		piece(i,14.42,20.56,.36,.38,.28,"fff0c9")
-	piece(0,16.7,20.55,2.4,.4,2.4,GOLD,1,PI/2,Vector3.RIGHT)
+	model(core,"pediment")
 	finish().scale = Vector3(1.58,1.11,1.58)
-	begin(core)
-	# Drum, paired cornices and a ribbed copper shell.
-	band(0,0,18,8.5,26,8.5,"aa9577",40)
-	for i in 20:
-		var a: float = i*TAU/20
-		piece(8.46*sin(a),23,8.46*cos(a),1.25,4.4,.36,DARK,0,a,Vector3.UP)
-		piece(8.7*sin(a+.157),23,8.7*cos(a+.157),.71,6,.71,STONE,1)
-	for y: float in [20,25.7,26.35]:
-		piece(0,y,0,18.7,.45,18.7,STONE,1)
-	piece(0,26.8,0,19,.52,19,"28484c",1)
-	for i in 10:
-		var a: float = i*.144
-		var b: float = a+.144
-		band(0,0,27+11*sin(a),9*cos(a),27+11*sin(b),9*cos(b),COPPER,40)
-		for j in 20:
-			var radial: Vector3 = Vector3(sin(j*TAU/20),0,cos(j*TAU/20))
-			beam(radial*9.04*cos(a)+Vector3.UP*(27+11*sin(a)),radial*9.04*cos(b)+Vector3.UP*(27+11*sin(b)),.14,"72a19a")
-	piece(0,38,0,3.8,.5,3.8,"27454b",1)
-	piece(0,39,0,2.5,2,2.5,DARK,1)
-	for i in 8:
-		piece(1.34*sin(i*PI/4),39,1.34*cos(i*PI/4),.25,2,.25,STONE,1)
-	piece(0,40,0,3.5,.4,3.5,STONE,1)
-	piece(0,40.3,0,3.4,3,3.4,COPPER,2)
-	piece(0,43,0,.24,3,.24,GOLD)
-	piece(0,43.5,0,1.8,.22,.22,GOLD)
-	finish().scale = Vector3(1.58,Plan.HEIGHT/44.5,1.58)
+	# The drum and ribs use the same scene lighting as the portico.
+	model(core,"dome")
 	for s: int in [-1,1]:
 		# Quarter arcs open onto Nevsky. The end bays stop short of the pavement.
 		for i in 12:
@@ -408,32 +420,26 @@ func cathedral() -> void:
 			begin(wing)
 			var rows: Array[float] = [-5.4,-1.8,1.8,5.4]
 			if i==11:
-				rows = [-6.0,-3.6,3.6,6.0]
+				rows = []
 			for offset: float in rows:
-				column(0,offset,1.0)
+				if i<11 and offset==5.4:
+					model(wing,"capital").position.z = offset
+				else:
+					column(0,offset,1.0)
 				solid(wing,Vector3(0,7,offset),Vector3(1.35,14,1.35))
-			piece(0,15,0,4.55,2.1,14,"cbb694")
-			for y: float in [14,15.85,16.32]:
-				piece(0,y,0,4.62,.24,14.6,STONE)
-			piece(0,16.6,0,4.62,.32,14.6,COPPER)
-			for edge: int in [-1,1]:
-				piece(0,16.93,edge*6.86,4.6,.46,.54,STONE)
-				piece(0,17.26,edge*6.86,4.6,.21,.76,"f5dfb9")
-			for rib in range(-5,6):
-				piece(0,16.79,rib,4.53,.08,.066,"507e78")
+			if i<11:
+				model(wing,"entablature")
+			else:
+				model(wing,"pavilion")
+				for j: int in [-1,1]:
+					solid(wing,Vector3(0,7,j*5),Vector3(3.3,14,3.8))
+					for z: float in [3.86,6.14]:
+						for x: float in [-2.1,2.1]:
+							model(wing,"capital").position = Vector3(x,0,z*j)
+					for z: float in [3.6,6.0]:
+						solid(wing,Vector3(0,7,z*j),Vector3(1.35,14,1.35))
 			for k in 6:
 				piece(0,.08+k*.15,0,4.8,.16,17-k*.5,STONE)
-				piece((k-2.5)*.51,15.55,7.05,.34,.47,.3,STONE)
-			if i==11:
-				for j: int in [-1,1]:
-					piece(0,7,j*5,3.3,14,3.8,STONE)
-					solid(wing,Vector3(0,7,j*5),Vector3(3.3,14,3.8))
-				piece(0,17.4,0,7,1.5,15,STONE)
-				for k in [-1,1]:
-					piece(0,14.4,k*5,6.3,.52,4.6,STONE)
-					piece(0,1,k*5,6.2,1.24,4.4,"b4a184")
-					piece(0,15.92,k*5,6.4,.28,4.6,STONE)
-				piece(0,18.3,0,7.3,.3,15.4,COPPER)
 			solid(wing,Vector3(0,15,0),Vector3(3.6,3,14))
 			finish()
 
@@ -448,18 +454,9 @@ func column(x: float,z: float,extra: float = 0) -> void:
 func tree(x: float,z: float) -> void:
 	var node: Node3D = group(self,Vector3(x,0,z),true)
 	solid(node,Vector3(0,3,0),Vector3(.55,6,.55))
-	begin(node)
-	piece(0,2,0,.42,4,.42,"473531",1)
-	var phase: float = sin(x*7+z)
-	var height: float = 6.6+phase*1.15
-	for i in 9:
-		var a: float = phase+i*2.4
-		var radius: float = 1.74-i*.17
-		var crown: Vector3 = Vector3(sin(a)*radius,height-2.25+i*.49,cos(a)*radius)
-		beam(Vector3(0,2.3+i*.2,0),crown,.19,"503c32")
-		var tint: String = ["415741","677546","596939","89904e","778340"][(i+int(absf(x)))%5]
-		piece(crown.x,crown.y,crown.z,2.6+phase*.4,3.3,2.7,tint,2,.34*sin(a))
-	finish()
+	var linden: Node3D = model(node,"linden")
+	linden.rotation.y = x*2.4
+	linden.scale = Vector3.ONE*(1+.14*sin(x))
 
 func fence(x: float,z: float) -> void:
 	var node: Node3D = group(self,Vector3(x,0,z),true)
@@ -476,41 +473,38 @@ func fence(x: float,z: float) -> void:
 		piece(0,y,0,10,.09,.1,DARK)
 	finish()
 
+func halo(parent: Node3D,at: Vector3,size_m: float) -> void:
+	if not halo_map:
+		var gradient: Gradient = Gradient.new()
+		gradient.colors = PackedColorArray([Color(1,.68,.24,.8),Color(1,.37,.09,.18),Color(1,.22,.04,0)])
+		gradient.offsets = PackedFloat32Array([0,.33,1])
+		halo_map = GradientTexture2D.new()
+		halo_map.gradient = gradient
+		halo_map.fill = GradientTexture2D.FILL_RADIAL
+		halo_map.fill_from = Vector2(.5,.5)
+		halo_map.fill_to = Vector2(1,.5)
+	var glow: Sprite3D = Sprite3D.new()
+	parent.add_child(glow)
+	glow.texture = halo_map
+	glow.pixel_size = size_m
+	glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.position = at
+
 func lamp(x: float,z: float) -> void:
 	var node: Node3D = group(self,Vector3(x,0,z),true)
 	solid(node,Vector3(0,3,0),Vector3(.45,6,.45))
-	begin(node)
-	piece(0,3.35,0,.14,6.7,.14,DARK,1)
-	piece(0,.48,0,.42,.96,.42,DARK,1)
-	piece(0,4.6,0,1.96,.11,.11,DARK)
-	for s: int in [-1,1]:
-		piece(s*.89,5.48,0,.7,.21,.7,DARK,1)
-		piece(s*.89,5.69,0,.18,.32,.18,DARK,1)
-		for j: int in [-1,1]:
-			piece(s*.89+j*.27,5,0,.052,.85,.05,DARK)
-	finish()
+	var cast_iron: Node3D = model(node,"lamp")
+	if not lanterns:
+		var shell: MeshInstance3D = cast_iron.get_child(0)
+		for i in shell.mesh.get_surface_count():
+			var glass: StandardMaterial3D = shell.mesh.surface_get_material(i)
+			if glass.emission_enabled:
+				var off: StandardMaterial3D = glass.duplicate()
+				off.emission_enabled = false
+				shell.set_surface_override_material(i,off)
 	if lanterns:
-		begin(node)
 		for s: int in [-1,1]:
-			piece(s*.89,5,0,.58,.82,.58,"fff0af",2)
-		var m: StandardMaterial3D = paint.duplicate()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		finish().material_override = m
-		var gradient: Gradient = Gradient.new()
-		gradient.colors = PackedColorArray([Color(1,.66,.2,.34),Color(1,.37,.09,.07),Color(1,.22,.04,0)])
-		gradient.offsets = PackedFloat32Array([0,.33,1])
-		var glow_map: GradientTexture2D = GradientTexture2D.new()
-		glow_map.gradient = gradient
-		glow_map.fill = GradientTexture2D.FILL_RADIAL
-		glow_map.fill_from = Vector2(.5,.5)
-		glow_map.fill_to = Vector2(1,.5)
-		for s: int in [-1,1]:
-			var glow: Sprite3D = Sprite3D.new()
-			node.add_child(glow)
-			glow.texture = glow_map
-			glow.pixel_size = .045
-			glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			glow.position = Vector3(s*.89,5.55,.18)
+			halo(node,Vector3(s*.89,5.08,0),.052)
 		var l: OmniLight3D = OmniLight3D.new()
 		node.add_child(l)
 		l.position.y = 4
@@ -553,30 +547,12 @@ func light() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if economy else Viewport.MSAA_2X
 
 func person(parent: Node3D,coat: String) -> Node3D:
-	var body: Node3D = group(parent)
-	begin(body)
-	var hero_coat: bool = parent is CharacterBody3D
-	var dress: bool = coat=="674057"
-	band(0,0,.27 if dress else .59,.39 if dress else .31,.99,.22,coat,12)
-	band(0,0,.99,.22,1.39,.28,coat,12)
-	piece(0,1.4,0,.52,.1,.49,coat,1)
-	piece(0,1,0,.48,.07,.49,"52352a",1)
-	for side: int in [-1,1]:
-		piece(side*.1,1.28,.232,.09,.31,.06,"e6bb77" if hero_coat else DARK,0,-side*.36)
-	if hero_coat:
-		piece(.16,1.24,-.26,.14,.56,.07,GOLD,0,.19)
-		piece(0,1.8,0,.405,.06,.405,GOLD,1)
-	piece(0,1.59,0,.34,.4,.34,"e4ac78",2)
-	piece(0,1.75,0,.69 if dress else .54,.07,.54,"906252" if dress else DARK,1)
-	piece(0,1.84,0,.38,.32 if coat=="374539" else .2,.38,DARK,1)
-	piece(0,1.42,0,.51,.12,.43,STONE,1)
-	finish()
-	for i in 4:
-		var limb: Node3D = group(body,Vector3((.13 if i<2 else .31)*(-1 if i%2 else 1),.78 if i<2 else 1.36,0))
-		begin(limb)
-		piece(0,-.36,0,.16,.72,.18,DARK if i<2 else coat,1)
-		piece(0,-.7,.04,.17,.15,.3 if i<2 else .18,"251f26",2)
-		finish()
+	var variant: String = {"374539":"clerk","674057":"lady","926846":"walker"}.get(coat,"hero")
+	var body: Node3D = model(parent,variant)
+	# Keep the original gait and hip/shoulder transforms independent of glTF ordering.
+	var order: Array[String] = ["Torso","LegR","LegL","ArmR","ArmL"]
+	for i in order.size():
+		body.move_child(body.get_node(order[i]),i)
 	return body
 
 func stride(body: Node3D,swing: float) -> void:
@@ -587,40 +563,16 @@ func stride(body: Node3D,swing: float) -> void:
 func vehicles() -> void:
 	tram = group(self,Vector3(25,0,1.86),true)
 	solid(tram,Vector3(0,1.8,0),Vector3(10,3.6,2.4))
-	begin(tram)
-	piece(0,.62,0,10.5,.25,2.5,DARK)
-	piece(0,1.22,0,10,1.16,2.44,"ae3226")
-	piece(0,2.55,0,10,1.55,2.42,STONE)
-	for s: int in [-1,1]:
-		for i in 10:
-			piece(i-4.5,2.56,s*1.22,.84,1.19,.05,GOLD if i%3 else "765542")
-			piece(i-4.5,2.89,s*1.26,.86,.06,.06,"885738")
-			piece(i-4.5,1.18,s*1.23,.84,.71,.04,"8e2622")
-		for end: int in [-1,1]:
-			piece(end*4.55,1.89,s*1.27,.85,2.73,.09,"78422f")
-			piece(end*4.55,2.51,s*1.33,.65,1.24,.06,"eeb668")
-			piece(end*4.55,.48,s*1.35,.98,.12,.43,DARK)
-			piece(end*4.13,1.56,s*1.39,.05,1.8,.05,GOLD)
-			piece(s*5.04,2.51,end*.68,.1,1.26,.11,"73311d")
-		piece(s*5,2.5,0,.05,1.2,2,GOLD)
-		piece(s*5.09,2.54,0,.1,1.24,.08,STONE)
-		piece(s*5.08,1.72,0,.09,.12,2.35,STONE)
-		for door: int in [-1,1]:
-			beam(Vector3(s*4.22,.96,door*1.335),Vector3(s*4.88,1.83,door*1.335),.06,STONE)
-			beam(Vector3(s*4.88,.96,door*1.335),Vector3(s*4.22,1.83,door*1.335),.06,STONE)
-		piece(s*5.06,2.54,0,.06,1.13,1.18,"875838")
-		piece(s*5.15,.59,0,.36,.19,2.55,DARK)
-		piece(0,.84,s*1.27,8.2,.056,.06,GOLD)
-		piece(s*5,1.2,0,.32,.38,.38,"fff6b0",2)
-		piece(0,1.67,s*1.24,10,.08,.04,GOLD)
-	piece(0,3.44,0,10.6,.24,2.8,"514544")
-	piece(0,3.7,0,8,.35,1.65,STONE)
-	piece(0,3.98,0,8.4,.21,1.96,"58443e")
-	for side: int in [-1,1]:
-		beam(Vector3(0,4,.54*side),Vector3(-2.95,6.54,.34*side),.074,DARK)
-	piece(-2.95,6.54,0,.11,.08,1.37,DARK)
-	wheels(3,.76,.44)
-	finish()
+	model(tram,"car")
+	if lanterns:
+		halo(tram,Vector3(5.24,1.01,0),.038)
+		for position_x: float in [-2.4,2.4,5.55]:
+			var bulb: OmniLight3D = OmniLight3D.new()
+			tram.add_child(bulb)
+			bulb.position = Vector3(position_x,1.04 if position_x>5 else 2.71,0)
+			bulb.light_color = Color("ffc479")
+			bulb.light_energy = 1.26
+			bulb.omni_range = 3.2
 	for i in 2:
 		var car: Node3D = group(self,Vector3(43-i*53,0,-6),true)
 		solid(car,Vector3(i,1,0),Vector3(4+i*2,2,2))
