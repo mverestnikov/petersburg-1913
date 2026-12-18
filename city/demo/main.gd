@@ -83,7 +83,7 @@ func _ready() -> void:
 	landmarks.populate()
 	view(14 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
-	label.text = "  Z/X/B  Зингер   C/V/N  Собор   0–9 P K T  Виды     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  Z/X/B  Зингер   C/V/N  Собор   M  Балконы  0–9 P K T     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
 	label.position = Vector2(16,666)
 	add_child(label)
@@ -163,10 +163,14 @@ func view(index: int) -> void:
 			camera.position = Vector3(65,2,-79)
 			camera.look_at(Vector3(42,11,-29))
 
+		20:
+			camera.position = Vector3(86,1.85,20)
+			camera.look_at(Vector3(123,9,37))
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
-		if event.keycode in [KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N]:
-			view(11+[KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N].find(event.keycode))
+		if event.keycode in [KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N,KEY_M]:
+			view(11+[KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N,KEY_M].find(event.keycode))
 		if event.keycode >= KEY_0 and event.keycode <= KEY_9:
 			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:

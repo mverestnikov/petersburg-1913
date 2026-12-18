@@ -23,7 +23,7 @@ func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0
 	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
 
 # Group static glass across styles. No separate submission per pane type.
-const PANELS := ["plain","crest","round","tall","twin","attic","entrance","portal","gate","display","tea","book","bread","chemist","flowers","clock","fabric","coffee"]
+const PANELS := ["french","plain","crest","round","tall","twin","attic","entrance","portal","gate","display","tea","book","bread","chemist","flowers","clock","fabric","coffee"]
 func flush() -> void:
 	var glazing: Dictionary = {}
 	for kind: String in groups:
@@ -66,7 +66,7 @@ func flush() -> void:
 					node.visibility_range_end=70
 				elif kind in ["stack","sky","pilaster","order","shade","base","stone","frieze","belt"]:
 					node.visibility_range_end=145
-				if detail or kind not in ["lantern","corner","bay","shade","pediment","crown"]:
+				if detail or kind not in ["lantern","corner","shade","pediment","crown"]:
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
 	for tile: Vector2i in glazing:
@@ -216,15 +216,13 @@ func make(kind: String,detail: bool) -> bool:
 		"balustrade":
 			if not detail: return false
 			balcony(true)
-		"bay":
-			if detail: return false
-			piece(0,1.9,.395,2.66,3.8,.8,OXIDE)
-			glass(20,2.33,.46,2.89,.0,.811)
-			for s in [-1,1]:
-				piece(s*1.24,1.9,.83,.14,3.8,.21,BRONZE)
-			for y: float in [.16,3.59]:
-				piece(0,y,.43,2.88,.18,1.,BRONZE)
-				piece(0,y+.083,.95,2.91,.041,.045,GOLD)
+		"french":
+			opening(1,1.54,.26,2.68,.0,CREAM,detail)
+			if detail:
+				piece(0,1.57,.14,.08,2.58,.1,CREAM)
+				piece(0,3.15,.22,2.19,.14,.46,CREAM)
+				for s in [-1,1]:
+					piece(s*.79,3.03,.22,.21,.23,.33,SHADE)
 		"crown":
 			if detail: return false
 			arc(3.05,0,1.86,.24,.34,BRONZE)
@@ -329,7 +327,7 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 		if style in [1,3,5] and floors>1: put("frieze",x,height-.16,0,sx)
 		if shop and i!=entrance and first not in ["gate","plain"] and (style==4 or i%3==0):
 			put("shade",x,ground*.75,0,sx,ground_scale)
-		var bay := (style==2 and (i+seed)%4==0) or (style==1 and i in [1,bays-2] and bays>6)
+		var accent := (style==2 and (i+seed)%4==0) or (style==1 and i in [1,bays-2] and bays>6)
 		var col := portico and absi(i-center)<=1
 		if col or (style==3 and floors>=2) or sales:
 			var kind := "order" if col or (style==3 and i%3!=1) else "pilaster"
@@ -347,8 +345,10 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 			if sales and j==1:
 				kind="hall"
 				sy*=2
-			elif bay and j<floors-1:
-				kind="bay"
+			elif j==1 and not col and style!=0 and (accent if style in [1,2] and bays>=7 else (i==entrance or i%4==seed%4)):
+				kind="french"
+			elif accent and j==2 and floors>=4:
+				kind="crest"
 			elif j==floors-1 and floors>=4:
 				kind="attic" if style in [0,1,3,4] else "twin"
 			elif style==2:
@@ -358,12 +358,12 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 			elif style==1 or (style==5 and i%2==0):
 				kind="crest" if j==2 else "twin"
 			put(kind,x,y,0,sx,sy)
-			if kind not in ["bay","hall"] and not col and style!=0 and j==1 and (i==entrance or i%4==seed%4):
+			if kind=="french":
 				put("balustrade",x,y+.18,0,minf(sx,1.22),1.,PI)
-		if style==2 and i%3==1 and not bay and floors>=3:
+		if style==2 and i%3==1 and not accent and floors>=3:
 			put("pilaster",left+.10,ground,0,.55,(height-ground)/3.8)
 		if not side and floors>=2:
-			if (style==2 and bay) or (style==1 and i==center) or (style==4 and i%2==0):
+			if (style==2 and accent) or (style==1 and i==center) or (style==4 and i%2==0):
 				put("crown",x,height+.11,0,sx)
 			elif i%3==1:
 				put("sky",x,height+.16,-.39,1.,1.,PI)

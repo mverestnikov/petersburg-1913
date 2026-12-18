@@ -133,8 +133,18 @@ func balcony(_close: bool) -> void:
 	for s in [-1,1]:
 		piece(s*1.12,.95,-.47,.07,.07,.96,IRON)
 		beam(Vector3(s*.82,-.52,0),Vector3(s*.82,-.1,-.77),.14,STONE)
-	for i in range(-5,6):
-		piece(i*.222,.52,-.95,.036,.89,.036,IRON)
+		piece(s*1.12,.18,-.47,.07,.07,.96,IRON)
+		for j in 5:
+			piece(s*1.12,.54,-.14-j*.19,.045,.85,.045,IRON)
+		piece(s*.82,-.18,-.24,.24,.31,.52,STONE)
+	for i in range(-4,5):
+		piece(i*.28,.55,-.95,.047,.89,.05,IRON)
+	for i in 4:
+		var x := (i-1.5)*.56
+		for side in [-1,1]:
+			var mid := Vector3(x+side*.23,.56,-.96)
+			beam(Vector3(x,.23,-.96),mid,.038,IRON)
+			beam(mid,Vector3(x,.89,-.96),.038,IRON)
 
 func dormer(close: bool) -> void:
 	piece(0,.61,.65,1.52,1.25,1.5,STONE)
