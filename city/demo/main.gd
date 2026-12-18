@@ -164,7 +164,7 @@ func view(index: int) -> void:
 			camera.look_at(Vector3(42,11,-29))
 
 		20:
-			camera.position = Vector3(86,1.85,20)
+			camera.position = Vector3(92,2.1,19)
 			camera.look_at(Vector3(123,9,37))
 
 func _input(event: InputEvent) -> void:
