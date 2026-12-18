@@ -1,9 +1,10 @@
+import os
 import sys
 import base64
 from pathlib import Path
 from web_game import web_game
 
-with web_game(800, 450) as (page, url):
+with web_game(800, 450, os.getenv("WEB_BUILD", "build")) as (page, url):
     out = Path("docs/camera")
     out.mkdir(exist_ok=True)
     frames = Path("build/frames")
@@ -32,7 +33,7 @@ with web_game(800, 450) as (page, url):
         page.evaluate("link => { location.hash = link }", f"{name}/{view}")
         capture(out / f"{name}{suffix}.jpg", skip=3)
 
-    for name in sys.argv[1:] or ["start","canal","arch","garden","quay","yard","portico","facade","steps","square"]:
+    for name in sys.argv[1:] or ["start","canal","arch","garden","quay","yard","portico","facade","steps","square","entry"]:
         if name in ["start","canal"]:
             for portrait in [False, True]:
                 if portrait:
@@ -45,7 +46,9 @@ with web_game(800, 450) as (page, url):
             page.keyboard.down("=")
             capture(out/"suit.jpg",skip=8)
             page.keyboard.up("=")
-        if name != "canal":
+        if name == "entry":
+            visit(name, 1)
+        elif name != "canal":
             visit(name)
         if name in routes:
             key = routes[name]

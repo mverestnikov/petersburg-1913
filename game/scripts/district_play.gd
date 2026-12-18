@@ -101,6 +101,10 @@ func open_view(fragment: String) -> void:
 		"start","":
 			player.position=Vector3(110,.146,-144)
 			camera_heading=26
+		"entry":
+			var corner := Vector3(24.5,.146,-4.65)
+			player.position=singer_frame*(corner+Basis(Vector3.UP,PI/4)*Vector3(-.65,0,5.84))
+			camera_heading=rad_to_deg(PI/4-.228)
 		"quay":
 			player.position=Vector3(98,.146,-10)
 			camera_heading=-142
