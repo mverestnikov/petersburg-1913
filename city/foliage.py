@@ -10,7 +10,8 @@ for variant in range(4):
     tile = Image.new("RGBA", (512, 512))
     draw = ImageDraw.Draw(tile)
     flower = variant >= 2
-    for i in range(55 if flower else 36):
+    blossoms = []
+    for i in range(43 if flower else 36):
         x = rng.uniform(55, 457)
         y = rng.uniform(120, 420) if flower else 260 + rng.uniform(-1, 1) * (210**2 - (x-256)**2)**.5
         root = (x*.87+32, 500) if flower else (256+(x-256)*.32, 427)
@@ -30,9 +31,12 @@ for variant in range(4):
                          tuple(int(min(255,c*light)) for c in color))
         if flower:
             petals = rng.choice([(255,219,148),(255,241,207)] if variant==2 else [(221,82,86),(248,158,135)])
-            for k in range(5):
-                u,v = x+11*cos(k*tau/5),y+11*sin(k*tau/5)
-                draw.ellipse((u-9,v-9,u+9,v+9),petals)
-            draw.ellipse((x-6,y-6,x+6,y+6),(230,153,49))
+            blossoms.append((x, y-43, petals))
+    # Group petals above the leaf mass to survive mip filtering.
+    for x, y, petals in blossoms:
+        for k in range(5):
+            u,v = x+21*cos(k*tau/5),y+21*sin(k*tau/5)
+            draw.ellipse((u-19,v-19,u+19,v+19),petals)
+        draw.ellipse((x-10,y-10,x+10,y+10),(230,153,49))
     atlas.paste(tile,(variant%2*512,variant//2*512))
 atlas.save(Path(__file__).parent / "demo/foliage.png")

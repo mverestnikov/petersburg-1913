@@ -15,6 +15,7 @@ void fragment(){
 		vec4 spray=texture(foliage,UV);
 		if(spray.a<.34) discard;
 		c*=spray.rgb;
+		if(UV.y>.5) c*=1.24;
 	} else if(COLOR.a<.67){
 		c+=vec3(.21)*step(.57,fract(UV.x*10.));
 	} else if(COLOR.a<.81){
