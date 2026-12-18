@@ -464,6 +464,11 @@ lamps = [
 ]
 
 
+# Keep the approach to the north portico open through the centre of the garden.
+axis = next((sh.LineString([(x + 11, z - 38), (x + 35, z - 121)])
+             for kind, x, z in struct.iter_unpack("<Iff", anchors) if kind == 1), None)
+
+
 def tree(pt, seed):
     instance(
         "linden" if seed % 3 == 0 else "tree",
@@ -489,6 +494,9 @@ lawn = parks.difference(built.union(road).union(walk)).buffer(-3.5)
 for p in parts(lawn):
     for i in range(round(p.area / 130)):
         pt = p.exterior.interpolate((i + 0.35) / round(p.area / 130), normalized=True)
+        if axis is not None and pt.distance(axis) < 10:
+            instance("shrub", pt.x, .16, pt.y, trees * 2.4, 1.15)
+            continue
         tree(pt, trees)
         trees += 1
 

@@ -26,7 +26,7 @@ names = (
         "seams",
         "park",
         "kiosk",
-        "poster", "singer", "kazan", "globe", "square",
+        "poster", "singer", "kazan", "globe", "square", "entrance", "portico",
     ]
 )
 server = ThreadingHTTPServer(
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
     for key, name in enumerate(names, 1):
         if "--landmarks" in sys.argv and key < 14:
             continue
-        page.keyboard.press(str(key % 10) if key <= 10 else "pktzcxv"[key - 11])
+        page.keyboard.press(str(key % 10) if key <= 10 else "pktzcxvbn"[key - 11])
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>
                 resolve(document.querySelector('canvas').toDataURL('image/jpeg', 0.94))

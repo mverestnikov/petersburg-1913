@@ -17,6 +17,8 @@ func populate() -> void:
 	var file := FileAccess.open("res://landmarks.bin",FileAccess.READ)
 	while file.get_position() < file.get_length():
 		var kind := file.get_32()
+		finish_material = finish_material.duplicate() as ShaderMaterial
+		finish_material.set_shader_parameter("cathedral",kind==1)
 		var root := group(self,Vector3(file.get_float(),0,file.get_float()))
 		if kind == 1:
 			root.rotation.y = PI-.295
@@ -72,6 +74,15 @@ func cathedral(root: Node3D) -> void:
 	for i in range(-3,4):
 		piece(3*i,4.7,25.25,2.5,8.5,.4,"4b3935")
 		piece(3*i,5,25.48,.08,7.8,.1,GOLD)
+	# Deep fascia and gilt sunburst under the tympanum.
+	for j in 35:
+		piece((j-17)*1.09,15.46,32.87,.31,.52,.32,TRIM)
+	for j in 21:
+		var a := PI*(j+.5)/21
+		var ray := Vector3(cos(a),sin(a),0)
+		var origin := Vector3(0,17.13,33.08)
+		beam(origin+ray*.7,origin+ray*3.47/(sin(a)+.245*absf(cos(a))),.115,"edb04a")
+	piece(0,17.59,33.21,1.32,1.32,.37,"ffd35d",2)
 	var columns: Array[Transform3D] = []
 	for i in 10:
 		columns.append(Transform3D(Basis.IDENTITY,Vector3((i-4.5)*4.12,.28,31.25)))
@@ -94,6 +105,9 @@ func cathedral(root: Node3D) -> void:
 						band(pos.x,pos.z,.9,.72,13.4,.56,"b9a58f",10)
 						piece(pos.x,1, pos.z,1.7,.65,1.7,STONE)
 						piece(pos.x,13.5,pos.z,1.75,1,1.75,TRIM)
+				for j in 4:
+					var offset := Basis(Vector3.UP,turn)*Vector3((j-1.5)*.8,15.37,7.05)
+					piece(centre.x+offset.x,offset.y,centre.z+offset.z,.4,.82,.39,TRIM,0,turn,Vector3.UP)
 				for course: Vector3 in [Vector3(14.1,.38,14.4),Vector3(15,1.45,13.9),Vector3(15.85,.22,14.45),Vector3(16.22,.55,14.9),Vector3(16.6,.24,15)]:
 					piece(centre.x,course.x,centre.z,5.02,course.y,course.z,ROOF if course.x>16.5 else (STONE if course.x==15 else TRIM),0,turn,Vector3.UP)
 			piece(centre.x,.37,centre.z,5.15,.77,15.4,STONE,0,turn,Vector3.UP)
@@ -159,6 +173,28 @@ func bay(arched: bool) -> Mesh:
 		piece((i-1)*1.32,20.72,.1,1.14,2.88,.21,INK)
 		piece((i-1)*1.32,20.72,.22,.98,2.66,.08,GLASS)
 		piece((i-1)*1.32,21.25,.28,1,.075,.1,COPPER)
+	# Plinth, display lighting and a treadle sewing machine in alternating shops.
+	piece(0,.52,.34,4.27,.64,.41,"443d38")
+	piece(0,1.11,.36,3.8,.15,.46,GOLD)
+	piece(0,4.29,.44,3.95,.11,.41,"ffd581")
+	for side: int in [-1,1]:
+		piece(side*1.85,2.39,.42,.13,3.68,.22,"a37942")
+		piece(side*1.72,3.95,.47,.29,.45,.32,"ffdb82",2)
+	for j in 5:
+		piece((j-2)*.7,3.57,.3,.05,1.34,.1,"93734d")
+	if arched:
+		piece(0,1.26,.55,2.14,.16,.41,"77462c")
+		piece(.52,1.72,.57,.34,.92,.28,INK)
+		piece(-.04,2.06,.56,1.43,.26,.26,INK)
+		piece(-.69,1.9,.56,.27,.54,.32,INK)
+		piece(-.69,1.47,.56,.052,.37,.09,GOLD)
+		for j in 12:
+			var a := j*PI/6
+			var b := (j+1)*PI/6
+			beam(Vector3(.89+.34*cos(a),2.02+.34*sin(a),.68),Vector3(.89+.34*cos(b),2.02+.34*sin(b),.68),.065,GOLD)
+	else:
+		for j in 7:
+			piece((j-3)*.42,1.54,.48,.35,.74,.34,["aa7654","a7a48a","7f4a44"][j%3],1)
 	piece(0,24,-.91,4.93,3.8,.32,ROOF,0,-.55,Vector3.RIGHT)
 	if arched:
 		piece(0,23.1,.09,2.48,1.85,.64,COPPER)
@@ -187,6 +223,10 @@ func singer(root: Node3D) -> void:
 				if i<5:
 					frames.append(Transform3D(Basis.IDENTITY,Vector3((i+.5)*4.9,0,0)))
 		repeat_mesh(root,bay(style==0),frames)
+	for face in 2:
+		var panel := group(root,Vector3(17.15,0,.7) if face==0 else Vector3(29.85,0,-12))
+		panel.rotation.y=face*PI/2
+		allegory(panel)
 	begin(root)
 	piece(12.25,11.25,-27,24.5,22.5,53.05,GRANITE)
 	piece(26.6,11.25,-29.12,4.2,22.5,48.95,GRANITE)
@@ -236,6 +276,20 @@ func singer(root: Node3D) -> void:
 		piece(entry.x,entry.y,entry.z,1.36,4,.14,"805837",0,PI/4,Vector3.UP)
 		piece(entry.x+.08,2.59,entry.z+.08,1.11,2.25,.14,GLASS,0,PI/4,Vector3.UP)
 	piece(door.x,4.83,door.z,5.1,.27,3.5,COPPER,0,PI/4,Vector3.UP)
+	bake()
+	begin(corner)
+	piece(0,4.72,6.51,5.18,.19,.16,GOLD)
+	for j in 17:
+		piece((j-8)*.29,4.55,6.49,.22,.29,.19,EDGE,2)
+	for side: int in [-1,1]:
+		piece(side*.14,1.63,5.28,.074,.76,.1,GOLD)
+		piece(side*1.53,2.31,5.17,.16,4.56,.31,GOLD)
+		piece(side*.74,.55,5.17,1.16,.68,.13,"452d27")
+		beam(Vector3(side*1.58,3.12,5.18),Vector3(side*2.35,4.78,6.38),.104,COPPER)
+		piece(side*2.06,3.69,5.82,.38,.72,.38,"ffda77",2)
+		piece(side*2.06,4.09,5.82,.49,.19,.49,INK,1)
+	bake()
+	begin(root)
 	var plaque := Label3D.new()
 	plaque.text = "З И Н Г Е Р Ъ"
 	plaque.font_size=80
@@ -269,6 +323,14 @@ func singer(root: Node3D) -> void:
 	for y: float in [25.54,27.76,30.05]:
 		piece(x,y,z,7.89,.23,7.89,COPPER,1)
 	band(x,z,32.96,2.48,34.38,.72,COPPER)
+	for j in 12:
+		var a := j*TAU/12
+		var radial := Vector3(sin(a),0,cos(a))
+		var origin := Vector3(x,0,z)
+		beam(origin+radial*2.51+Vector3.UP*32.91,origin+radial*.77+Vector3.UP*34.46,.17,EDGE)
+		var leaf := origin+radial*3.8+Vector3.UP*25.55
+		piece(leaf.x,leaf.y,leaf.z,.81,2.42,.85,COPPER,2)
+		piece(leaf.x,leaf.y+.97,leaf.z,.42,.78,.43,GOLD,2)
 	piece(x,33.7,z,1.3,1.04,1.3,GOLD,1)
 	ball.radial_segments=28
 	ball.rings=14
@@ -282,4 +344,34 @@ func singer(root: Node3D) -> void:
 			beam(origin+1.56*(axis*sin(a)+Vector3.UP*cos(a)),origin+1.56*(axis*sin(b)+Vector3.UP*cos(b)),.052,INK)
 	piece(x,35.6,z,3.19,.13,3.19,GOLD,1)
 	piece(x,35.6,z,3.26,.43,3.26,GOLD,1,-.46)
+	bake()
+
+# A cast copper allegory set into a tall arched niche on each street front.
+func allegory(panel: Node3D) -> void:
+	begin(panel)
+	piece(0,19.65,0,3.64,6.31,.27,INK)
+	for j in 16:
+		var a := PI*j/16
+		var b := PI*(j+1)/16
+		for r: float in [1.85,2.28]:
+			beam(Vector3(r*cos(a),22.42+r*sin(a),.25),Vector3(r*cos(b),22.42+r*sin(b),.25),.29,PIER if r>2 else COPPER)
+	for side: int in [-1,1]:
+		piece(side*2.05,19.54,.28,.46,5.91,.54,PIER)
+		for j in 7:
+			var tip := Vector3(side*(1.68-j*.14),20.96+j*.34,.57)
+			beam(Vector3(side*.31,19.44,.68),tip,.19,EDGE if j%2 else COPPER)
+	piece(0,16.59,.52,3.93,.44,1.64,COPPER)
+	piece(0,16.91,.7,2.38,.26,1.13,GOLD)
+	band(0,.76,17.04,.84,19.62,.39,COPPER,20,true)
+	for j in 7:
+		var x := (j-3)*.21
+		beam(Vector3(x,17.14,1.45-absf(x)*.39),Vector3(x*.41,19.46,1.13),.089,EDGE)
+	piece(0,20,.78,1.02,1.42,.71,COPPER,2)
+	piece(0,20.87,.81,.41,.58,.41,COPPER,1)
+	piece(.02,21.28,.92,.75,.93,.73,EDGE,2)
+	piece(0,21.56,.78,.84,.64,.84,COPPER,2)
+	for side: int in [-1,1]:
+		var elbow := Vector3(side*.89,20.21+side*.4,1.26)
+		beam(Vector3(side*.39,20.36,.98),elbow,.26,COPPER)
+		beam(elbow,Vector3(side*.71,20.73+side*1.24,1.49),.21,EDGE)
 	bake()
