@@ -1,8 +1,8 @@
 name: City experiment
 on:
   push:
-    branches: [iteration6-art]
-    paths-ignore: ['city/*.jpg', 'city/previous/*.jpg', 'city/README.md']
+    branches: [iteration7-modules]
+    paths-ignore: ['city/catalogue/*.jpg', 'city/*.jpg', 'city/previous/*.jpg', 'city/README.md']
   workflow_dispatch:
     inputs:
       bbox:
@@ -48,6 +48,7 @@ jobs:
           godot --headless --path city/demo --import
           godot --headless --path city/demo --export-release Web ../../build/city/index.html
           cp city/SOURCE build/city/
+          city/export_catalogue.sh
       - uses: actions/upload-artifact@v4
         with:
           name: district-web
@@ -55,8 +56,12 @@ jobs:
       - name: Test in Chromium
         env:
           CHROMIUM: /usr/bin/google-chrome
-        run: python city/capture.py
+        run: |
+          python city/capture.py
+          python city/capture.py --catalogue
       - uses: actions/upload-artifact@v4
         with:
           name: district-views
-          path: city/*.jpg
+          path: |
+            city/*.jpg
+            city/catalogue/*.jpg

@@ -1,0 +1,345 @@
+extends "res://lamps.gd"
+
+# Local +Z faces the street. Nominal bay 3.4 m, floor 3.8 m.
+const CREAM := "e7e1d2"
+const BRONZE := "33545a"
+const SHADE := "96796c"
+const OXIDE := "496d70"
+const NAMES := ["Классицизм","Эклектика","Модерн","Неоклассицизм","Торговый дом","Угловой доходный дом"]
+const PALETTE := ["e3c681","b67f68","819f96","e5d9be","c6a063","c89b98"]
+var origin := Transform3D.IDENTITY
+var pane_transform := Transform3D.IDENTITY
+var groups: Dictionary = {}
+var surface := ShaderMaterial.new()
+
+func _init() -> void:
+	surface.shader = preload("res://modules.gdshader")
+	surface.set_shader_parameter("atlas",preload("res://openings.png"))
+
+func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0,angle: float=0.0) -> void:
+	if not groups.has(kind):
+		groups[kind]=[]
+	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
+
+func flush() -> void:
+	for kind: String in groups:
+		for detail: bool in [false,true]:
+			begin(self)
+			brush.set_uv(Vector2.ZERO)
+			if not make(kind,detail):
+				continue
+			brush.index()
+			var model := brush.commit()
+			model.surface_set_material(0,surface)
+			var tiles: Dictionary = {}
+			for tr: Transform3D in groups[kind]:
+				var cell := 55. if detail else 125.
+				var key := Vector2i(floori(tr.origin.x/cell),floori(tr.origin.z/cell))
+				if not tiles.has(key):
+					tiles[key]=[]
+				tiles[key].append(tr)
+			for key: Vector2i in tiles:
+				var transforms: Array = tiles[key]
+				var batch := MultiMesh.new()
+				batch.transform_format=MultiMesh.TRANSFORM_3D
+				batch.mesh=model
+				batch.instance_count=transforms.size()
+				for i in transforms.size():
+					batch.set_instance_transform(i,transforms[i])
+				var node := MultiMeshInstance3D.new()
+				node.multimesh=batch
+				if detail:
+					node.visibility_range_end=82
+				if detail or kind not in ["lantern","corner","bay","shade","pediment","crown"]:
+					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(node)
+	groups.clear()
+
+func pane_vertex(p: Vector3,u: float,v: float,tile: int) -> void:
+	brush.set_normal(pane_transform.basis.z)
+	brush.set_color(Color(1,1,1,.5))
+	brush.set_uv((Vector2(tile%4,tile/4)+Vector2(.006+.988*u,.006+.988*v))*.25)
+	brush.add_vertex(pane_transform*p)
+
+# Glass fills a fan with the same elliptical head as the stone archivolt.
+func glass(tile: int,w: float,base: float,h: float,rise: float,z: float=0.055) -> void:
+	var points := PackedVector2Array([Vector2(-w*.5,0),Vector2(-w*.5,h-rise)])
+	if rise>0:
+		for j in range(1,10):
+			var a := PI*j/10.
+			points.append(Vector2(-w*.5*cos(a),h-rise+rise*sin(a)))
+	points.append(Vector2(w*.5,h-rise))
+	points.append(Vector2(w*.5,0))
+	for j in range(1,points.size()-1):
+		for index: int in [0,j,j+1]:
+			var p := points[index]
+			pane_vertex(Vector3(p.x,base+p.y,z),.5+p.x/w,1.-p.y/h,tile)
+
+func arc(w: float,base: float,rise: float,depth: float,margin: float,color: String) -> void:
+	for i in 12:
+		var a: float = PI*i/12
+		var b: float = PI*(i+1)/12
+		var p := Vector3((w*.5+margin*.5)*cos(a),base+(rise+margin*.5)*sin(a),depth)
+		var q := Vector3((w*.5+margin*.5)*cos(b),base+(rise+margin*.5)*sin(b),depth)
+		beam(p,q,margin*1.08,color)
+
+func opening(tile: int,w: float,y: float,h: float,rise: float,trim: String,detail: bool) -> void:
+	if not detail:
+		glass(tile,w,y,h,rise)
+		return
+	piece(0,y-.06,.109,w+.37,.12,.27,trim)
+	var leg := h-rise
+	for s in [-1,1]:
+		piece(s*(w+.13)*.5,y+leg*.5,.1,.152,leg,.205,trim)
+	if rise>.01:
+		arc(w,y+leg,rise,.119,.14,trim)
+		piece(0,y+h+.09,.163,.23,.31,.2,trim)
+	else:
+		piece(0,y+h+.08,.11,w+.28,.17,.22,trim)
+
+func gable(w: float,h: float,y: float,trim: String) -> void:
+	brush.set_color(Color(trim))
+	brush.set_normal(Vector3.BACK)
+	for p: Vector3 in [Vector3(-w*.5,y,.13),Vector3(0,y+h,.13),Vector3(w*.5,y,.13)]:
+		brush.add_vertex(pane_transform*p)
+	for s in [-1,1]:
+		beam(Vector3(s*w*.52,y,.22),Vector3(0,y+h,.22),.15,CREAM)
+	piece(0,y,.19,w*1.04,.17,.41,CREAM)
+
+func rosette(x: float,y: float,z: float) -> void:
+	for j in 6:
+		var a: float = TAU*j/6
+		piece(x+.12*sin(a),y+.12*cos(a),z,.09,.19,.085,CREAM,0,a)
+	piece(x,y,z+.04,.07,.07,.07,GOLD,1)
+
+func make(kind: String,detail: bool) -> bool:
+	match kind:
+		"base","stone","frieze":
+			if detail: return false
+			if kind=="frieze":
+				piece(0,-.32,.08,3.4,.51,.17,"b99d83")
+				for s in [-1,1]:
+					piece(s*1.03,-.31,.2,1.28,.074,.09,CREAM)
+
+			else:
+				piece(0,1.9,.012,3.38,3.8,.05,"c8b29c" if kind=="base" else "ab8874")
+				piece(0,.121,.043,3.4,.242,.11,"8c857c")
+		"plain": opening(0,1.42,.78,2.1,0,CREAM,detail)
+		"crest":
+			opening(1,1.53,.61,2.18,0,CREAM,detail)
+			if detail:
+				gable(2.07,.42,3.04,SHADE)
+				rosette(0,3.19,.25)
+		"round": opening(1,1.61,.62,2.48,.65,CREAM,detail)
+		"tall": opening(2,2.13,.37,3.03,.49,BRONZE,detail)
+		"twin":
+			opening(3,2.06,.77,2.07,0,CREAM,detail)
+			if detail: piece(0,1.8,.14,.16,2.14,.28,CREAM)
+		"attic": opening(5,1.58,1.02,1.62,0,CREAM,detail)
+		"entrance","portal":
+			opening(6 if kind=="entrance" else 7,1.85,.21,2.91,.54,CREAM,detail)
+			if detail:
+				piece(0,.14,.28,2.32,.19,.62,SHADE)
+				piece(0,3.39,.46,2.46,.13,.98,BRONZE)
+				for s in [-1,1]:
+					beam(Vector3(s,2.9,.05),Vector3(s,3.34,.9),.064,IRON)
+		"gate": opening(8,2.95,.09,3.38,1.19,CREAM,detail)
+		"display","book","bread","tea","chemist":
+			opening(11 if kind=="tea" else (9 if kind=="display" else 10),2.89,.2,2.58,.0,IRON,detail)
+			if not detail:
+				var idx: int = maxi(0,["book","bread","chemist","tea"].find(kind))
+				if kind!="display": glass(12+idx,3.28,2.978,.71,0,.24)
+				else: piece(0,3.31,.11,3.19,.5,.18,BRONZE)
+		"hall":
+			opening(4,2.9,.23,3.16,.72,BRONZE,detail)
+			if detail:
+				for s in [-1,1]:
+					piece(s*.64,1.62,.084,.05,2.7,.095,GOLD)
+		"shade":
+			if detail: return false
+			for i in range(-3,4):
+				var color: String = CREAM if i%2==0 else "7d3936"
+				piece(i*.42,-.28,.6,.425,.076,1.37,color,0,.439,Vector3.RIGHT)
+				piece(i*.42,-.67,1.2,.425,.18,.07,color)
+		"pilaster","order":
+			if detail: return false
+			if kind=="order":
+				band(0,.35,.23,.31,3.49,.242,CREAM,12,true)
+				band(0,.35,3.43,.25,3.61,.395,CREAM,12)
+			else:
+				piece(0,1.9,.142,.38,3.8,.3,CREAM)
+				piece(0,1.89,.295,.22,2.99,.04,"c6b59e")
+			for y: float in [.15,3.67]:
+				piece(0,y,.287,.77,.24,.658,CREAM)
+		"pediment":
+			if detail: return false
+			gable(3.4,1.99,0,"c5aa86")
+			piece(0,.75,.19,.18,.92,.19,CREAM,2)
+		"cornice","belt":
+			if detail: return false
+			piece(0,-.099,.14,3.4,.15,.32,CREAM)
+			if kind=="cornice":
+				piece(0,.076,.25,3.4,.19,.54,CREAM)
+				piece(0,-.33,.091,3.4,.29,.2,SHADE)
+		"balustrade":
+			if not detail: return false
+			balcony(true)
+		"bay":
+			if detail: return false
+			piece(0,1.9,.395,2.66,3.8,.8,OXIDE)
+			glass(2,2.33,.46,2.89,.0,.811)
+			for s in [-1,1]:
+				piece(s*1.24,1.9,.83,.14,3.8,.21,BRONZE)
+			for y: float in [.16,3.59]:
+				piece(0,y,.43,2.88,.18,1.,BRONZE)
+				piece(0,y+.083,.95,2.91,.041,.045,GOLD)
+		"crown":
+			if detail: return false
+			arc(3.05,0,1.86,.24,.34,BRONZE)
+			glass(2,3.06,-.12,1.98,1.86,.14)
+			for s in [-1,1]:
+				piece(s*1.52,.62,.162,.22,1.55,.37,BRONZE)
+		"lantern":
+			if detail: return false
+			band(0,0,0,1.91,2.69,1.91,OXIDE,10)
+			band(0,0,2.69,2.07,3.,1.98,GOLD,10)
+			band(0,0,3.,2.05,4.27,1.61,OXIDE,10)
+			band(0,0,4.27,1.61,5.24,.47,BRONZE,10)
+			band(0,0,5.24,.45,6.83,.045,IRON,8)
+			for i in 10:
+				var a: float = TAU*i/10
+				pane_transform=Transform3D(Basis(Vector3.UP,a),Vector3.ZERO)
+				glass(5,.92,.35,2.12,.42,1.917)
+			pane_transform=Transform3D.IDENTITY
+			band(0,0,4.24,1.72,4.36,1.61,GOLD,10)
+		"corner":
+			if detail: return false
+			band(0,0,0,1.82,3.8,1.82,"cc9c75",10)
+			for i in 10:
+				var a: float = TAU*i/10
+				pane_transform=Transform3D(Basis(Vector3.UP,a),Vector3.ZERO)
+				glass(0,.91,.63,2.55,.18,1.84)
+				piece(1.876*sin(a),1.92,1.876*cos(a),.046,2.44,.05,CREAM,0,a,Vector3.UP)
+			pane_transform=Transform3D.IDENTITY
+			band(0,0,0,1.92,.21,1.92,CREAM,10)
+			band(0,0,3.35,1.88,3.52,1.88,CREAM,10)
+		"sky":
+			if detail: return false
+			dormer(true)
+		"stack":
+			if detail: return false
+			chimney(false)
+		_: return false
+	return true
+
+# Array of centre positions and widths. The shopfront and the central axis
+# keep their own rhythm even on an asymmetric plot.
+func compose(frame: Transform3D,width: float,height: float,floors: int,style: int,seed: int,corner: int=0) -> void:
+	origin=frame
+	if style==6:
+		# Service wing. A quiet entrance axis without shops or display windows.
+		var step := height/floors
+		var units := maxi(1,roundi(width/3.3))
+		put("cornice",0,height,0,width/3.4)
+		for i in units:
+			var x := ((i+.5)/units-.5)*width
+			for j in floors:
+				var entry := i==seed%units and j==0
+				put("entrance" if entry else "plain",x,j*step,0,minf(1.,width/units/3.4),step/3.8)
+		return
+	var pitch: float = [3.28,3.04,3.83,3.55,5.08,3.45][style]
+	var bays: int = maxi(1,roundi(width/pitch))
+	if style in [0,3,4] and bays%2==0 and bays>=4:
+		bays+=1 if width/bays>pitch else -1
+	var center: int = bays/2
+	var entrance: int = center if style in [0,3,4] else seed%bays
+	var ground: float = minf(height/floors*1.14,4.52) if floors>1 else height
+	var upper: float = (height-ground)/maxi(1,floors-1)
+	var weights: Array[float]=[]
+	var total := 0.
+	for i in bays:
+		var factor := 1.
+		if i==entrance and bays>=4: factor=1.19
+		elif style==1 and i in [1,bays-2]: factor=1.14
+		elif style==2 and i%3==0: factor=1.22
+		elif style==5 and i%3==1: factor=.86
+		weights.append(factor)
+		total+=factor
+	var left := -width*.5
+	var portico := style==0 and bays>=5 and floors>=3
+	var sales := style==4 and floors>=3
+	put("cornice",0,height,0,width/3.4)
+	if style in [1,5] and floors>=4: put("belt",0,height-upper,0,width/3.4)
+	if floors>1: put("belt",0,ground,0,width/3.4)
+	if portico:
+		put("pediment",0,height+.23,.11,width/3.4*3.23/bays)
+	for i in bays:
+		var w := weights[i]*width/total
+		var x := left+w*.5
+		var sx := w/3.4
+		var side := (corner==1 and i==bays-1) or (corner==-1 and i==0)
+		var shop := style in [1,2,4,5]
+		var first := "round" if style in [0,3] else "display"
+		if style==5 and i%3==0: first="plain"
+		if i==entrance:
+			first="portal" if style in [2,4] else "entrance"
+		elif bays>=6 and i==bays-2 and style in [1,3,5]:
+			first="gate"
+		elif shop and (style==4 or (i+seed)%3==0):
+			first=["book","bread","tea","chemist"][(i+seed)%4]
+		var ground_scale := ground/3.8
+		put("base" if style in [0,2,3] else "stone",x,0,0,sx,ground_scale)
+		var first_width := clampf(sx,.84,1.12) if i==entrance else sx
+		put(first,x,0,.017,first_width,ground_scale)
+		if i==entrance and w>4.1 and style in [0,3,4]:
+			for s in [-1,1]:
+				put("order",x+s*1.72,0,0,.72,ground_scale)
+		if style in [1,3,5] and floors>1: put("frieze",x,height-.16,0,sx)
+		if shop and i!=entrance and first not in ["gate","plain"] and (style==4 or i%3==0):
+			put("shade",x,ground*.75,0,sx,ground_scale)
+		var bay := (style==2 and (i+seed)%4==0) or (style==1 and i in [1,bays-2] and bays>6)
+		var col := portico and absi(i-center)<=1
+		if col or (style==3 and floors>=2) or sales:
+			var kind := "order" if col or (style==3 and i%3!=1) else "pilaster"
+			var sy := (height-ground)/3.8
+			if i>0 or style==3 or sales: put(kind,left+.16 if i==0 else left,ground,0,.78,sy)
+			if (col and i==center+1) or (not col and i==bays-1):
+				put(kind,left+w-(.16 if i==bays-1 else 0.),ground,0,.78,sy)
+		for j in range(1,floors):
+			var y := ground+(j-1)*upper
+			if side:
+				continue
+			if sales and j==2: continue
+			var kind := "plain"
+			var sy := upper/3.8
+			if sales and j==1:
+				kind="hall"
+				sy*=2
+			elif bay and j<floors-1:
+				kind="bay"
+			elif j==floors-1 and floors>=4:
+				kind="attic" if style in [0,1,3,4] else "twin"
+			elif style==2:
+				kind="tall" if i%3!=1 else "twin"
+			elif j==1:
+				kind=["crest","round","tall","plain","hall","crest"][style]
+			elif style==1 or (style==5 and i%2==0):
+				kind="crest" if j==2 else "twin"
+			put(kind,x,y,0,sx,sy)
+			if kind not in ["bay","hall"] and not col and style!=0 and j==1 and (i==entrance or i%4==seed%4):
+				put("balustrade",x,y+.18,0,minf(sx,1.22),1.,PI)
+		if style==2 and i%3==1 and not bay and floors>=3:
+			put("pilaster",left+.10,ground,0,.55,(height-ground)/3.8)
+		if not side and floors>=2:
+			if (style==2 and bay) or (style==1 and i==center) or (style==4 and i%2==0):
+				put("crown",x,height+.11,0,sx)
+			elif i%3==1:
+				put("sky",x,height+.16,-.39,1.,1.,PI)
+			if i%6==2: put("stack",x,height+1.35,-2.36)
+		left+=w
+	if style==5 and corner!=0 and floors>1 and width>=7.0:
+		var cx := corner*(width*.5-1.22)
+		for j in range(1,floors):
+			put("corner",cx,ground+(j-1)*upper,-.26,1.,upper/3.8)
+		put("lantern",cx,height,-.26)
+		put("cornice",cx,ground+.09,.66,1.08)

@@ -63,6 +63,7 @@ sizes = dict(
     path=2,
     footway=2.8,
 )
+public = []
 for w in root.findall("way"):
     t = tags(w)
     line = ways.get(w.get("id"))
@@ -77,6 +78,8 @@ for w in root.findall("way"):
         (walks if kind in ("footway", "steps", "path", "pedestrian") else roads).append(
             path
         )
+        if sizes[kind] >= 5:
+            public.append(path)
         if t.get("bridge") == "yes":
             bridges.append(path)
     if line.is_closed:
@@ -145,13 +148,14 @@ def tri(a, b, c, color, normal=(0, 1, 0)):
         buf.extend(pack(x, y, z, *normal, u, v, color))
 
 
-def slab(g, y, color, bottom=None, wall=0x897D72, floors=0):
+def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None):
     for p in parts(g.intersection(frame)):
         for f in sh.constrained_delaunay_triangles(p).geoms:
             points = sh.orient_polygons(f).exterior.coords[:3]
             tri(*[(x, y, z, x, z) for x, z in points], color)
         if bottom is None:
             continue
+        street = frontage(p, y, floors, *spec) if spec else None
         for ring in [p.exterior, *p.interiors]:
             for (x, z), (X, Z) in zip(ring.coords, ring.coords[1:]):
                 length = math.hypot(X - x, Z - z)
@@ -162,6 +166,10 @@ def slab(g, y, color, bottom=None, wall=0x897D72, floors=0):
                 a, b = (x, bottom, z, 0, 0), (X, bottom, Z, bays, 0)
                 c, d = (X, y, Z, bays, floors), (x, y, z, 0, floors)
                 face = wall if not floors or bays else wall & 0xFFFFFF
+                if street is not None and street.contains(
+                    sh.Point((x + X) / 2, (z + Z) / 2)
+                ):
+                    face = wall & 0xFFFFFF
                 tri(a, b, c, face, normal)
                 tri(c, d, a, face, normal)
 
@@ -215,67 +223,83 @@ def roof_shell(outline, height, paint, mansard):
         if ridge.area > 4:
             p = ridge.representative_point()
             instance("chimney", p.x, rings[-1][1] - 0.4, p.y)
-    return rings[-1][1]
 
 
-def ornaments(area, h, floors, style, crest):
-    # Local X along the wall, local Z out into the street.
-    for p in parts(area):
-        for (x, z), (X, Z) in zip(p.exterior.coords, p.exterior.coords[1:]):
-            length = math.hypot(X - x, Z - z)
-            if length < 6 or not streets.intersects(sh.LineString([(x, z), (X, Z)])):
-                continue
-            dx, dz = (X - x) / length, (Z - z) / length
+# Only simplify for finding contiguous frontage. Keep every OSM vertex in the mesh.
+fronts = []
+decorated = set()
 
-            def bar(u, width, start, end, low, high, color):
-                corners = [
-                    (x + a * dx + b * dz, z + a * dz - b * dx)
-                    for a, b in [
-                        (u - width / 2, start),
-                        (u + width / 2, start),
-                        (u + width / 2, end),
-                        (u - width / 2, end),
-                    ]
-                ]
-                slab(sh.Polygon(corners), high, color, low, color)
 
-            bays = bays_for(length, style)
-            step = length / bays
-            floor = h / floors
-            angle = math.atan2(-dz, dx)
-
-            def place(kind, u, y, offset=0, scale=1):
-                instance(
-                    kind,
-                    x + dx * u + dz * offset,
-                    y,
-                    z + dz * u - dx * offset,
-                    angle,
-                    scale,
+def frontage(p, h, floors, style, seed):
+    coords = list(p.exterior.simplify(0.035).coords)
+    runs = []
+    yard = []
+    for a, b in zip(coords, coords[1:]):
+        line = sh.LineString([a, b])
+        m = line.centroid
+        size = line.length
+        if size < 3 or h < 2.8 or frame.boundary.distance(m) < 0.1:
+            continue
+        nx, nz = (b[1] - a[1]) / size, (a[0] - b[0]) / size
+        ray = sh.LineString([(m.x + nx * d, m.y + nz * d) for d in (0.1, 36)])
+        street = ray.intersection(avenues)
+        obstacle = ray.intersection(built)
+        if obstacle.is_empty or m.distance(obstacle) > 2.0:
+            yard.append((line, nx, nz))
+        if street.is_empty or size < 6 or h < 3.1:
+            continue
+        if not obstacle.is_empty and m.distance(obstacle) < m.distance(street):
+            continue
+        runs.append((line, nx, nz))
+    if not runs and yard:
+        runs = [max(yard, key=lambda r: r[0].length)]
+        style = 6
+    if not runs:
+        # Tiny sheds and clipped slivers cannot fit a doorway. Follow the
+        # footprint with a stepped coping, never invent a street entrance.
+        slab(p.buffer(0.21), h - 0.36, 0x8C857C, h - 0.48, 0x8C857C)
+        slab(p.buffer(0.29), h - 0.19, 0xE7E1D2, h - 0.36, 0xE7E1D2)
+        return None
+    decorated.add(count)
+    crowned = False
+    for line, nx, nz in sorted(runs, key=lambda r: -r[0].length):
+        corner = 0
+        if floors >= 3 and line.length >= 10 and not crowned:
+            for other, u, v in runs:
+                if abs(nx * u + nz * v) > 0.55:
+                    continue
+                if line.coords[0] == other.coords[-1] and u * nz - v * nx > 0:
+                    corner = 1
+                if line.coords[-1] == other.coords[0] and nx * v - nz * u > 0:
+                    corner = -1
+            crowned = bool(corner)
+        n = math.ceil(line.length / 43)
+        for i in range(n):
+            point = line.interpolate((i + 0.5) / n, normalized=True)
+            side = (
+                corner if (i == 0 and corner == 1 or i == n - 1 and corner == -1) else 0
+            )
+            fronts.append(
+                struct.pack(
+                    "<5f4I",
+                    point.x + 0.04 * nx,
+                    point.y + 0.04 * nz,
+                    math.atan2(nx, nz),
+                    line.length / n,
+                    h,
+                    floors,
+                    5 if side else style,
+                    seed + i,
+                    side + 1,
                 )
-
-            trim = (0xE2CEB5, 0xECDABF, 0xB49D78, 0xDCCBB8)[style]
-            bar(length / 2, length, 0, 0.24, floor - 0.13, floor + 0.12, trim)
-            bar(length / 2, length, 0, 0.24, h - 0.57, h - 0.45, trim)
-            for i in range(bays):
-                u = (i + 0.5) * step
-                if style in (0, 1) and i % 4 == 0:
-                    bar(i * step + 0.12, 0.26, 0, 0.13, floor, h - 0.5, trim)
-                if i % 3 == 1 and h > 8:
-                    place("dormer", u, h + 0.19, -0.48, 1.14 if style == 2 else 0.92)
-                if crest and i % 7 == 3:
-                    place("chimney", u, crest - 2.5, -3)
-                if i % (5 if style == 0 else 4) == style and floors >= 3:
-                    place("balcony", u, floor + 0.09, 0, min(1.3, step / 3.25))
-                    if style == 2 and floors >= 4:
-                        place("balcony", u, 2 * floor + 0.09)
-                elif style in (1, 2) and i % 3 == 1:
-                    place("awning", u, floor * 0.8, 0, step / 3.4)
+            )
+    return sh.union_all([r[0] for r in runs]).buffer(0.05)
 
 
 water, deck, road = map(crop, (waters, bridges, roads))
 land = frame.difference(water)
-streets = road.buffer(9)
+avenues = sh.union_all(public)
+built = sh.union_all([a for a, t in houses])
 slab(land, 0, 0x1BAAA99, -2, 0x9927673)
 slab(water, -1.6, 0x22C626F)
 slab(deck, 0.035, 0x1B9A797, -0.55, 0x9927673)
@@ -284,22 +308,20 @@ slab(parks, 0.04, 0x999858)
 walk = crop(walks).intersection(land.union(deck))
 slab(walk, 0.07, 0x1CDB9A5, 0.02)
 slab(road, 0.085, 0x776737A)
+# Stratified sampling of the supplied wall palette by footprint, not facade area.
 palette = [
-    0xD8B785,
-    0xB8796D,
-    0x91A6AC,
-    0xE3CEAF,
-    0xC69F8A,
-    0x8296AC,
-    0xA1AC93,
-    0xCCA165,
-    0xD2ADA1,
+    (35, [0xE3C681, 0xC6A063, 0xD4BC98]),
+    (60, [0xE5D9BE, 0xC5B29A]),
+    (75, [0xD9AD91, 0xC89B98, 0xB67F68, 0x985B4D]),
+    (85, [0xA4B29B, 0x929B79, 0x819F96]),
+    (93, [0xA9C3CE, 0x8C9FAB]),
+    (100, [0xB8B8B1, 0xA59B8D]),
 ]
+visible = [(a, t) for a, t in houses if a.intersection(frame).area >= 1]
+visible.sort(key=lambda pair: (round(pair[0].area * 7919) % 10007, pair[0].length))
 painted = []
 count = 0
-for area, t in houses:
-    if area.intersection(frame).area < 1:
-        continue
+for area, t in visible:
     levels = number(t.get("building:levels"), 1 if area.area < 120 else 4)
     h = max(2, number(t.get("height"), levels * 3.8))
     floors = max(1, round(h / 3.8))
@@ -316,23 +338,34 @@ for area, t in houses:
         and "building:architecture" not in t
     ):
         style = 2
-    wall = palette[seed % len(palette)]
+    if (
+        floors >= 3
+        and "building:architecture" not in t
+        and (t.get("building") in ("retail", "commercial") or seed % 9 == 0)
+    ):
+        style = 4
+    colors = next(
+        colors
+        for limit, colors in palette
+        if (count + 0.5) * 100 / len(visible) < limit
+    )
+    wall = colors[seed % len(colors)]
     painted.append((area, wall))
-    roof = 0x8000000 + [0x4F5B6E, 0x536F70, 0x8B5650, 0x535360, 0x657080][seed % 5]
-    slab(area, h, roof, 0, ((3 + style) << 24) + wall, floors)
+    roof = 0x8000000 + [0x656C73, 0x536E65, 0x925B4D, 0x656C73, 0x536E65][seed % 5]
+    slab(area, h, roof, 0, ((3 + style % 4) << 24) + wall, floors, (style, seed))
     eaves = area.buffer(0.36, join_style="mitre", mitre_limit=2)
-    slab(eaves, h + 0.21, roof, h - 0.19, 0xDFCEB9)
+    slab(eaves, h + 0.21, roof, h - 0.19, 0xE7E1D2)
     if floors >= 2:
-        crest = roof_shell(eaves, h + 0.23, roof, style in (1, 2))
-        ornaments(area, h, floors, style, crest)
+        roof_shell(eaves, h + 0.23, roof, style in (1, 2))
+
     count += 1
 
 # Stone coping and iron rail on exposed banks only.
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
     frame.boundary.buffer(0.2)
 )
-slab(bank.buffer(0.38), 0.32, 0x9AC8C80, 0, 0x994756E)
-slab(bank.buffer(0.05), 1.22, 0x272538, 1.15, 0x272538)
+slab(bank.buffer(0.38), 0.32, 0x9AC8C80, 0, 0x99A8580)
+slab(bank.buffer(0.05), 1.22, 0x303632, 1.15, 0x303632)
 for segment in sh.get_parts(bank):
     for a, b in zip(segment.coords, segment.coords[1:]):
         x, z = a
@@ -368,7 +401,7 @@ for node in root.findall("node"):
             trees += 1
 
 # Populate lawns, keeping the crowns away from paths and walls.
-built = sh.union_all([a for a, t in houses])
+
 lawn = parks.difference(built.union(road).union(walk)).buffer(-3.5)
 for p in parts(lawn):
     for i in range(round(p.area / 130)):
@@ -414,7 +447,8 @@ print(
     f"{water.area:.0f} m² water, {deck.area:.0f} m² bridges, {len(buf)//108} triangles"
 )
 if bounds == default:
-    assert count > 60 and water.area > 5000 and deck.area > 1000
+    assert set(struct.unpack("<5f4I", record)[6] for record in fronts) == set(range(7))
+    assert count == 98 and water.area > 5000 and deck.area > 1000
     assert water.contains(sh.Point(97, 55)) and deck.contains(sh.Point(134, -123))
 view = (140, -108, 70, -144)
 if bounds != default:
@@ -449,9 +483,13 @@ def reflection_map():
 
 (base / "demo/district.bin").write_bytes(
     struct.pack("<6f", width, depth, *view)
+    + struct.pack("<I", len(fronts))
+    + b"".join(fronts)
     + b"".join(
         struct.pack("<I", len(items)) + b"".join(items) for items in props.values()
     )
     + reflection_map()
     + buf
 )
+
+print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
