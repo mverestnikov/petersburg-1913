@@ -18,7 +18,23 @@ for _ in range(count):
     totals[style] += 1
     pos += 36
 print("Street modules by style, then yards", totals)
-for kind in ("lamp", "tree", "balcony", "dormer", "bench", "awning", "chimney"):
+for kind in (
+    "lamp",
+    "tree",
+    "balcony",
+    "dormer",
+    "bench",
+    "awning",
+    "chimney",
+    "linden",
+    "shrub",
+    "flowers",
+    "poster",
+    "kiosk",
+    "sign",
+    "pot",
+    "drain",
+):
     (count,) = unpack_from("<I", data, pos)
     pos += 4
     transforms = np.frombuffer(data, "<f4", count * 5, offset=pos).reshape(-1, 5)
@@ -57,3 +73,17 @@ for code, name, ratio in [
         round(float(np.median(pitch)) * ratio, 2),
     )
     print("pitch percentiles", np.percentile(pitch, [5, 50, 95]))
+
+# The scenery uses its own indexed geometry. No triangle should cross into
+# the central playable area, even where an OSM building straddles the crop.
+shell = (Path(__file__).parent / "demo/horizon.bin").read_bytes()
+(total,) = unpack_from("<I", shell)
+vertices = np.frombuffer(shell, "<f4", count=total * 6, offset=4).reshape(-1, 6)[:, :5]
+faces = np.frombuffer(shell, "<u4", offset=4 + total * 24).reshape(-1, 3)
+assert np.isfinite(vertices).all() and len(faces) > 0 and faces.max() < total
+centers = vertices[faces, :3].mean(axis=1)
+assert (
+    (abs(centers[:, 0]) >= width / 2 - 0.002)
+    | (abs(centers[:, 2]) >= depth / 2 - 0.002)
+).all()
+print("Backdrop:", total, "vertices,", len(faces), "triangles")
