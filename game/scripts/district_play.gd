@@ -8,7 +8,9 @@ var kazan_frame := Transform3D.IDENTITY
 var singer_frame := Transform3D.IDENTITY
 var camera_heading := 26.0
 # Tilt from horizontal and horizontal span at 16:9 in metres.
-const VIEWS := [Vector2(17,11),Vector2(27,14),Vector2(38,18)]
+const VIEWS := [Vector2(17,11),Vector2(27,14),Vector2(38,18),Vector2(6,4.9),Vector2(73,40)]
+const ROOFTOP := 4
+const SHOULDER := 3
 var preset := 1
 var zoom := 14.0
 var gait := 0.
@@ -142,17 +144,18 @@ func open_view(fragment: String) -> void:
 		_:
 			if camera.position.is_zero_approx(): open_view("#start")
 			return
-	choose_view(view-1 if view in [1,2,3] else 1)
+	choose_view(view-1 if view>=1 and view<=VIEWS.size() else 1)
 	player.velocity=Vector3.ZERO
 	hero.rotation=Vector3.ZERO
 	gait=0.
 	phase=0.
 	actor.pose(0.,0.,0.)
 	yaw = camera_heading
+	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
 	boom = width*.95
-	camera.fov=free_fov
-	underpass = vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
+	camera.fov=view_fov()
+	underpass = 0. if preset==ROOFTOP else vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
 	pitch = lerpf(VIEWS[preset].x,10.,underpass)
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	follow = player.position
@@ -228,9 +231,15 @@ func portico() -> void:
 func frame_view() -> void:
 	var size := get_viewport().get_visible_rect().size
 	free_fov = lerpf(47.,33.,smoothstep(.6,1.65,size.x/size.y))
-	camera.fov=free_fov
+	camera.fov=view_fov()
+
+func view_fov() -> float:
+	return free_fov+16. if preset==SHOULDER else free_fov
 
 func camera_target() -> Vector3:
+	if preset==SHOULDER:
+		var side := lerpf(.68,.28,smoothstep(33.,47.,free_fov))
+		return player.position + Vector3.UP*1.41 + camera.basis.z*boom + camera.basis.x*side
 	var distance := lerpf(boom,clampf(width*.38,3.9,5.6),underpass)
 	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*distance*lerpf(.075,.029,maxf(underpass,1.-smoothstep(3.5,6.,boom)))
 
@@ -271,7 +280,10 @@ func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	camera_heading += (float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_E)))*dt*86.
 	yaw = lerpf(yaw,camera_heading,1.-exp(-12.*dt))
-	zoom = clampf(zoom+dt*12*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),7,29)
+	var limits := Vector2(7,29)
+	if preset==SHOULDER: limits=Vector2(3.6,8.)
+	if preset==ROOFTOP: limits=Vector2(35.,60.)
+	zoom = clampf(zoom+dt*12*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),limits.x,limits.y)
 	width = lerpf(width,zoom,1.-exp(-10.*dt))
 	# Rise progressively when the planned camera boom crosses a wall.
 	# Sample the horizontal plan at head height, independent of current pitch.
@@ -280,11 +292,11 @@ func _physics_process(dt: float) -> void:
 	var probe := PhysicsRayQueryParameters3D.create(aim,aim+arm,2)
 	var hit := get_world_3d().direct_space_state.intersect_ray(probe)
 	var target_pitch: float = VIEWS[preset].x
-	if not hit.is_empty():
+	if preset<SHOULDER and not hit.is_empty():
 		target_pitch+=10.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
-	var tunnel := vault_weight(arm)
+	var tunnel := 0. if preset==ROOFTOP else vault_weight(arm)
 	var limit := width*.95
-	if not hit.is_empty():
+	if preset<SHOULDER and not hit.is_empty():
 		var length := aim.distance_to(hit.position)
 		tunnel*=smoothstep(3.,5.8,length)
 		# A broad barrier can put the eye inside a solid block. Require
@@ -301,7 +313,8 @@ func _physics_process(dt: float) -> void:
 		if broad:
 			limit=clampf((length-.63)/cos(deg_to_rad(target_pitch)),3.45,limit)
 	boom=lerpf(boom,limit,1.-exp(-dt*(15. if boom>limit else 5.)))
-	camera.fov=lerpf(maxf(free_fov,44.),free_fov,smoothstep(3.45,6.,boom))
+	var lens := view_fov()
+	camera.fov=lerpf(camera.fov,lerpf(maxf(lens,44.),lens,smoothstep(3.45,6.,boom)),1.-exp(-12.*dt))
 	underpass=lerpf(underpass,tunnel,1.-exp(-6.*dt))
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
@@ -310,6 +323,16 @@ func _physics_process(dt: float) -> void:
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position
+	if preset==SHOULDER:
+		# Check the actual offset arm, including follow lag at corners.
+		probe.from=aim
+		probe.to=camera.position
+		var obstacle := get_world_3d().direct_space_state.intersect_ray(probe)
+		if not obstacle.is_empty():
+			var clearance := aim.distance_to(obstacle.position)-.28
+			if clearance>1.3:
+				camera.position=aim.move_toward(camera.position,clearance)
+				boom=minf(boom,clearance)
 	foreground.update(camera.global_position,player.global_position,dt)
 	sync_focus()
 
@@ -318,8 +341,9 @@ func choose_view(index: int) -> void:
 	zoom=VIEWS[index].y
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and e.keycode in [KEY_1,KEY_2,KEY_3]:
-		choose_view(e.keycode-KEY_1)
+	if e is InputEventKey and e.pressed:
+		var number: int = e.keycode-KEY_0
+		if number>=1 and number<=VIEWS.size(): choose_view(number-1)
 	if e is InputEventMagnifyGesture:
 		zoom/=e.factor
 	if e is InputEventMouseButton and e.pressed:

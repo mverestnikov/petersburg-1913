@@ -75,7 +75,7 @@ func draw_map() -> void:
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
 		if not touch:
 			canvas.draw_rect(Rect2(22,canvas.size.y-53,710,34),ink)
-			canvas.draw_string(font,Vector2(35,canvas.size.y-30),"WASD  Ходьба     Shift  Бег     Q/E  Поворот     Колесо  Масштаб     1–3  Камера",0,-1,16,gold)
+			canvas.draw_string(font,Vector2(35,canvas.size.y-30),"WASD  Ходьба     Shift  Бег     Q/E  Поворот     Колесо  Масштаб     1–5  Камера",0,-1,16,gold)
 		draw_controls(ink,gold,font)
 		return
 	var c: Vector2 = Vector2(111,117)

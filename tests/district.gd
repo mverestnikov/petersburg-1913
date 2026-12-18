@@ -68,12 +68,14 @@ func run() -> void:
 	game.player.position=start
 	check(game.vault_weight(Vector3.RIGHT)<.01,"open street")
 	game.follow=start
-	for preset in [0,2,1]:
+	for preset in [0,2,3,4,1]:
 		game.choose_view(preset)
 		for frame in 60:
 			game._physics_process(1./60)
 		check(absf(game.width-game.VIEWS[preset].y)<.05,"smooth zoom %d"%preset)
 		check(game.camera.is_position_in_frustum(start+Vector3.UP*1.8) and game.camera.is_position_in_frustum(start),"full silhouette")
+		if preset==game.ROOFTOP:
+			check(game.camera.position.y>30,"camera above roofs")
 	await travel(game.camera.basis.x,1.8)
 	check(game.gait>4. and absf(game.actor.elbows[0].rotation.x)>1.,"run pose")
 	for i in 35:
@@ -86,6 +88,10 @@ func run() -> void:
 	var eye: Vector3 = s.affine_inverse()*game.camera.position
 	check(eye.z>.8 and game.boom<5.,"camera outside Singer wall")
 	check(game.camera.is_position_in_frustum(game.player.position) and game.camera.is_position_in_frustum(game.player.position+Vector3.UP*1.8),"wall framing")
+	game.open_view("#canal/5")
+	check(game.preset==game.ROOFTOP and game.camera.position.y>30,"route five")
+	game.hud.camera_requested.emit()
+	check(game.preset==0,"cycle back to first camera")
 	game.open_view("#entry/1")
 	check(game.preset==0 and game.camera.is_position_in_frustum(game.player.position),"compare entrance height")
 	# The canopy shares its MultiMesh with adjacent trees. Only the single
