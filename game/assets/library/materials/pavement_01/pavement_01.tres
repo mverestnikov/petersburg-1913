@@ -1,0 +1,11 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/library/materials/pavement_01/pavement_01_diff_1k.jpg" id="diff"]
+[ext_resource type="Texture2D" path="res://assets/library/materials/pavement_01/pavement_01_nor_gl_1k.jpg" id="nor_gl"]
+[ext_resource type="Texture2D" path="res://assets/library/materials/pavement_01/pavement_01_arm_1k.jpg" id="arm"]
+
+[resource]
+albedo_texture = ExtResource("diff")
+normal_enabled = true
+normal_texture = ExtResource("nor_gl")
+orm_texture = ExtResource("arm")

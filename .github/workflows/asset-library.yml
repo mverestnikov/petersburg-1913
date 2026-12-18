@@ -1,0 +1,30 @@
+name: Asset library audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop/asset-library]
+    paths: ['tools/assets/**', '.github/workflows/asset-library.yml']
+permissions:
+  contents: read
+jobs:
+  public-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tools/assets/check_links.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-metadata
+          path: report.json
+      - run: |
+          curl -fsSL --retry 2 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          curl -fsSL https://download.blender.org/release/Blender4.3/blender-4.3.2.sha256 -o /tmp/checksums
+          grep 'blender-4.3.2-linux-x64.tar.xz$' /tmp/checksums | cut -d' ' -f1 | sed 's|$|  /tmp/blender.tar.xz|' | sha256sum -c
+          tar xf /tmp/blender.tar.xz -C /tmp
+          python3 -m pip install Pillow
+          python3 tools/assets/download.py
+          /tmp/blender-4.3.2-linux-x64/blender -b --factory-startup --python-exit-code 1 -P tools/assets/audit.py
+          python3 tools/assets/prepare.py

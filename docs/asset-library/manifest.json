@@ -1,0 +1,915 @@
+[
+  {
+    "name": "Lantern_01",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/Lantern_01",
+    "author": "Rajil Jose Macatangay",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.1221,
+      0.0972,
+      0.2942
+    ],
+    "triangles": 33902,
+    "meshes": 2,
+    "materials": 2,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 1072142,
+    "path": "game/assets/library/shop/Lantern_01/Lantern_01_1k.gltf",
+    "preview": "docs/asset-library/Lantern_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "american_walnut_veneer",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/american_walnut_veneer",
+    "author": "Jenelle van Heerden",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1698847,
+    "path": "game/assets/library/materials/american_walnut_veneer/american_walnut_veneer.tres",
+    "preview": "docs/asset-library/american_walnut_veneer.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "antique_ceramic_vase_01",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/antique_ceramic_vase_01",
+    "author": "James Ray Cock",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.255,
+      0.255,
+      0.4396
+    ],
+    "triangles": 9408,
+    "meshes": 1,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 350505,
+    "path": "game/assets/library/shop/antique_ceramic_vase_01/antique_ceramic_vase_01_1k.gltf",
+    "preview": "docs/asset-library/antique_ceramic_vase_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "beige_wall_001",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/beige_wall_001",
+    "author": "Dimitrios Savva, Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 274422,
+    "path": "game/assets/library/materials/beige_wall_001/beige_wall_001.tres",
+    "preview": "docs/asset-library/beige_wall_001.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "black_oak_veneer",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/black_oak_veneer",
+    "author": "Jenelle van Heerden",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1432437,
+    "path": "game/assets/library/materials/black_oak_veneer/black_oak_veneer.tres",
+    "preview": "docs/asset-library/black_oak_veneer.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "book_encyclopedia_set_01",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/book_encyclopedia_set_01",
+    "author": "John Malcolm",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.5513,
+      0.1631,
+      0.2374
+    ],
+    "triangles": 67306,
+    "meshes": 20,
+    "materials": 2,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 2847831,
+    "path": "game/assets/library/shop/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf",
+    "preview": "docs/asset-library/book_encyclopedia_set_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "brass_vase_01",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/brass_vase_01",
+    "author": "Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.2273,
+      0.2273,
+      0.6925
+    ],
+    "triangles": 21440,
+    "meshes": 1,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 631132,
+    "path": "game/assets/library/shop/brass_vase_01/brass_vase_01_1k.gltf",
+    "preview": "docs/asset-library/brass_vase_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "brick_wall_005",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/brick_wall_005",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2723546,
+    "path": "game/assets/library/materials/brick_wall_005/brick_wall_005.tres",
+    "preview": "docs/asset-library/brick_wall_005.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "clay_plaster",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/clay_plaster",
+    "author": "Amal Kumar",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1525266,
+    "path": "game/assets/library/materials/clay_plaster/clay_plaster.tres",
+    "preview": "docs/asset-library/clay_plaster.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "cobblestone_01",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/cobblestone_01",
+    "author": "Rob Tuytel",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1255873,
+    "path": "game/assets/library/materials/cobblestone_01/cobblestone_01.tres",
+    "preview": "docs/asset-library/cobblestone_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "cobblestone_02",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/cobblestone_02",
+    "author": "Amal Kumar",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2710094,
+    "path": "game/assets/library/materials/cobblestone_02/cobblestone_02.tres",
+    "preview": "docs/asset-library/cobblestone_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "cobblestone_05",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/cobblestone_05",
+    "author": "Rob Tuytel",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1165331,
+    "path": "game/assets/library/materials/cobblestone_05/cobblestone_05.tres",
+    "preview": "docs/asset-library/cobblestone_05.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "cobblestone_pavement",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/cobblestone_pavement",
+    "author": "Charlotte Baglioni",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1856157,
+    "path": "game/assets/library/materials/cobblestone_pavement/cobblestone_pavement.tres",
+    "preview": "docs/asset-library/cobblestone_pavement.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "gate_latch_01",
+    "category": "architecture",
+    "source": "https://polyhaven.com/a/gate_latch_01",
+    "author": "Desktoy",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.2051,
+      0.0747,
+      0.0854
+    ],
+    "triangles": 5480,
+    "meshes": 3,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2079695,
+    "path": "game/assets/library/architecture/gate_latch_01/gate_latch_01_1k.gltf",
+    "preview": "docs/asset-library/gate_latch_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "granite_tile",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/granite_tile",
+    "author": "Charlotte Baglioni",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1988463,
+    "path": "game/assets/library/materials/granite_tile/granite_tile.tres",
+    "preview": "docs/asset-library/granite_tile.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "granite_tile_02",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/granite_tile_02",
+    "author": "Charlotte Baglioni",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1921986,
+    "path": "game/assets/library/materials/granite_tile_02/granite_tile_02.tres",
+    "preview": "docs/asset-library/granite_tile_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "horse_statue_01",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/horse_statue_01",
+    "author": "Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.1638,
+      0.1078,
+      0.22
+    ],
+    "triangles": 22388,
+    "meshes": 1,
+    "materials": 2,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 1027229,
+    "path": "game/assets/library/shop/horse_statue_01/horse_statue_01_1k.gltf",
+    "preview": "docs/asset-library/horse_statue_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "large_iron_gate",
+    "category": "architecture",
+    "source": "https://polyhaven.com/a/large_iron_gate",
+    "author": "Josh Dean",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      2.9501,
+      0.0973,
+      2.9287
+    ],
+    "triangles": 38140,
+    "meshes": 4,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 3128181,
+    "path": "game/assets/library/architecture/large_iron_gate/large_iron_gate_1k.gltf",
+    "preview": "docs/asset-library/large_iron_gate.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "mixed_stone_tiles",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/mixed_stone_tiles",
+    "author": "Dimitrios Savva",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2996036,
+    "path": "game/assets/library/materials/mixed_stone_tiles/mixed_stone_tiles.tres",
+    "preview": "docs/asset-library/mixed_stone_tiles.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "modular_factory_facade",
+    "category": "architecture",
+    "source": "https://polyhaven.com/a/modular_factory_facade",
+    "author": "James Ray Cock",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      53.33,
+      5.3562,
+      29.0
+    ],
+    "triangles": 175014,
+    "meshes": 192,
+    "materials": 6,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 17626179,
+    "path": "game/assets/library/architecture/modular_factory_facade/modular_factory_facade_1k.gltf",
+    "preview": "docs/asset-library/modular_factory_facade.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "modular_urban_apartments_facade",
+    "category": "architecture",
+    "source": "https://polyhaven.com/a/modular_urban_apartments_facade",
+    "author": "James Ray Cock",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      51.53,
+      6.665,
+      17.0
+    ],
+    "triangles": 270045,
+    "meshes": 147,
+    "materials": 5,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 16488693,
+    "path": "game/assets/library/architecture/modular_urban_apartments_facade/modular_urban_apartments_facade_1k.gltf",
+    "preview": "docs/asset-library/modular_urban_apartments_facade.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "painted_wooden_bench",
+    "category": "street-furniture",
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "author": "Kirill Sannikov",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      1.1649,
+      0.4965,
+      0.8893
+    ],
+    "triangles": 630,
+    "meshes": 1,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 201793,
+    "path": "game/assets/library/street-furniture/painted_wooden_bench/painted_wooden_bench_1k.gltf",
+    "preview": "docs/asset-library/painted_wooden_bench.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "pavement_01",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/pavement_01",
+    "author": "Rob Tuytel",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1139311,
+    "path": "game/assets/library/materials/pavement_01/pavement_01.tres",
+    "preview": "docs/asset-library/pavement_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "plastered_wall_02",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/plastered_wall_02",
+    "author": "Charlotte Baglioni",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1945582,
+    "path": "game/assets/library/materials/plastered_wall_02/plastered_wall_02.tres",
+    "preview": "docs/asset-library/plastered_wall_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "rough_plaster_03",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/rough_plaster_03",
+    "author": "Rob Tuytel",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1652631,
+    "path": "game/assets/library/materials/rough_plaster_03/rough_plaster_03.tres",
+    "preview": "docs/asset-library/rough_plaster_03.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "shrub_02",
+    "category": "vegetation",
+    "source": "https://polyhaven.com/a/shrub_02",
+    "author": "Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      6.5727,
+      2.536,
+      2.5481
+    ],
+    "triangles": 27254,
+    "meshes": 4,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 908733,
+    "path": "game/assets/library/vegetation/shrub_02/shrub_02_1k.gltf",
+    "preview": "docs/asset-library/shrub_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "shrub_03",
+    "category": "vegetation",
+    "source": "https://polyhaven.com/a/shrub_03",
+    "author": "Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      1.3669,
+      0.1512,
+      0.4028
+    ],
+    "triangles": 8287,
+    "meshes": 4,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 421326,
+    "path": "game/assets/library/vegetation/shrub_03/shrub_03_1k.gltf",
+    "preview": "docs/asset-library/shrub_03.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "shrub_04",
+    "category": "vegetation",
+    "source": "https://polyhaven.com/a/shrub_04",
+    "author": "Rico Cilliers",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.5837,
+      0.1461,
+      0.2192
+    ],
+    "triangles": 27327,
+    "meshes": 1,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 901324,
+    "path": "game/assets/library/vegetation/shrub_04/shrub_04_1k.gltf",
+    "preview": "docs/asset-library/shrub_04.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "street_lamp_01",
+    "category": "street-furniture",
+    "source": "https://polyhaven.com/a/street_lamp_01",
+    "author": "Josh Dean",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.7043,
+      0.3865,
+      3.8706
+    ],
+    "triangles": 30610,
+    "meshes": 1,
+    "materials": 3,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 895175,
+    "path": "game/assets/library/street-furniture/street_lamp_01/street_lamp_01_1k.gltf",
+    "preview": "docs/asset-library/street_lamp_01.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "street_lamp_02",
+    "category": "street-furniture",
+    "source": "https://polyhaven.com/a/street_lamp_02",
+    "author": "Josh Dean",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.3865,
+      0.8068,
+      1.675
+    ],
+    "triangles": 20338,
+    "meshes": 1,
+    "materials": 3,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 684958,
+    "path": "game/assets/library/street-furniture/street_lamp_02/street_lamp_02_1k.gltf",
+    "preview": "docs/asset-library/street_lamp_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "vintage_oil_lamp",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/vintage_oil_lamp",
+    "author": "Monsta3D",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      0.22,
+      0.22,
+      0.8016
+    ],
+    "triangles": 7208,
+    "meshes": 3,
+    "materials": 3,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 441600,
+    "path": "game/assets/library/shop/vintage_oil_lamp/vintage_oil_lamp_1k.gltf",
+    "preview": "docs/asset-library/vintage_oil_lamp.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "white_plaster_02",
+    "category": "materials",
+    "source": "https://polyhaven.com/a/white_plaster_02",
+    "author": "Rob Tuytel",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "ORMMaterial3D",
+    "triangles": null,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 1371114,
+    "path": "game/assets/library/materials/white_plaster_02/white_plaster_02.tres",
+    "preview": "docs/asset-library/white_plaster_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "wooden_bookshelf_worn",
+    "category": "shop",
+    "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "author": "Ulan Cabanilla",
+    "publisher": "Poly Haven",
+    "license": "CC0-1.0",
+    "price": 0,
+    "period": "1913 compatible detail, undated",
+    "download": "sha256 verified",
+    "preparation": "glTF",
+    "dimensions_xyz_blender_m": [
+      1.374,
+      0.5813,
+      2.0634
+    ],
+    "triangles": 10106,
+    "meshes": 1,
+    "materials": 1,
+    "texture_pixels": [
+      [
+        512,
+        512
+      ]
+    ],
+    "bytes": 525652,
+    "path": "game/assets/library/shop/wooden_bookshelf_worn/wooden_bookshelf_worn_1k.gltf",
+    "preview": "docs/asset-library/wooden_bookshelf_worn.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered"
+  },
+  {
+    "name": "kazan_cathedral_02",
+    "category": "architecture",
+    "source": "https://sketchfab.com/3d-models/kazanskiy-kafedralniy-sobor-2-spb-b608d693abd44c02aa6bb32a9b29a497",
+    "author": "Dmitrii (@pankow)",
+    "license": "CC-BY-4.0",
+    "price": 0,
+    "period": "modern photogrammetry",
+    "download": "user supplied GLB",
+    "preparation": "cropped, rotated, estimated scale, distant views only",
+    "triangles": 32086,
+    "texture_pixels": [
+      [
+        1024,
+        1024
+      ]
+    ],
+    "bytes": 2642436,
+    "path": "game/assets/library/architecture/kazan_cathedral_02/kazan_cathedral_02.glb",
+    "preview": "docs/asset-library/kazan_cathedral_02.jpg",
+    "godot": "4.7.2 Compatibility: loaded and rendered",
+    "format": "GLB",
+    "note": "Xcode Photogrammetry. \nDataset: drone 120 shots + 200 shots from flickr.com",
+    "title": "Kazanskiy Kafedralniy Sobor #2, SPB",
+    "original": "docs/asset-library/originals/kazan_cathedral_02.glb",
+    "sha256_original": "2611a1d19e85853b64fa75e080113d4e0beecda0f5d8dbeb1278b357f2bebcfa",
+    "meshes": 1,
+    "materials": 1,
+    "dimensions_xyz_blender_m": [
+      155.9487,
+      157.9492,
+      74.0079
+    ],
+    "original_faces": 100000
+  }
+]
