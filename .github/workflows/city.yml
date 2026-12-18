@@ -1,7 +1,8 @@
 name: City experiment
 on:
   push:
-    branches: [iteration5-city]
+    branches: [iteration6-art]
+    paths-ignore: ['city/*.jpg', 'city/previous/*.jpg', 'city/README.md']
   workflow_dispatch:
     inputs:
       bbox:
@@ -40,6 +41,7 @@ jobs:
             python city/download.py "$BBOX"
             python city/generate.py "$BBOX" district.osm
           fi
+      - run: python city/check.py
       - name: Export WebGL 2
         run: |
           mkdir -p build/city

@@ -1,5 +1,8 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, ambient_light_disabled, specular_disabled;
+
+uniform sampler2D shore : filter_linear, repeat_disable;
+uniform vec2 extent;
 varying vec3 world;
 
 void vertex() {
@@ -12,66 +15,126 @@ float hash(vec2 p) {
 	return fract((q.x+q.y)*q.z);
 }
 
+float noise(vec2 p) {
+	vec2 i=floor(p), f=smoothstep(vec2(0.),vec2(1.),fract(p));
+	return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+
+// Three families, with a second, restrained classical variant.
 vec3 facade(vec3 wall, int style, vec2 uv) {
-	vec2 f = fract(uv);
-	float x = abs(f.x-.5);
-	float y = f.y;
-	float seed = hash(floor(uv)+wall.rg*27.);
-	bool shop = uv.y<1.;
-	bool arch = shop || (style==4 && uv.y<2.);
-	vec3 trim = mix(vec3(1.,.92,.78),wall,.17);
-	vec3 c = wall * (.89+.11*smoothstep(.0,.13,y));
-	if (shop) {
-		c = mix(wall,trim,.34);
-		if (fract(y*10.)<.08) c*=.64;
-		if (y<.12) c=vec3(.39,.34,.30);
+	vec2 f=fract(uv);
+	float x=abs(f.x-.5), y=f.y;
+	bool shop=uv.y<1.;
+	bool ornate=style==4;
+	bool modern=style==5;
+	float seed=hash(floor(uv)+wall.rg*16.);
+	vec3 trim=mix(vec3(.881,.803,.743),wall,.39);
+	vec3 ink=vec3(.146,.139,.197);
+	vec3 c=wall;
+	if(shop) {
+		c=mix(wall,vec3(.64,.54,.51),.44);
+		if (fract(y*9.)<.042) c*=.81;
+		if (y<.13) c=vec3(.42,.36,.38);
 	}
-	if (style==5 && x>.42) c=mix(c,trim,.55);
-	if (y>.93) c = y<.95 ? wall*.58 : trim;
-	float w = shop ? .35 : (style==6 ? .24 : .205);
-	float bottom = shop ? .07 : .20;
-	float top = arch ? .60+sqrt(max(0.,w*w-x*x))*.72 : .76;
-	if (x<w+.062 && y>bottom-.05 && y<top+.072) c=trim;
-	if (x<w && y>bottom && y<top) {
-		c=mix(vec3(.065,.105,.15),vec3(.40,.55,.63),seed*.4+y*.54);
-		if (seed>.78 || (shop && seed>.37)) c=mix(vec3(.64,.30,.11),vec3(1.,.83,.48),y);
-		if (x>w-.027 || y>top-.04) c*=.47;
-		if (x<.014 || abs(y-.58)<.014 || (shop && abs(x-.19)<.012))
-			c=shop ? vec3(.16,.105,.08) : trim*.82;
-		if (shop && y<.23) c=vec3(.27,.16,.12);
+	if (modern && x>.417) {
+		c=x>.47 ? wall*.71 : trim;
+		if (abs(y-.88)+abs(x-.445)*2.<.08) c=vec3(.28,.414,.448);
 	}
-	if (!shop) {
-		float hood = style==3 ? .90-x*.29 : .83;
-		if (x<w+.10 && abs(y-hood)<.045) c=y<hood-.01 ? wall*.58 : trim;
-		if (x<w+.09 && abs(y-.17)<.028) c=trim;
+	if (ornate && x>.43) c=trim*.91;
+	if (y>.941) c=y<.965 ? wall*.65 : trim;
+	float w=shop ? .342 : (modern ? .297 : (style==6 ? .18 : .214));
+	bool door=shop && mod(floor(uv.x),5.)==1.;
+	float sill=door ? .015 : (shop ? .108 : .202);
+	float top=modern ? .818 : .758;
+	bool arch=(shop && style!=6) || (modern && uv.y<2.) || (ornate && uv.y<2.);
+	if(style==6 && !shop) top=.80;
+	if(modern && !shop) {
+		sill=.115;
+		if(uv.y>=2.) top=.867;
 	}
-	return c * (.74+.26*smoothstep(.0,3.8,uv.y));
+	if (arch) top=.61+sqrt(max(0.,w*w-x*x))*(modern ? .81 : .69);
+	float edge=max(x-w,max(y-top,sill-y));
+	if(edge<.055) c=wall*.62;
+	if(edge<.044) c=trim;
+	if(ornate && edge<.035 && edge>.022) c=trim*.84;
+	if(edge<.012) c=ink;
+	if(edge<-.012) {
+		vec3 pane=mix(vec3(.17,.206,.30),vec3(.405,.50,.61),.22*seed+.77*y);
+		if (seed>.935) pane=mix(pane,vec3(.94,.73,.47),.83);
+		if (x>w-.04 || y>top-.04) pane*=.65;
+		float crossbar=modern ? .63 : .568;
+		if (modern && y>.70 && x>.078 && x<.10) pane=ink;
+		if (modern && abs(y-.705)<.015) pane=vec3(.65,.48,.26);
+		if (x<.011 || abs(y-crossbar)<.011 || ((shop||modern) && abs(x-w*.59)<.009))
+			pane=(shop||modern) ? ink : trim*.71;
+		if(arch && y>.611 && abs(x-(y-.61))<.01) pane=ink;
+		if(shop && y<.22) pane=ink;
+		if(door) {
+			if(x>.23 || y<.31 || abs(y-.55)<.02) pane=vec3(.31,.206,.192);
+			if(x<.016) pane=ink;
+			if(abs(x-.045)<.011 && abs(y-.346)<.047) pane=vec3(.94,.72,.37);
+		}
+		c=pane;
+	}
+	if(!shop) {
+		float hood=style==3 && uv.y<2. ? .926-x*.38 : .831;
+		if(!arch && x<w+.101 && abs(y-hood)<.033) c=y<hood-.009 ? wall*.6 : trim;
+		if(ornate && abs(y-.84)<.07 && x<.05) c=trim;
+		if(x<w+.087 && abs(y-.16)<.024) c=trim;
+		if(modern && abs(y-.08)<.028 && x<w) c=vec3(.32,.44,.47);
+		if(modern && uv.y<2. && y<.234 && x<w) {
+			float scroll=length(vec2(abs(fract(x*9.)-.5), (y-.155)*8.));
+			if(abs(scroll-.38)<.09 || abs(y-.22)<.013 || abs(y-.09)<.013) c=ink;
+		}
+	}
+	return c*(.84+.16*smoothstep(.0,1.3,uv.y));
+}
+
+vec3 canal(vec2 uv) {
+	float t=TIME*.67;
+	vec2 p=uv*vec2(1.13,14.);
+	float wave=noise(p+vec2(t,-t))+.53*noise(p*2.03+vec2(-t,1.6*t));
+	vec4 bank=texture(shore,uv/extent+.5);
+	float d=bank.a;
+	vec3 water=mix(vec3(.147,.235,.337),vec3(.295,.495,.607),smoothstep(.0,.59,d+wave*.054));
+	float reflected=1.-smoothstep(.21,.62,d+.185*(wave-.74));
+	water=mix(water,bank.rgb*.73,reflected*.51);
+	water+=.093*(wave-.72)+vec3(.39,.34,.28)*smoothstep(1.23,1.48,wave);
+	return water*mix(.52,1.,smoothstep(.0,.16,d));
 }
 
 void fragment() {
-	vec3 c = COLOR.rgb;
-	int kind = int(round(COLOR.a*255.));
-	float gloss=.87;
-	if (kind>=3 && kind<=6) {
+	vec3 c=COLOR.rgb;
+	int kind=int(round(COLOR.a*255.));
+	if(kind>=3 && kind<=6) {
 		c=facade(c,kind,UV);
-	} else if (kind==1 || kind==7) {
-		vec2 uv=UV*(kind==7 ? vec2(3.4,5.6) : vec2(.9,1.48));
+	} else if(kind==1 || kind==7 || kind==9) {
+		vec2 uv=UV*(kind==7 ? vec2(5.2,8.9) : (kind==9 ? vec2(.66,2.1) : vec2(.87,1.47)));
+		if(kind==9 && world.y<.3) uv.y=world.y*2.;
 		uv.x+=mod(floor(uv.y),2.)*.5;
 		vec2 edge=abs(fract(uv)-.5);
-		float joint=smoothstep(.40,.49,max(edge.x,edge.y));
-		float detail=1.-smoothstep(.15,.8,length(fwidth(uv)));
-		c*=.95+detail*(.19*(hash(floor(uv))-.5)-.28*joint);
-		gloss=kind==7 ? .48+.26*joint : .84;
-	} else if (kind==8) {
+		float joint=smoothstep(kind==7 ? .416 : .472,.5,max(edge.x,edge.y));
+		float detail=1.-smoothstep(.08,.47,length(fwidth(uv)));
+		c*=.935+detail*(.113*(hash(floor(uv))-.5)-.20*joint);
+	} else if(kind==8) {
 		float seam=abs(fract((UV.x+.22*UV.y)*1.58)-.5);
-		c*=.98-.26*smoothstep(.445,.498,seam)*(1.-smoothstep(.08,.45,length(fwidth(UV))));
-		gloss=.55;
-	} else if (kind==2) {
-		float wave=sin(UV.y*13.+sin(UV.x*3.+TIME)*2.+TIME)+sin(UV.y*7.-UV.x*2.-TIME);
-		float fresnel=pow(1.-abs(dot(NORMAL,VIEW)),3.);
-		c=mix(c,vec3(.88,.77,.59),fresnel*.8)+wave*.037;
-		gloss=.24;
+		c*=.96-.19*smoothstep(.45,.498,seam)*(1.-smoothstep(.08,.45,length(fwidth(UV))));
+	} else if(kind==255 && c.g>c.b*1.35 && c.r<c.g*1.18) {
+		float leaf=noise(world.xz*2.4+world.y*2.);
+		c*=mix(.67,1.15,smoothstep(.42,.5,leaf));
+		if(abs(dot(NORMAL,VIEW))<.23) c*=.58;
 	}
+	// A cool fill keeps shaded walls readable. Water has its own palette.
+	EMISSION=c*vec3(.491,.536,.659)+vec3(.037,.029,.052);
 	ALBEDO=c;
-	ROUGHNESS=gloss;
+	if(kind==2) {
+		EMISSION=canal(UV);
+		ALBEDO=vec3(0.);
+	}
+}
+
+void light() {
+	float n=dot(NORMAL,LIGHT);
+	float band=.224*smoothstep(.02,.16,n)+.139*smoothstep(.3,.66,n);
+	DIFFUSE_LIGHT+=ATTENUATION*band*vec3(1.,.876,.646);
 }
