@@ -61,36 +61,6 @@ func _ready() -> void:
 	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	player.position = Vector3(110,.146,-144)
-	# Reproducible starting positions for links and browser QA.
-	if OS.has_feature("web"):
-		var location := JavaScriptBridge.get_interface("location")
-		if location:
-			match str(location.hash):
-				"#garden":
-					player.position=Vector3(36,.162,-109)
-					camera_heading=-145
-				"#yard":
-					player.position=Vector3(156,.146,-11)
-					camera_heading=77
-				"#portico":
-					player.position=kazan_frame*Vector3(0,1.005,29)
-					camera_heading=163
-				"#arch":
-					player.position=Vector3(140,.03,-14.4)
-					camera_heading=-103
-				"#steps":
-					player.position=kazan_frame*Vector3(0,1.005,33)
-					camera_heading=163
-				"#square":
-					player.position=kazan_frame*Vector3(-11,.146,41)
-					camera_heading=132
-				"#canal":
-					player.position=Vector3(90,.146,20)
-					camera_heading=-47
-				"#facade":
-					player.position=singer_frame*Vector3(10,.146,3.8)
-					camera_heading=163
 	# A round footprint slides along angled facades without catching on seams.
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.8
@@ -102,22 +72,79 @@ func _ready() -> void:
 	frame_view()
 	camera.near = .14
 	camera.far = 155
-	yaw = camera_heading
-	width = zoom
-	underpass = vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
-	pitch = lerpf(VIEWS[preset].x,10.,underpass)
 	add_child(camera)
 	camera.make_current()
-	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	follow = player.position
-	camera.position = camera_target()
 	hud.district_mode = true
 	hud.camera_requested.connect(func(): choose_view((preset+1)%VIEWS.size()))
 	hud.destination = Vector2(kazan_frame.origin.x,kazan_frame.origin.z)
 	hud.touch = force_touch or DisplayServer.is_touchscreen_available()
 	add_child(hud)
-	sync_focus()
+	var window := JavaScriptBridge.get_interface("window") if OS.has_feature("web") else null
+	if window:
+		hash_change=JavaScriptBridge.create_callback(on_hash_change)
+		window.addEventListener("hashchange",hash_change)
+		open_view(str(window.location.hash))
+	else:
+		open_view("")
 	print("District playable")
+
+var hash_change: JavaScriptObject
+
+func on_hash_change(_args: Array) -> void:
+	open_view(str(JavaScriptBridge.get_interface("location").hash))
+
+# Stable, shareable camera links. Routes are independent of input and physics.
+func open_view(fragment: String) -> void:
+	var route := fragment.trim_prefix("#").get_slice("/",0)
+	var view := fragment.get_slice("/",1).to_int()
+	match route:
+		"start","":
+			player.position=Vector3(110,.146,-144)
+			camera_heading=26
+		"quay":
+			player.position=Vector3(98,.146,-10)
+			camera_heading=-142
+		"garden":
+			player.position=Vector3(36,.162,-109)
+			camera_heading=-145
+		"yard":
+			player.position=Vector3(156,.146,-11)
+			camera_heading=77
+		"portico":
+			player.position=kazan_frame*Vector3(0,1.005,29)
+			camera_heading=163
+		"arch":
+			player.position=Vector3(140,.03,-14.4)
+			camera_heading=-103
+		"steps":
+			player.position=kazan_frame*Vector3(0,1.005,33)
+			camera_heading=163
+		"square":
+			player.position=kazan_frame*Vector3(-11,.146,41)
+			camera_heading=132
+		"canal":
+			player.position=Vector3(90,.146,20)
+			camera_heading=-47
+		"facade":
+			player.position=singer_frame*Vector3(10,.146,3.8)
+			camera_heading=163
+		_:
+			if camera.position.is_zero_approx(): open_view("#start")
+			return
+	choose_view(view-1 if view in [1,2,3] else 1)
+	player.velocity=Vector3.ZERO
+	hero.rotation=Vector3.ZERO
+	gait=0.
+	phase=0.
+	actor.pose(0.,0.,0.)
+	yaw = camera_heading
+	width = zoom
+	underpass = vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
+	pitch = lerpf(VIEWS[preset].x,10.,underpass)
+	camera.rotation_degrees = Vector3(-pitch,yaw,0)
+	follow = player.position
+	camera.position = camera_target()
+	sync_focus()
 
 func install_collision() -> void:
 	walls.collision_layer = 2
@@ -200,6 +227,8 @@ func sync_focus() -> void:
 	hud.map_yaw = yaw
 
 func _exit_tree() -> void:
+	if hash_change:
+		JavaScriptBridge.get_interface("window").removeEventListener("hashchange",hash_change)
 	RenderingServer.global_shader_parameter_set("walker_focus",Vector4.ZERO)
 
 func walk(v: Vector2,run: bool,dt: float) -> void:

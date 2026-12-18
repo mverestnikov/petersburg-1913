@@ -1,6 +1,6 @@
 extends "res://district/geometry.gd"
 # Elliptical tailoring profiles in metres, local +Z forward.
-const COAT := "366078"
+const COAT := "354c64"
 const PIPING := "203646"
 const WOOL := "384052"
 const LEATHER := "412c2a"
@@ -26,27 +26,58 @@ func profile(y: float, z: float, rows: Array, shade: String, x:=0.) -> void:
 				brush.set_normal(Vector3(sin(angle),slope,cos(angle)).normalized())
 				brush.add_vertex(Vector3(x+sin(angle)*ring.y,y+ring.x,z+cos(angle)*ring.z+ring.w))
 
+# Tailored panels face the front of the jacket (+Z), mirrored at the placket.
+func panel(shade: String, vertices: Array[Vector3]) -> void:
+	brush.set_color(Color(shade))
+	brush.set_normal(Vector3.BACK)
+	for i in range(1,vertices.size()-1):
+		var a:=vertices[0]
+		var b:=vertices[i]
+		var c:=vertices[i+1]
+		var flip:=(b-a).cross(c-a).z>0
+		brush.add_vertex(a)
+		brush.add_vertex(c if flip else b)
+		brush.add_vertex(b if flip else c)
+
+func suit() -> void:
+	profile(0,0,[Vector4(-.116,.21,.157,-.012),Vector4(.01,.19,.141,0),
+		Vector4(.16,.165,.128,0),Vector4(.39,.212,.146,.01),
+		Vector4(.49,.218,.116,0),Vector4(.535,.092,.084,0)],COAT)
+	const LINEN := "f3e7d0"
+	profile(.49,0,[Vector4(0,.117,.11,0),Vector4(.079,.094,.093,0),Vector4(.084,.08,.08,0)],LINEN)
+	beam(Vector3(0,.425,-.128),Vector3(0,.15,-.13),.008,PIPING)
+	beam(Vector3(0,.15,-.13),Vector3(0,-.116,-.169),.008,PIPING)
+	for side: int in [-1,1]:
+		panel("956a48",[Vector3(0,.035,.149),Vector3(side*.06,.008,.147),
+			Vector3(side*.11,.43,.154),Vector3(0,.44,.161)])
+		panel(LINEN,[Vector3(0,.34,.165),Vector3(side*.092,.502,.123),Vector3(0,.54,.128)])
+		panel(PIPING,[Vector3(0,.16,.154),Vector3(side*.153,.422,.125),
+			Vector3(side*.099,.443,.155),Vector3(side*.137,.455,.12),Vector3(side*.081,.523,.104)])
+		beam(Vector3(side*.17,.09,.062),Vector3(side*.078,.063,.133),.019,PIPING)
+		piece(side*.078,.15,-.13,.027,.027,.019,"d5ad6e",2)
+	# Wine-coloured tie and waistcoat buttons.
+	piece(0,.49,.148,.046,.054,.03,"823e36",2)
+	beam(Vector3(0,.49,.141),Vector3(0,.35,.167),.028,"823e36")
+	for j in 4:
+		piece(0,.085+j*.066,.159,.018,.018,.018,"ebc288",2)
+	beam(Vector3(.083,.337,.15),Vector3(.144,.35,.116),.021,LINEN)
+
+func cap() -> void:
+	# Flat cloth crown falling forward over the peak.
+	piece(0,.71,.123,.23,.024,.165,"42312a",2,.115,Vector3.RIGHT)
+	profile(.689,0,[Vector4(0,.107,.116,0),Vector4(.027,.113,.121,0),
+		Vector4(.036,.14,.164,.022),Vector4(.073,.131,.148,-.004),
+		Vector4(.106,.092,.11,-.023),Vector4(.123,0,0,-.036)],"805940")
+	band(0,0,.689,.115,.712,.12,"49342b",16)
+	piece(0,.813,-.036,.022,.012,.022,LEATHER,2)
+
 func _ready() -> void:
 	paint.emission_enabled=true
 	paint.emission=Color("141a23")
 	add_child(chest)
 	begin(chest)
-	profile(0,0,[Vector4(-.26,.224,.182,-.034),Vector4(-.1,.196,.146,0),
-		Vector4(.16,.165,.128,0),Vector4(.39,.212,.146,.01),
-		Vector4(.49,.218,.116,0),Vector4(.535,.092,.084,0)],COAT)
-	profile(.48,0,[Vector4(0,.16,.135,0),Vector4(.071,.125,.116,0),Vector4(.096,.084,.085,0)],"bd5438")
-	# Back half-belt and centre seam continue down into the coat vent.
-	piece(0,.15,-.122,.204,.044,.026,PIPING)
-	beam(Vector3(0,.13,-.128),Vector3(0,-.099,-.145),.011,PIPING)
-	beam(Vector3(0,-.099,-.145),Vector3(0,-.26,-.216),.012,PIPING)
-	beam(Vector3(.056,.514,.105),Vector3(.028,.343,.16),.055,"ac462c")
-	for side: int in [-1,1]:
-		piece(side*.078,.15,-.137,.026,.026,.015,"daaa63",2)
-		beam(Vector3(side*.14,.48,.088),Vector3(0,.29,.145),.046,PIPING)
-		beam(Vector3(side*.171,.09,.055),Vector3(side*.08,.05,.123),.021,PIPING)
-		for j in 3:
-			piece(side*.049,.09+j*.088,.148,.026,.026,.026,"edc17a",2)
-	# Collar, jaw, nose, hair, moustache, felt bowler with a grosgrain band.
+	suit()
+	# Jaw, nose, moustache and swept hair.
 	profile(.545,.025,[Vector4(0,.06,.073,.016),Vector4(.064,.102,.107,0),Vector4(.16,.096,.11,0)],SKIN)
 	piece(0,.644,.134,.033,.051,.042,SKIN,2)
 	piece(0,.616,.13,.093,.023,.032,LEATHER,2)
@@ -54,9 +85,7 @@ func _ready() -> void:
 	for side: int in [-1,1]:
 		piece(side*.098,.644,.025,.039,.055,.036,SKIN,2)
 		piece(side*.044,.666,.124,.018,.016,.017,"312734",2)
-	profile(.699,0,[Vector4(0,0,0,0),Vector4(.012,.17,.184,0),Vector4(.021,.17,.184,0),
-		Vector4(.025,.123,.14,0),Vector4(.108,.113,.124,0),Vector4(.14,.08,.096,0),Vector4(.153,0,0,0)],"252335")
-	band(0,0,.725,.141,.759,.137,"76473a",16)
+	cap()
 	finish()
 	for side: int in [-1,1]:
 		var thigh := group(self,Vector3(side*.095,.946,0))
@@ -79,8 +108,8 @@ func _ready() -> void:
 		elbows.append(sleeve)
 		begin(sleeve)
 		profile(0,0,[Vector4(-.268,.064,.07,0),Vector4(-.116,.065,.069,0),Vector4(.034,.06,.066,0)],COAT)
-		band(0,0,-.28,.071,-.252,.071,PIPING,10)
-		piece(0,-.32,0,.096,.153,.101,LEATHER,2)
+		band(0,0,-.279,.062,-.257,.064,"e8decb",10)
+		piece(0,-.32,0,.096,.153,.101,SKIN,2)
 		finish()
 	var shadow:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()

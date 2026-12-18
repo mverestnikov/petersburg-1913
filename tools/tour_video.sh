@@ -2,7 +2,7 @@
 # Assemble unaltered WebGL frames with location captions, after camera_tour.py.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-scenes=(start canal garden yard arch portico)
+scenes=(start quay garden yard arch portico)
 titles=("Невский проспект" "Екатерининский канал" "Сквер" "Двор" "Под сводом" "Казанский собор")
 inputs=()
 filters=""

@@ -8,7 +8,7 @@ with web_game(800, 450) as (page, url):
     out.mkdir(exist_ok=True)
     frames = Path("build/frames")
     frames.mkdir(exist_ok=True)
-    routes = {"garden":"w","canal":"a","start":"a","yard":"w","portico":"s","arch":"w"}
+    routes = {"garden":"w","quay":"a","start":"a","yard":"w","portico":"s","arch":"w"}
 
     def capture(dest, count=1, skip=0):
         data = page.evaluate("""async ([count,skip]) => {
@@ -24,25 +24,31 @@ with web_game(800, 450) as (page, url):
             path.write_bytes(base64.b64decode(uri.split(",")[1]))
         print(dest, count, flush=True)
 
-    for name in sys.argv[1:] or list(routes)+["facade","steps","square"]:
-        with page.expect_console_message(predicate=lambda m: "District playable" in m.text):
-            page.goto(f"{url}?shot={name}#{name}")
-        page.locator("canvas").focus()
-        capture(out/f"{name}.jpg", skip=3)
+    with page.expect_console_message(predicate=lambda m: "District playable" in m.text):
+        page.goto(url)
+    page.locator("canvas").focus()
+
+    def visit(name, view=2, suffix=""):
+        page.evaluate("link => { location.hash = link }", f"{name}/{view}")
+        capture(out / f"{name}{suffix}.jpg", skip=3)
+
+    for name in sys.argv[1:] or ["start","canal","arch","garden","quay","yard","portico","facade","steps","square"]:
+        if name in ["start","canal"]:
+            for portrait in [False, True]:
+                if portrait:
+                    page.set_viewport_size({"width":450,"height":800})
+                for k in [1,2,3]:
+                    visit(name, k, f"{k}{'p' if portrait else ''}")
+            page.set_viewport_size({"width":800,"height":450})
+        if name == "start":
+            page.evaluate("location.hash='start/1'")
+            page.keyboard.down("=")
+            capture(out/"suit.jpg",skip=8)
+            page.keyboard.up("=")
+        if name != "canal":
+            visit(name)
         if name in routes:
             key = routes[name]
             page.keyboard.down(key)
             capture(name, 14)
             page.keyboard.up(key)
-        if name in ["start","canal"]:
-            # Reload to compare the exact same standing position.
-            with page.expect_console_message(predicate=lambda m: "District playable" in m.text):
-                page.reload()
-            page.locator("canvas").focus()
-            for portrait in [False, True]:
-                if portrait:
-                    page.set_viewport_size({"width":450,"height":800})
-                for k in "123":
-                    page.keyboard.press(k)
-                    capture(out/f"{name}{k}{'p' if portrait else ''}.jpg", skip=8)
-            page.set_viewport_size({"width":800,"height":450})
