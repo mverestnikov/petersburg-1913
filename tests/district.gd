@@ -80,4 +80,12 @@ func run() -> void:
 		await physics_frame
 		game.walk(Vector2.ZERO,false,1./60)
 	check(game.gait<.01 and absf(game.actor.knees[0].rotation.x)<.01,"return to rest")
+	game.open_view("#facade")
+	for i in 60:
+		game._physics_process(1./60)
+	var eye: Vector3 = s.affine_inverse()*game.camera.position
+	check(eye.z>.8 and game.boom<5.,"camera outside Singer wall")
+	check(game.camera.is_position_in_frustum(game.player.position) and game.camera.is_position_in_frustum(game.player.position+Vector3.UP*1.8),"wall framing")
+	game.open_view("#entry/1")
+	check(game.preset==0 and game.camera.is_position_in_frustum(game.player.position),"compare entrance height")
 	quit(1 if failures else 0)

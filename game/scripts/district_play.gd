@@ -19,6 +19,8 @@ var follow: Vector3
 # places where an aligned camera can travel beneath a vault.
 var passages: Array[Vector4] = []
 var underpass := 0.
+var free_fov := 33.
+var boom := 14.
 
 func read_passages() -> void:
 	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
@@ -143,6 +145,8 @@ func open_view(fragment: String) -> void:
 	actor.pose(0.,0.,0.)
 	yaw = camera_heading
 	width = zoom
+	boom = width*.95
+	camera.fov=free_fov
 	underpass = vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
 	pitch = lerpf(VIEWS[preset].x,10.,underpass)
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
@@ -218,11 +222,12 @@ func portico() -> void:
 
 func frame_view() -> void:
 	var size := get_viewport().get_visible_rect().size
-	camera.fov = lerpf(47.,33.,smoothstep(.6,1.65,size.x/size.y))
+	free_fov = lerpf(47.,33.,smoothstep(.6,1.65,size.x/size.y))
+	camera.fov=free_fov
 
 func camera_target() -> Vector3:
-	var distance := lerpf(width*.95,clampf(width*.38,3.9,5.6),underpass)
-	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*distance*lerpf(.075,.029,underpass)
+	var distance := lerpf(boom,clampf(width*.38,3.9,5.6),underpass)
+	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*distance*lerpf(.075,.029,maxf(underpass,1.-smoothstep(3.5,6.,boom)))
 
 func sync_focus() -> void:
 	var centre := player.position + Vector3.UP*.93
@@ -274,8 +279,25 @@ func _physics_process(dt: float) -> void:
 	if not hit.is_empty():
 		target_pitch+=10.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
 	var tunnel := vault_weight(arm)
+	var limit := width*.95
 	if not hit.is_empty():
-		tunnel*=smoothstep(3.,5.8,aim.distance_to(hit.position))
+		var length := aim.distance_to(hit.position)
+		tunnel*=smoothstep(3.,5.8,length)
+		# A broad barrier can put the eye inside a solid block. Require
+		# matching hits on both sides so a tree or a column only fades.
+		var broad := true
+		for side: float in [-1.,1.]:
+			var offset := camera.basis.x*side*1.14
+			probe.from=aim+offset
+			probe.to=probe.from+arm
+			var edge := get_world_3d().direct_space_state.intersect_ray(probe)
+			if edge.is_empty() or absf(probe.from.distance_to(edge.position)-length)>2.:
+				broad=false
+				break
+		if broad:
+			limit=clampf((length-.63)/cos(deg_to_rad(target_pitch)),3.45,limit)
+	boom=lerpf(boom,limit,1.-exp(-dt*(15. if boom>limit else 5.)))
+	camera.fov=lerpf(maxf(free_fov,44.),free_fov,smoothstep(3.45,6.,boom))
 	underpass=lerpf(underpass,tunnel,1.-exp(-6.*dt))
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
