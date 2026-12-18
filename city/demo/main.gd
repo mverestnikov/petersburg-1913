@@ -32,11 +32,12 @@ func _ready() -> void:
 	district.mesh = mesh.commit()
 	add_child(district)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42,-36,0)
+	sun.rotation_degrees = Vector3(-27,-39,0)
+	sun.light_color = Color("ffe0b6")
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = span * 1.4
 	sun.shadow_bias = 0.04
-	sun.light_energy = 0.62
+	sun.light_energy = 0.78
 	add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -44,19 +45,23 @@ func _ready() -> void:
 	var sky := ProceduralSkyMaterial.new()
 	sky.sky_top_color = Color("649acc")
 	sky.sky_horizon_color = Color("ffeaca")
+	sky.ground_bottom_color = Color("324653")
+	sky.sky_curve = 0.17
 	sky.ground_horizon_color = sky.sky_horizon_color
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("e2ecff")
-	env.ambient_light_energy = 0.43
+	env.ambient_light_color = Color("c6dbff")
+	env.ambient_light_energy = 0.45
 	env.fog_enabled = true
-	env.fog_density = 0.00055
-	get_world_3d().environment = env
+	env.fog_density = 0.00032
+	env.fog_sky_affect = 0.08
+	env.fog_light_color = Color("ecdcca")
+	camera.environment = env
 	camera.far = span * 4
 	add_child(camera)
-	view(false)
+	view(1)
 	var label := Label.new()
-	label.text = "  1  С высоты     2  Улица     WASD  Полёт     Q/E  Высота     Мышь  Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  1  3  5   С высоты     2  4  6   Улица     WASD  Полёт     Q/E  Высота     Мышь  Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
 	label.position = Vector2(16,16)
 	add_child(label)
@@ -68,14 +73,33 @@ func panel() -> StyleBoxFlat:
 	style.set_content_margin_all(8)
 	return style
 
-func view(street: bool) -> void:
-	camera.position = street_eye if street else Vector3(95,346,290)*span/500
-	camera.look_at(street_target if street else Vector3(0,0,span*.13))
+func view(index: int) -> void:
+	var scale_map: float = span/500.
+	camera.fov = 75.0 if index <= 2 else 59.0
+	match index:
+		1:
+			camera.position = Vector3(95,346,290)*scale_map
+			camera.look_at(Vector3(0,0,span*.13))
+		2:
+			camera.position = street_eye
+			camera.look_at(street_target)
+		3:
+			camera.position = Vector3(115,100,162)*scale_map
+			camera.look_at(Vector3(79,7,-73)*scale_map)
+		4:
+			camera.position = Vector3(98,1.85,-10)*scale_map
+			camera.look_at(Vector3(109,6,56)*scale_map)
+		5:
+			camera.position = Vector3(-123,78,-91)*scale_map
+			camera.look_at(Vector3(60,4,-138)*scale_map)
+		6:
+			camera.position = Vector3(80,1.75,-153)*scale_map
+			camera.look_at(Vector3(20,8,-178)*scale_map)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
-		if event.keycode in [KEY_1,KEY_2]:
-			view(event.keycode == KEY_2)
+		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
+			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:
 		dragging = event.pressed
 	if event is InputEventMouseMotion and dragging:
