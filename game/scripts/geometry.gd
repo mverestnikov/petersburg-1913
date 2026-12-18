@@ -14,7 +14,8 @@ func _init() -> void:
 	ball.rings = 6
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
-	paint.roughness = .68
+	paint.roughness = .86
+	paint.metallic_specular = .22
 
 func group(parent: Node3D,p: Vector3 = Vector3.ZERO,block: bool = false) -> Node3D:
 	var node: Node3D = StaticBody3D.new() if block else Node3D.new()
