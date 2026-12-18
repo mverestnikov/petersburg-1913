@@ -97,6 +97,7 @@ func _ready() -> void:
 	var landmarks := preload("res://landmarks.gd").new()
 	add_child(landmarks)
 	landmarks.populate()
+	fade_batches.merge(landmarks.column_batches)
 	wing_solids=landmarks.wing_solids
 	if playable:
 		set_process(false)

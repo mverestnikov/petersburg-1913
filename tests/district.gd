@@ -106,4 +106,20 @@ func run() -> void:
 			game._physics_process(1./60)
 		check(tree.overlay==null and is_zero_approx(tree.amount),"restore opaque tree")
 		check(game.foreground.props.all(func(prop): return prop.overlay==null),"clear garden")
+	game.open_view("#column/2")
+	for i in 24:
+		game._physics_process(1./60)
+	var columns: Array=game.foreground.props.filter(func(prop): return prop.model.pillar and prop.overlay!=null)
+	check(columns.size()==1,"only the blocking column fades")
+	if columns.size()==1:
+		check(is_equal_approx(columns[0].overlay.material_override.get_shader_parameter("opacity"),.2),"see pavement through shaft")
+	game.open_view("#portico/2")
+	for i in 30:
+		game._physics_process(1./60)
+	check(game.foreground.props.all(func(prop): return prop.overlay==null),"restore column in gap")
+	# At touching distance the camera may already be inside the shaft.
+	var column_eye: Vector3 = game.kazan_frame*Vector3(2.06,5,31.25)
+	var column_target: Vector3 = game.kazan_frame*Vector3(2.06,1.005,27)
+	game.foreground.update(column_eye,column_target,1./60)
+	check(game.foreground.props.any(func(prop): return prop.model.pillar and prop.overlay!=null),"camera inside column")
 	quit(1 if failures else 0)

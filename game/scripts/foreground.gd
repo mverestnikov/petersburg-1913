@@ -6,9 +6,11 @@ class Model:
 	var mesh: Mesh
 	var triangles: TriangleMesh
 	var box: AABB
+	var pillar: bool
 	var arrays: Array
 
-	func _init(source: Mesh) -> void:
+	func _init(source: Mesh,is_pillar: bool) -> void:
+		pillar=is_pillar
 		mesh=source
 		box=source.get_aabb()
 		triangles=source.generate_triangle_mesh()
@@ -16,6 +18,9 @@ class Model:
 
 	func blocks(a: Vector3,b: Vector3,atlas: Image) -> bool:
 		if box.intersects_segment(a,b)==null: return false
+		if pillar:
+			# The near plane can cross a shaft, leaving no front-facing hit.
+			return box.has_point(a) or not triangles.intersect_segment(a,b).is_empty()
 		var forward := a.direction_to(b)
 		for step in 24:
 			var hit := triangles.intersect_segment(a,b)
@@ -68,15 +73,18 @@ class Prop:
 			overlay.mesh=model.mesh
 			overlay.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mat := ShaderMaterial.new()
-			mat.shader=preload("res://scripts/faded_prop.gdshader")
-			var source := model.mesh.surface_get_material(0) as ShaderMaterial
-			for key in ["foliage","posters","masonry"]:
-				mat.set_shader_parameter(key,source.get_shader_parameter(key))
+			if model.pillar:
+				mat.shader=preload("res://scripts/faded_column.gdshader")
+			else:
+				mat.shader=preload("res://scripts/faded_prop.gdshader")
+				var source := model.mesh.surface_get_material(0) as ShaderMaterial
+				for key in ["foliage","posters","masonry"]:
+					mat.set_shader_parameter(key,source.get_shader_parameter(key))
 			overlay.material_override=mat
 			batch.add_child(overlay)
 			overlay.global_transform=world
 			batch.multimesh.set_instance_custom_data(index,Color(1,0,0,0))
-		(overlay.material_override as ShaderMaterial).set_shader_parameter("opacity",1.-.67*smoothstep(0.,1.,amount))
+		(overlay.material_override as ShaderMaterial).set_shader_parameter("opacity",1.-(.80 if model.pillar else .67)*smoothstep(0.,1.,amount))
 
 var props: Array[Prop]=[]
 var atlas: Image=preload("res://district/foliage.png").get_image()
@@ -85,7 +93,7 @@ func setup(batches: Dictionary[MultiMeshInstance3D, Array]) -> void:
 	var models := {}
 	for batch in batches:
 		var mesh := batch.multimesh.mesh
-		if not models.has(mesh): models[mesh]=Model.new(mesh)
+		if not models.has(mesh): models[mesh]=Model.new(mesh,batch.material_override != null and batch.material_override.get_shader_parameter("cathedral")==true)
 		for i in batch.multimesh.instance_count:
 			props.append(Prop.new(batch,i,batches[batch][i],models[mesh]))
 
