@@ -14,6 +14,7 @@ var surface := ShaderMaterial.new()
 
 func _init() -> void:
 	surface.shader = preload("res://modules.gdshader")
+	surface.set_shader_parameter("masonry",preload("res://masonry.png"))
 	surface.set_shader_parameter("atlas",preload("res://openings.png"))
 
 func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0,angle: float=0.0) -> void:
@@ -21,7 +22,10 @@ func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0
 		groups[kind]=[]
 	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
 
+# Group static glass across styles. No separate submission per pane type.
+const PANELS := ["plain","crest","round","tall","twin","attic","entrance","portal","gate","display","tea","book","bread","chemist","flowers","clock","fabric","coffee"]
 func flush() -> void:
+	var glazing: Dictionary = {}
 	for kind: String in groups:
 		for detail: bool in [false,true]:
 			begin(self)
@@ -31,9 +35,19 @@ func flush() -> void:
 			brush.index()
 			var model := brush.commit()
 			model.surface_set_material(0,surface)
+			if not detail and kind in PANELS:
+				for tr: Transform3D in groups[kind]:
+					var tile := Vector2i(floori(tr.origin.x/96.),floori(tr.origin.z/96.))
+					if not glazing.has(tile):
+						var panes := SurfaceTool.new()
+						panes.begin(Mesh.PRIMITIVE_TRIANGLES)
+						panes.set_material(surface)
+						glazing[tile]=panes
+					glazing[tile].append_from(model,0,tr)
+				continue
 			var tiles: Dictionary = {}
 			for tr: Transform3D in groups[kind]:
-				var cell := 55. if detail else 125.
+				var cell := 48. if detail else 88.
 				var key := Vector2i(floori(tr.origin.x/cell),floori(tr.origin.z/cell))
 				if not tiles.has(key):
 					tiles[key]=[]
@@ -49,16 +63,23 @@ func flush() -> void:
 				var node := MultiMeshInstance3D.new()
 				node.multimesh=batch
 				if detail:
-					node.visibility_range_end=82
+					node.visibility_range_end=70
+				elif kind in ["stack","sky","pilaster","order","shade","base","stone","frieze","belt"]:
+					node.visibility_range_end=145
 				if detail or kind not in ["lantern","corner","bay","shade","pediment","crown"]:
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
+	for tile: Vector2i in glazing:
+		var windows := MeshInstance3D.new()
+		windows.mesh=glazing[tile].commit()
+		windows.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(windows)
 	groups.clear()
 
 func pane_vertex(p: Vector3,u: float,v: float,tile: int) -> void:
 	brush.set_normal(pane_transform.basis.z)
 	brush.set_color(Color(1,1,1,.5))
-	brush.set_uv((Vector2(tile%4,tile/4)+Vector2(.006+.988*u,.006+.988*v))*.25)
+	brush.set_uv((Vector2(tile%4,tile/4)+Vector2(.006+.988*u,.006+.988*v))*Vector2(.25,1./6.))
 	brush.add_vertex(pane_transform*p)
 
 # Glass fills a fan with the same elliptical head as the stone archivolt.
@@ -76,12 +97,22 @@ func glass(tile: int,w: float,base: float,h: float,rise: float,z: float=0.055) -
 			pane_vertex(Vector3(p.x,base+p.y,z),.5+p.x/w,1.-p.y/h,tile)
 
 func arc(w: float,base: float,rise: float,depth: float,margin: float,color: String) -> void:
-	for i in 12:
-		var a: float = PI*i/12
-		var b: float = PI*(i+1)/12
+	for i in 8:
+		var a: float = PI*i/8
+		var b: float = PI*(i+1)/8
 		var p := Vector3((w*.5+margin*.5)*cos(a),base+(rise+margin*.5)*sin(a),depth)
 		var q := Vector3((w*.5+margin*.5)*cos(b),base+(rise+margin*.5)*sin(b),depth)
-		beam(p,q,margin*1.08,color)
+		# Two strips for the moulding and its inner reveal. No hidden end caps.
+		var r := Vector3(cos(a),sin(a),0)*margin*.54
+		var t := Vector3(cos(b),sin(b),0)*margin*.54
+		var lip := Vector3.BACK*margin*.5
+		brush.set_color(Color(color))
+		brush.set_normal(Vector3.BACK)
+		for v: Vector3 in [p-r,p+r,q+t,p-r,q+t,q-t]:
+			brush.add_vertex(v+lip)
+		brush.set_normal(-(r+t).normalized())
+		for v: Vector3 in [p-r+lip,q-t+lip,q-t-lip,p-r+lip,q-t-lip,p-r-lip]:
+			brush.add_vertex(v)
 
 func opening(tile: int,w: float,y: float,h: float,rise: float,trim: String,detail: bool) -> void:
 	if not detail:
@@ -122,8 +153,8 @@ func make(kind: String,detail: bool) -> bool:
 					piece(s*1.03,-.31,.2,1.28,.074,.09,CREAM)
 
 			else:
-				piece(0,1.9,.012,3.38,3.8,.05,"c8b29c" if kind=="base" else "ab8874")
-				piece(0,.121,.043,3.4,.242,.11,"8c857c")
+				piece(0,1.9,.012,3.38,3.8,.05,"c8b29ceb" if kind=="base" else "ab8874eb")
+				piece(0,.121,.043,3.4,.242,.11,"8c857ceb")
 		"plain": opening(0,1.42,.78,2.1,0,CREAM,detail)
 		"crest":
 			opening(1,1.53,.61,2.18,0,CREAM,detail)
@@ -144,10 +175,11 @@ func make(kind: String,detail: bool) -> bool:
 				for s in [-1,1]:
 					beam(Vector3(s,2.9,.05),Vector3(s,3.34,.9),.064,IRON)
 		"gate": opening(8,2.95,.09,3.38,1.19,CREAM,detail)
-		"display","book","bread","tea","chemist":
-			opening(11 if kind=="tea" else (9 if kind=="display" else 10),2.89,.2,2.58,.0,IRON,detail)
+		"display","book","bread","tea","chemist","flowers","clock","fabric","coffee":
+			var wares: int = {"bread":21,"flowers":22,"fabric":23,"tea":11,"coffee":11,"clock":9,"chemist":9}.get(kind,10)
+			opening(wares,2.89,.2,2.58,.0,IRON,detail)
 			if not detail:
-				var idx: int = maxi(0,["book","bread","chemist","tea"].find(kind))
+				var idx: int = maxi(0,["book","bread","chemist","tea","flowers","clock","fabric","coffee"].find(kind))
 				if kind!="display": glass(12+idx,3.28,2.978,.71,0,.24)
 				else: piece(0,3.31,.11,3.19,.5,.18,BRONZE)
 		"hall":
@@ -187,7 +219,7 @@ func make(kind: String,detail: bool) -> bool:
 		"bay":
 			if detail: return false
 			piece(0,1.9,.395,2.66,3.8,.8,OXIDE)
-			glass(2,2.33,.46,2.89,.0,.811)
+			glass(20,2.33,.46,2.89,.0,.811)
 			for s in [-1,1]:
 				piece(s*1.24,1.9,.83,.14,3.8,.21,BRONZE)
 			for y: float in [.16,3.59]:
@@ -214,7 +246,7 @@ func make(kind: String,detail: bool) -> bool:
 			band(0,0,4.24,1.72,4.36,1.61,GOLD,10)
 		"corner":
 			if detail: return false
-			band(0,0,0,1.82,3.8,1.82,"cc9c75",10)
+			band(0,0,0,1.82,3.8,1.82,"cc9c75df",10)
 			for i in 10:
 				var a: float = TAU*i/10
 				pane_transform=Transform3D(Basis(Vector3.UP,a),Vector3.ZERO)
@@ -286,7 +318,7 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 		elif bays>=6 and i==bays-2 and style in [1,3,5]:
 			first="gate"
 		elif shop and (style==4 or (i+seed)%3==0):
-			first=["book","bread","tea","chemist"][(i+seed)%4]
+			first=["book","bread","tea","chemist","flowers","clock","fabric","coffee"][(i+seed+floori(frame.origin.x))%8]
 		var ground_scale := ground/3.8
 		put("base" if style in [0,2,3] else "stone",x,0,0,sx,ground_scale)
 		var first_width := clampf(sx,.84,1.12) if i==entrance else sx

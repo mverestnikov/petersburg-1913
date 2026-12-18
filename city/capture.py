@@ -13,7 +13,18 @@ folder = "catalogue/" if catalogue else ""
 names = (
     ["classic", "eclectic", "modern", "neo", "market", "corner"]
     if catalogue
-    else ["air", "street", "canal", "quay", "roofs", "shops", "water", "facade"]
+    else [
+        "air",
+        "street",
+        "canal",
+        "quay",
+        "roofs",
+        "shops",
+        "water",
+        "facade",
+        "detail",
+        "seams",
+    ]
 )
 server = ThreadingHTTPServer(
     ("127.0.0.1", 0),
@@ -49,7 +60,7 @@ with sync_playwright() as pw:
         page.goto(f"http://127.0.0.1:{server.server_port}/")
     page.locator("canvas").focus()
     for key, name in enumerate(names, 1):
-        page.keyboard.press(str(key))
+        page.keyboard.press(str(key % 10))
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>
                 resolve(document.querySelector('canvas').toDataURL('image/jpeg', 0.94))
