@@ -2,6 +2,7 @@ extends "res://scripts/main.gd"
 
 const District = preload("res://district/main.gd")
 var district := District.new()
+var promenade := preload("res://scripts/promenade.gd").new()
 var walls := StaticBody3D.new()
 var footing := StaticBody3D.new()
 var kazan_frame := Transform3D.IDENTITY
@@ -64,6 +65,8 @@ func _ready() -> void:
 	district.sun.shadow_bias = .035
 	district.camera.environment.ambient_light_energy = .59
 	install_collision()
+	add_child(promenade)
+	promenade.populate(singer_frame)
 	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
