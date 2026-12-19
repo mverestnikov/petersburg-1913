@@ -1,13 +1,16 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
+varying float replaced;
 varying vec3 world;
 uniform bool cathedral=false;
 varying vec3 local;
 void vertex(){
+	replaced=INSTANCE_CUSTOM.x;
 	local=VERTEX;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
+	if(cathedral && replaced>.5 && PROJECTION_MATRIX[3].w<.5) discard;
 	vec3 c=COLOR.rgb;
 	if(cathedral){
 		// Verdigris on the roof sheets, lighter raised ribs, warm limestone below.
@@ -15,6 +18,10 @@ void fragment(){
 			c=vec3(.145,.327,.321)+c*.63;
 		}else if(c.r>c.b && world.y<48.2){
 			c=mix(c,vec3(.95,.845,.676),.23);
+		}
+		if(world.y<1.04 && NORMAL.y>-.99 && abs(local.x)<21. && local.z>24.) {
+			vec2 joint=abs(fract(local.xz*vec2(.53,1.25)+vec2(.5*mod(floor(local.z*1.25),2.),0.))-.5);
+			c*=1.-.25*smoothstep(.467,.5,max(joint.x,joint.y));
 		}
 		c*=.77+.23*smoothstep(.15,2.4,world.y);
 		if(world.y<14. && world.y>11.8) c*=1.-.2*smoothstep(11.8,14.,world.y);

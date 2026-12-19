@@ -9,6 +9,14 @@ const NAMES := ["Классицизм","Эклектика","Модерн","Не
 const PALETTE := ["e3c681","b67f68","819f96","e5d9be","c6a063","c89b98"]
 var origin := Transform3D.IDENTITY
 var pane_transform := Transform3D.IDENTITY
+var passages: Array = []
+
+func blocked(x: float, half: float) -> bool:
+	for gap: Vector2 in passages:
+		if x+half>gap.x and x-half<gap.y:
+			return true
+	return false
+
 var groups: Dictionary = {}
 var surface := ShaderMaterial.new()
 
@@ -18,12 +26,18 @@ func _init() -> void:
 	surface.set_shader_parameter("atlas",preload("res://openings.png"))
 
 func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0,angle: float=0.0) -> void:
+	if not passages.is_empty() and y<4.3 and kind not in ["cornice","frieze","pediment","crown","stack","sky"]:
+		var extent := 1.7*sx
+		if kind in ["order","pilaster"]: extent=.46*sx
+		if kind=="corner": extent=2.2
+		if blocked(x,extent) or (kind=="belt" and y<4.47):
+			return
 	if not groups.has(kind):
 		groups[kind]=[]
 	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
 
 # Group static glass across styles. No separate submission per pane type.
-const PANELS := ["french","plain","crest","round","tall","twin","attic","entrance","portal","gate","display","tea","book","bread","chemist","flowers","clock","fabric","coffee"]
+const PANELS := ["french","plain","crest","round","tall","twin","attic","entrance","portal","display","tea","book","bread","chemist","flowers","clock","fabric","coffee"]
 func flush() -> void:
 	var glazing: Dictionary = {}
 	for kind: String in groups:
@@ -174,7 +188,6 @@ func make(kind: String,detail: bool) -> bool:
 				piece(0,3.39,.46,2.46,.13,.98,BRONZE)
 				for s in [-1,1]:
 					beam(Vector3(s,2.9,.05),Vector3(s,3.34,.9),.064,IRON)
-		"gate": opening(8,2.95,.09,3.38,1.19,CREAM,detail)
 		"display","book","bread","tea","chemist","flowers","clock","fabric","coffee":
 			var wares: int = {"bread":21,"flowers":22,"fabric":23,"tea":11,"coffee":11,"clock":9,"chemist":9}.get(kind,10)
 			opening(wares,2.89,.2,2.58,.0,IRON,detail)
@@ -313,8 +326,6 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 		if style==5 and i%3==0: first="plain"
 		if i==entrance:
 			first="portal" if style in [2,4] else "entrance"
-		elif bays>=6 and i==bays-2 and style in [1,3,5]:
-			first="gate"
 		elif shop and (style==4 or (i+seed)%3==0):
 			first=["book","bread","tea","chemist","flowers","clock","fabric","coffee"][(i+seed+floori(frame.origin.x))%8]
 		var ground_scale := ground/3.8
@@ -325,7 +336,7 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 			for s in [-1,1]:
 				put("order",x+s*1.72,0,0,.72,ground_scale)
 		if style in [1,3,5] and floors>1: put("frieze",x,height-.16,0,sx)
-		if shop and i!=entrance and first not in ["gate","plain"] and (style==4 or i%3==0):
+		if shop and i!=entrance and first!="plain" and (style==4 or i%3==0):
 			put("shade",x,ground*.75,0,sx,ground_scale)
 		var accent := (style==2 and (i+seed)%4==0) or (style==1 and i in [1,bays-2] and bays>6)
 		var col := portico and absi(i-center)<=1

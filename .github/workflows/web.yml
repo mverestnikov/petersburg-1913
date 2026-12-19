@@ -18,7 +18,12 @@ jobs:
           dir="$HOME/.local/share/godot/export_templates/$version.stable"
           mkdir -p "$dir"
           unzip -j /tmp/templates.tpz 'templates/web_nothreads*' -d "$dir"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install shapely==2.2.0
       - run: tools/verify.sh
+      - run: cp city/SOURCE build/
       - uses: actions/upload-artifact@v4
         with:
           name: petersburg-web

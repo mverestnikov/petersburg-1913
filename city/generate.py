@@ -12,6 +12,7 @@ from pathlib import Path
 import shapely as sh
 from shapely.ops import polygonize
 from backdrop import bake
+from passages import Route, Vault, crossings, lines
 
 base = Path(__file__).parent
 default = "30.31952,59.932005,30.32848,59.936495"
@@ -65,6 +66,7 @@ sizes = dict(
     path=2,
     footway=2.8,
 )
+routes = []
 public = []
 wood = []
 for w in root.findall("way"):
@@ -77,6 +79,10 @@ for w in root.findall("way"):
         axes.append(line)
     if kind in sizes:
         size = number(t.get("width"), number(t.get("lanes"), 0) * 3.25 or sizes[kind])
+        if (t.get("layer","0")=="0" and t.get("level","0")=="0"
+                and kind!="steps" and t.get("bridge")!="yes"):
+            mode="walk" if kind in ("footway","path","pedestrian") else "road"
+            routes.append(Route(w.get("id"),line,size,mode,t.get("tunnel",t.get("covered",""))))
         path = line.buffer(size / 2, quad_segs=3)
         (walks if kind in ("footway", "steps", "path", "pedestrian") else roads).append(
             path
@@ -170,7 +176,7 @@ def tri(a, b, c, color, normal=(0, 1, 0)):
         buf.extend(pack(x, y, z, *normal, u, v, color))
 
 
-def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None):
+def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None, vault=None):
     for p in parts(g.intersection(frame)):
         for f in (
             sh.constrained_delaunay_triangles(p).geoms if color is not None else []
@@ -179,13 +185,15 @@ def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None):
             tri(*[(x, y, z, x, z) for x, z in points], color)
         if bottom is None:
             continue
-        street = frontage(p, y, floors, *spec) if spec else None
+        street = frontage(p, y, floors, *spec, vault) if spec else None
         for ring in [p.exterior, *p.interiors]:
             for (x, z), (X, Z) in zip(ring.coords, ring.coords[1:]):
                 length = math.hypot(X - x, Z - z)
                 if length < 0.001:
                     continue
                 normal = ((Z - z) / length, 0, (x - X) / length)
+                if vault and vault.wall(tri,(x,z),(X,Z),y,normal):
+                    continue
                 bays = bays_for(length, (wall >> 24) - 3) if floors else length
                 a, b = (x, bottom, z, 0, 0), (X, bottom, Z, bays, 0)
                 c, d = (X, y, Z, bays, floors), (x, y, z, 0, floors)
@@ -254,7 +262,10 @@ fronts = []
 decorated = set()
 
 
-def frontage(p, h, floors, style, seed):
+exclusions = bytearray()
+
+
+def frontage(p, h, floors, style, seed, vault):
     coords = list(p.exterior.simplify(0.035).coords)
     runs = []
     yard = []
@@ -303,6 +314,13 @@ def frontage(p, h, floors, style, seed):
             side = (
                 corner if (i == 0 and corner == 1 or i == n - 1 and corner == -1) else 0
             )
+            if vault:
+                # Godot Basis(UP, atan2(nx,nz)).x runs opposite the ring tangent.
+                half=line.length/(2*n)
+                edge=sh.LineString([(point.x+nz*t,point.y-nx*t) for t in [-half,half]])
+                for section in lines(edge.intersection(vault.reserve.buffer(.19))):
+                    values=[edge.project(sh.Point(q))-half for q in section.coords]
+                    exclusions.extend(struct.pack("<Iff",len(fronts),min(values),max(values)))
             fronts.append(
                 struct.pack(
                     "<5f4I",
@@ -378,6 +396,11 @@ landmarks = {
     "Дом Зингера": (2, 30.325535, 59.9356595, 65),
 }
 anchors = bytearray()
+obstacles = []
+monuments = []
+passages = []
+probes = bytearray()
+cutouts = []
 painted = []
 count = 0
 for area, t in visible:
@@ -410,16 +433,30 @@ for area, t in visible:
     )
     wall = colors[seed % len(colors)]
     painted.append((area, wall))
+    hits = crossings(area, routes)
+    hits = [r for r in hits if r.line.intersection(frame).length>.01]
+    for r in hits:
+        passages.append((r.osm,r.mode,r.width,r.line))
+        for seg in lines(r.line.intersection(frame)):
+            probes.extend(struct.pack("<IIf",int(r.osm),len(seg.coords),r.width if r.mode=="road" else 0))
+            for x,z in seg.coords:
+                probes.extend(struct.pack("<ff",x,z))
     name = t.get("name")
     if name in landmarks:
         kind, lng, latitude, reach = landmarks[name]
         x, z = (lng - lon) * dx, (lat - latitude) * dz
         if area.distance(sh.Point(x, z)) < 1 and frame.contains(area) and frame.boundary.distance(sh.Point(x,z)) > reach:
+            monuments.append(area)
             anchors.extend(struct.pack("<Iff", kind, x, z))
             count += 1
             continue
+    vault = Vault(area.intersection(frame),hits,h,style,wall,frame) if hits else None
+    if vault:
+        vault.build(tri,parts)
+        cutouts.append(vault.cut)
+    obstacles.append(area.difference(vault.cut) if vault else area)
     roof = 0x8000000 + [0x656C73, 0x536E65, 0x925B4D, 0x656C73, 0x536E65][seed % 5]
-    slab(area, h, roof, 0, ((3 + style % 4) << 24) + wall, floors, (style, seed))
+    slab(area, h, roof, 0, ((3 + style % 4) << 24) + wall, floors, (style, seed), vault)
     eaves = area.buffer(0.36, join_style="mitre", mitre_limit=2)
     slab(eaves, h + 0.21, roof, h - 0.19, 0xE7E1D2)
     if floors >= 2:
@@ -436,6 +473,11 @@ assets.mkdir(exist_ok=True)
 for part in ("dome", "pediment", "capital", "pavilion"):
     shutil.copyfile(base.parent / f"game/assets/nevsky/{part}.glb", assets / f"{part}.glb")
 
+(base / "demo/portals.bin").write_bytes(exclusions)
+(base / "demo/probes.bin").write_bytes(probes)
+clearance = sh.union_all(cutouts)
+print("Passage segments",len(passages),"service",sum(r[1]=="road" for r in passages),
+      "buildings with vaults",len(cutouts))
 # Stone coping and iron rail on exposed banks only.
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
     frame.boundary.buffer(0.2)
@@ -495,7 +537,6 @@ for p in parts(lawn):
     for i in range(round(p.area / 130)):
         pt = p.exterior.interpolate((i + 0.35) / round(p.area / 130), normalized=True)
         if axis is not None and pt.distance(axis) < 10:
-            instance("shrub", pt.x, .16, pt.y, trees * 2.4, 1.15)
             continue
         tree(pt, trees)
         trees += 1
@@ -549,6 +590,8 @@ for k in ("bench", "tree", "linden"):
 
 
 def place(k, pt, angle, r, ground=0.146):
+    if not clearance.is_empty and clearance.distance(pt)<r:
+        return False
     if any(p.distance(pt) < r for p in occupied):
         return False
     if frame.boundary.distance(pt) < r or not frame.contains(pt):
@@ -558,15 +601,20 @@ def place(k, pt, angle, r, ground=0.146):
     return True
 
 
-for lawn_piece in parts(parks.buffer(-1.25, quad_segs=2)):
+# Centre circular parterres on open grass. Low hedges follow path tangents.
+for lawn_piece in parts(parks.difference(built).buffer(-1.3, quad_segs=2)):
     if lawn_piece.area < 5:
         continue
-    for i in range(int(lawn_piece.length / 6)):
-        q = lawn_piece.exterior.interpolate(i * 6 + 1)
-        if walk.distance(q) < 4 and built.distance(q) > 2:
-            place("flowers" if i % 4 == 0 else "shrub", q, i * 1.72, 1.05, 0.16)
-    if lawn_piece.area > 65:
-        place("flowers", lawn_piece.representative_point(), 0, 1.15, 0.16)
+    if lawn_piece.area > 30:
+        centre = sh.maximum_inscribed_circle(lawn_piece, tolerance=.35)
+        place("flowers", sh.Point(centre.coords[0]), 0, 1.2, .162)
+    border = lawn_piece.exterior
+    for i in range(int(border.length / 2.6)):
+        at = i * 2.6 + 1.3
+        q = border.interpolate(at)
+        if walk.distance(q) < 2.4 and built.distance(q) > 2:
+            a, b = border.interpolate(at - .8), border.interpolate(at + .8)
+            place("shrub", q, math.atan2(a.y - b.y, b.x - a.x), 1.1, .162)
 
 space = dry.difference(road.union(parks).union(built))
 # Retain a clear riverside promenade. Plant only in broad paved margins.
@@ -620,6 +668,12 @@ for tr in fronts:
             continue
         if place(k, q, a, r):
             break
+# Street objects placed from OSM or from regular intervals must also clear the mouth.
+for kind in ("lamp","tree","linden","bench","poster","kiosk","pot","shrub","sign"):
+    def clear(record):
+        x,_,z,_,_=struct.unpack("<5f",record)
+        return clearance.is_empty or clearance.distance(sh.Point(x,z)) > (1.45 if kind in ("bench","kiosk") else .52)
+    props[kind]=[r for r in props[kind] if clear(r)]
 print({k: len(v) for k, v in props.items()})
 print(
     f"{len(props['bench'])} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(props['lamp'])} lamps, "
@@ -674,3 +728,17 @@ def reflection_map():
 print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
 
 bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412)
+
+# Vertical collision curtains retain courtyard rings and bridge openings.
+def outline(shape):
+    for polygon in parts(shape.intersection(frame)):
+        for ring in [polygon.exterior, *polygon.interiors]:
+            yield from zip(ring.coords, ring.coords[1:])
+
+
+edges = bytearray()
+for edge_type, shape in enumerate((sh.union_all(obstacles), water.difference(deck), frame, sh.union_all(monuments), road)):
+    for (x,z), (u,v) in outline(shape.simplify(.06)):
+        if math.hypot(u-x,v-z) > .001:
+            edges.extend(struct.pack("<I4f", edge_type, x,z,u,v))
+(base / "demo/barriers.bin").write_bytes(edges)
