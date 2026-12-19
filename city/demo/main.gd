@@ -7,6 +7,12 @@ var street_target: Vector3
 var dragging := false
 var sun := DirectionalLight3D.new()
 
+var playable := false
+var wing_solids: Array[Transform3D] = []
+var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
+var street_solids: Array[Transform3D] = []
+var surface_mesh: ArrayMesh
+
 func _ready() -> void:
 	var file := FileAccess.open("res://district.bin", FileAccess.READ)
 	var width := file.get_float()
@@ -17,6 +23,12 @@ func _ready() -> void:
 	street_target.y += street_target.distance_to(street_eye)*0.09
 	var library := preload("res://modules.gd").new()
 	add_child(library)
+	var portals := FileAccess.open("res://portals.bin",FileAccess.READ)
+	var cuts := {}
+	while portals.get_position()<portals.get_length():
+		var id := portals.get_32()
+		if not cuts.has(id): cuts[id]=[]
+		cuts[id].append(Vector2(portals.get_float(),portals.get_float()))
 	for i in file.get_32():
 		var x := file.get_float()
 		var z := file.get_float()
@@ -26,11 +38,14 @@ func _ready() -> void:
 		var floors := file.get_32()
 		var style := file.get_32()
 		var seed_value := file.get_32()
+		library.passages=cuts.get(i,[])
 		library.compose(frame,length,height,floors,style,seed_value,file.get_32()-1)
 	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
 	lamps.populate(file)
+	street_solids=lamps.solids
+	fade_batches=lamps.fade_batches
 	var nx := file.get_32()
 	var nz := file.get_32()
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
@@ -67,7 +82,8 @@ func _ready() -> void:
 		batch.set_normal(Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20)))
 		batch.add_vertex(Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8)))
 	var pavement := MeshInstance3D.new()
-	pavement.mesh=ground.commit()
+	surface_mesh=ground.commit()
+	pavement.mesh=surface_mesh
 	pavement.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pavement)
 	var district := MeshInstance3D.new()
@@ -81,9 +97,15 @@ func _ready() -> void:
 	var landmarks := preload("res://landmarks.gd").new()
 	add_child(landmarks)
 	landmarks.populate()
+	fade_batches.merge(landmarks.column_batches)
+	wing_solids=landmarks.wing_solids
+	if playable:
+		set_process(false)
+		set_process_input(false)
+		return
 	view(14 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
 	var label := Label.new()
-	label.text = "  Z/X  Зингер   C/V  Собор   0–9 P K T  Виды     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
+	label.text = "  Z/X/B  Зингер   C/V/N  Собор   M  Балконы  0–9 P K T     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
 	label.add_theme_stylebox_override("normal", panel())
 	label.position = Vector2(16,666)
 	add_child(label)
@@ -156,10 +178,34 @@ func view(index: int) -> void:
 			camera.position = Vector3(123,63,-128)
 			camera.look_at(Vector3(35,12,-16))
 
+		18:
+			camera.position = Vector3(123,1.72,-136)
+			camera.look_at(Vector3(110,5,-151))
+		19:
+			camera.position = Vector3(65,2,-79)
+			camera.look_at(Vector3(42,11,-29))
+
+		20:
+			camera.position = Vector3(92,2.1,19)
+			camera.look_at(Vector3(123,9,37))
+
+		21:
+			camera.position = Vector3(122,1.76,-19.35)
+			camera.look_at(Vector3(134.12,3.54,-15.71))
+		22:
+			camera.position = Vector3(161.4,1.76,-9.4)
+			camera.look_at(Vector3(151.3,3.12,-11.9))
+		23:
+			camera.position = Vector3(136.7,1.76,-15.12)
+			camera.look_at(Vector3(152.4,1.93,-11.6))
+		24:
+			camera.position = Vector3(138,29,-136)
+			camera.look_at(Vector3(111,26.8,-156))
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed:
-		if event.keycode in [KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V]:
-			view(11+[KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V].find(event.keycode))
+		if event.keycode in [KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N,KEY_M,KEY_F,KEY_G,KEY_H,KEY_J]:
+			view(11+[KEY_P,KEY_K,KEY_T,KEY_Z,KEY_C,KEY_X,KEY_V,KEY_B,KEY_N,KEY_M,KEY_F,KEY_G,KEY_H,KEY_J].find(event.keycode))
 		if event.keycode >= KEY_0 and event.keycode <= KEY_9:
 			view(event.keycode - KEY_0)
 	if event is InputEventMouseButton:

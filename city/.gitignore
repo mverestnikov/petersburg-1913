@@ -3,3 +3,6 @@
 __pycache__/
 /demo/landmarks.bin
 /demo/kazan_parts/
+/demo/barriers.bin
+/demo/portals.bin
+/demo/probes.bin

@@ -8,7 +8,7 @@ void vertex(){
 }
 void fragment(){
 	int kind=int(round(COLOR.a*255.));
-	vec4 blocks=texture(paving,p*.25);
+	vec4 blocks=texture(paving,p*(kind==1 || kind==13 ? .40 : .25));
 	float tone=kind==1 ? blocks.b : (kind==12 ? blocks.g : (kind==13 ? blocks.a : blocks.r));
 	if(kind==11) tone=.765+.13*texture(bed,p*.051).a+.095*texture(bed,p*.31).a;
 	vec3 c=COLOR.rgb*(tone*1.14);

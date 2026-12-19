@@ -2,7 +2,7 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("shoot")
 func shoot() -> void:
-	var game: Node = load("res://scenes/main.tscn").instantiate()
+	var game: Node = load("res://scenes/prototype.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	await physics_frame

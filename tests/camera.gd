@@ -11,7 +11,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var scene: PackedScene = load("res://scenes/main.tscn")
+	var scene: PackedScene = load("res://scenes/prototype.tscn")
 	for mode: bool in [true,false]:
 		var game: Node3D = scene.instantiate()
 		game.perspective = mode

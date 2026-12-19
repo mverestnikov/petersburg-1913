@@ -1,8 +1,8 @@
 name: City experiment
 on:
   push:
-    branches: [iteration10-landmarks]
-    paths-ignore: ['city/catalogue/*.jpg', 'city/*.jpg', 'city/previous/*.jpg', 'city/README.md']
+    branches: [playable-district]
+    paths-ignore: ['city/catalogue/*.jpg', 'city/*.jpg', 'city/previous/*.jpg', 'city/README.md', 'README.md', 'docs/playable/**']
   workflow_dispatch:
     inputs:
       bbox:
