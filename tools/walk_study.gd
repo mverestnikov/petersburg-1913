@@ -38,6 +38,10 @@ void fragment(){
 	var ground := MeshInstance3D.new()
 	ground.mesh=floor_mesh
 	world.add_child(ground)
+	if "cast" in OS.get_cmdline_user_args():
+		await film_cast(world,actor,env,folder)
+		quit()
+		return
 	var cameras: Array[Camera3D]=[]
 	for side in [Vector3.BACK,Vector3.LEFT,Vector3.FORWARD]:
 		var panel := SubViewportContainer.new()
@@ -68,3 +72,33 @@ void fragment(){
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(folder+"/%03d.png"%frame)
 	quit()
+
+# --resolution 1440x480 --fixed-fps 30 --script ../tools/walk_study.gd -- /tmp/cast cast
+func film_cast(world: Node3D, hero: Node3D, env: Environment, folder: String) -> void:
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.environment=env
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.size=2.35
+	cam.position=Vector3(-3,1.42,5)
+	cam.look_at(Vector3.UP*.94)
+	var actors := [hero]
+	for style in 5:
+		var npc := preload("res://scripts/pedestrian.gd").new()
+		npc.style=style
+		world.add_child(npc)
+		actors.append(npc)
+	for i in actors.size():
+		var person = actors[i]
+		person.position=cam.basis.x*(i-2.5)*1.15
+		person.blend=1.
+		person.tree.set("parameters/blend_position",1.)
+		person.tree.advance(i*.19)
+	for frame in 96:
+		for person in actors:
+			person.move_pose(hero.WALK_METRES_PER_SECOND,0.,1./30)
+			person.position.z+=hero.WALK_METRES_PER_SECOND/30
+		cam.position.z+=hero.WALK_METRES_PER_SECOND/30
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(folder+"/%03d.png"%frame)

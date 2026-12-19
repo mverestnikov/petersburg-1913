@@ -1,9 +1,9 @@
 extends Node3D
 
-const BASE = preload("res://assets/citizens/0.glb")
 # Measured displacement of CMU 07_03 after scaling to the target legs.
 const WALK_METRES_PER_SECOND := 1.361702519 / 1.1916619
-static var library: AnimationLibrary
+static var libraries := {}
+var library: AnimationLibrary
 static var fabrics := {}
 var outfit := 0
 var seated := false
@@ -12,22 +12,30 @@ var tree := AnimationTree.new()
 var skeleton: Skeleton3D
 var blend := 0.
 var cadence := 1.
+var walk_speed := WALK_METRES_PER_SECOND
 
 func _ready() -> void:
 	var rig := (load("res://assets/citizens/%d.glb"%outfit) as PackedScene).instantiate()
-	if not library:
-		var source := BASE.instantiate()
-		library=source.get_node("AnimationPlayer").get_animation_library("")
+	# One shared library per bind pose. Slots 0 and 2 carry the clips.
+	var source_slot := 2 if outfit in [2,5] else 0
+	if not libraries.has(source_slot):
+		var source := (load("res://assets/citizens/%d.glb"%source_slot) as PackedScene).instantiate()
+		libraries[source_slot]=source.get_node("AnimationPlayer").get_animation_library("")
 		source.free()
-	if outfit:
+	library=libraries[source_slot]
+	if outfit!=source_slot:
 		var player := AnimationPlayer.new()
 		player.name="AnimationPlayer"
 		player.add_animation_library("",library)
 		rig.add_child(player)
 	add_child(rig)
-	if outfit in [2,5]: rig.position.y=-.010
 	if seated: rig.position.z=-.09
 	skeleton=rig.get_node("Armature/Skeleton3D")
+	# Match distance per capture cycle to this skeleton's leg length.
+	var leg_length := 0.
+	for joint in ["calf_l","foot_l"]:
+		leg_length += skeleton.get_bone_rest(skeleton.find_bone(joint)).origin.length()
+	walk_speed=WALK_METRES_PER_SECOND*leg_length/.88758841
 	var mesh: MeshInstance3D=skeleton.get_node("Tailored")
 	if outfit:
 		mesh.lod_bias=.55
@@ -68,10 +76,10 @@ func move_pose(speed: float, _turn: float, dt: float) -> void:
 	if seated:
 		tree.advance(dt)
 		return
-	var target := smoothstep(.01,.9,speed)+smoothstep(2.,4.7,speed)
+	var target := smoothstep(.01,.8,speed)+smoothstep(2.,4.7,speed)
 	blend=move_toward(blend,target,dt*6.)
 	tree.set("parameters/blend_position",blend)
-	cadence=lerpf(1.,clampf(speed/WALK_METRES_PER_SECOND,.8,1.8),minf(blend,1.))
+	cadence=lerpf(1.,clampf(speed/walk_speed,.65,1.8),minf(blend,1.))
 	cadence=lerpf(cadence,clampf(speed/6.7,.72,1.25),maxf(0.,blend-1.))
 	tree.advance(dt*cadence)
 

@@ -43,7 +43,10 @@ func add(style: Person.Style,a: Vector3,b: Vector3,speed: float,start: float,pau
 	r.model.position=a.lerp(b,start)
 	r.model.rotation.y=facing if a==b else atan2(b.x-a.x,b.z-a.z)
 	add_child(r.model)
-	r.model.tree.advance(start*1.333)
+	if not r.model.seated:
+		r.model.blend=1.
+		r.model.move_pose(speed,0.,0.)
+		r.model.tree.advance(start*r.model.library.get_animation("Walk").length)
 	routes.append(r)
 
 func _physics_process(dt: float) -> void:

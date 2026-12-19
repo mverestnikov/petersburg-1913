@@ -2,7 +2,15 @@ extends SceneTree
 
 func _initialize() -> void:
 	await process_frame
+	for outfit in 6:
+		if not check_stride(outfit):
+			quit(1)
+			return
+	quit()
+
+func check_stride(outfit: int) -> bool:
 	var actor := preload("res://scripts/citizen.gd").new()
+	actor.outfit=outfit
 	root.add_child(actor)
 	var skeleton: Skeleton3D = actor.skeleton
 	var mesh: MeshInstance3D = skeleton.get_node("Tailored")
@@ -55,11 +63,11 @@ func _initialize() -> void:
 			flex[side]=maxf(flex[side],chain[1].z-(chain[0].z+chain[2].z)*.5)
 			if chain[4].z<=chain[2].z or chain[1].z<(chain[0].z+chain[2].z)*.5-.02:
 				printerr("Reverse toe or knee ",frame,leg)
-				quit(1)
-				return
+				return false
 	print("Mean forward chest offset from hip sockets (m): ",chest_offset)
 	if absf(chest_offset)>.035:
-		quit(1)
-		return
+		return false
 	print("Sole bounds ",height," swing ",peaks," planted rearward frames ",planted," knee excursion ",flex)
-	quit(0 if height.x>-.005 and height.y<.005 and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1 else 1)
+	actor.free()
+	var tolerance := .005
+	return height.x > -tolerance and height.y < tolerance and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1

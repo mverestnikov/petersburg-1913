@@ -70,6 +70,7 @@ def walk(body, vertices, joints, weights, attr):
     correction = {"Head": head_bind.T}
     # The target spine bows forward in bind pose. Calibrate its sagittal
     # axes once, retaining the capture's frame-to-frame motion and twist.
+    hip = (rest[ids["thigh_l"]][:3, 3] + rest[ids["thigh_r"]][:3, 3]) / 2
     for bone, child in [
         ("pelvis", "spine_01"),
         ("spine_01", "spine_02"),
@@ -78,10 +79,12 @@ def walk(body, vertices, joints, weights, attr):
     ]:
         axis = rest[ids[child]][:3, 3] - rest[ids[bone]][:3, 3]
         pitch = np.arctan2(axis[2], axis[1])
-        # Preserve half the lumbar curve at the junction with the hips.
-        correction[bone] = Rotation.from_euler(
-            "x", -pitch * (0.5 if bone == "pelvis" else 1.0)
-        ).as_matrix()
+        if bone == "pelvis":
+            # Use the joint midpoint, not the rig-specific pelvis origin.
+            # Retain up to 12 mm of lumbar offset for a 10 cm segment.
+            axis = rest[ids[child]][:3, 3] - hip
+            pitch = max(0., np.arctan2(axis[2], axis[1]) - np.arctan(0.12))
+        correction[bone] = Rotation.from_euler("x", -pitch).as_matrix()
     for side, prefix in [("l", "Left"), ("r", "Right")]:
         for bone, source in [
             ("upperarm", "Arm"),
@@ -101,12 +104,12 @@ def walk(body, vertices, joints, weights, attr):
         basis = Rotation.from_euler("z", np.arctan2(femur[0], -femur[1])).as_matrix()
         for bone in ["thigh", "calf", "foot", "ball"]:
             correction[bone + "_" + side] = basis
-        # Quaternius shins point slightly backwards in the bind pose.
-        shin = rest[ids["foot_" + side]][:3, 3] - rest[ids["calf_" + side]][:3, 3]
-        correction["calf_" + side] = (
-            basis
-            @ Rotation.from_euler("x", -np.arctan2(-shin[2], -shin[1])).as_matrix()
-        )
+        # Both the femur and the shin can be inclined in the target bind pose.
+        for segment, end in [("thigh_", "calf_"), ("calf_", "foot_")]:
+            axis = rest[ids[end + side]][:3, 3] - rest[ids[segment + side]][:3, 3]
+            correction[segment + side] = (
+                basis @ Rotation.from_euler("x", -np.arctan2(-axis[2], -axis[1])).as_matrix()
+            )
 
     # Strip linear travel for the character controller, retaining weight transfer.
     hips = points["Hips"][frames] @ facing.T
@@ -159,7 +162,6 @@ def walk(body, vertices, joints, weights, attr):
             if name == "pelvis":
                 # Pivot at the hip sockets so changing the torso bind
                 # calibration leaves both recorded leg paths intact.
-                hip = (rest[ids["thigh_l"]][:3, 3] + rest[ids["thigh_r"]][:3, 3]) / 2
                 offset = hip - rest[i][:3, 3]
                 mat[:, :3, 3] += travel + facing @ rotations["Hips"][frames] @ (
                     offset - correction["pelvis"] @ offset

@@ -205,8 +205,11 @@ def bind(body):
     return names, dst, W
 
 
-def build(style):
+def build(slot):
     global body, uv_all
+    # Slot 0 owns the clips and player material. Dress the player in the
+    # bearded bowler outfit and pass the overcoat to the bowler NPC.
+    style = (1, 0, 2, 3, 4, 5)[slot]
     female = style in (2, 5)
     body = GLB("ub" + ("Female" if female else "Male"))
     names, dst, W = bind(body)
@@ -657,12 +660,12 @@ def build(style):
         item(
             "toigo_long_full_skirt", (0, 768, 256), "a05262" if style == 2 else "619589"
         )
-    atlas.save(outdir / (str(style) + ".jpg"), quality=92)
+    atlas.save(outdir / (str(slot) + ".jpg"), quality=92)
     uv_all = np.array(UV)
-    export(style, V, F, J, SW, C)
+    export(slot, V, F, J, SW, C)
 
 
-def export(style, v, tr, j, w, c):
+def export(slot, v, tr, j, w, c):
     d = body.d
     raw = bytearray()
     views = []
@@ -736,12 +739,14 @@ def export(style, v, tr, j, w, c):
         bufferViews=views,
         accessors=access,
     )
-    if style == 0:
+    if slot in (0, 2):
         from cmu_walk import walk
 
         out["animations"] = [walk(body, v, j, w, attr)]
         for a in ual.d["animations"]:
             name = a["name"]
+            if slot == 2 and name != "Idle_Loop":
+                continue
             if name not in [
                 "Idle_Loop",
                 "Jog_Fwd_Loop",
@@ -775,7 +780,7 @@ def export(style, v, tr, j, w, c):
                     data /= np.linalg.norm(data, axis=1)[:, None]
                 if path == "translation":
                     data[:, 2] += (
-                        0.082
+                        (0.063 if slot == 2 else 0.082)
                         if name == "Idle_Loop"
                         else (
                             0.018
@@ -803,7 +808,7 @@ def export(style, v, tr, j, w, c):
     out["buffers"] = [dict(byteLength=len(raw))]
     text = json.dumps(out, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
-    (outdir / f"{style}.glb").write_bytes(
+    (outdir / f"{slot}.glb").write_bytes(
         struct.pack(
             "<4sIII4s", b"glTF", 2, len(text) + len(raw) + 28, len(text), b"JSON"
         )
