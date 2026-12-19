@@ -68,6 +68,29 @@ func check_stride(outfit: int) -> bool:
 	if absf(chest_offset)>.035:
 		return false
 	print("Sole bounds ",height," swing ",peaks," planted rearward frames ",planted," knee excursion ",flex)
+	# Stop from a full stride. Test each heel and forefoot independently:
+	# the lowest vertex alone allows a tiptoe stance to pass.
+	actor.blend=1.
+	for i in 12:
+		actor.move_pose(0.,0.,1./60)
+	var worst := 0.
+	for frame in 24:
+		actor.move_pose(0.,0.,actor.library.get_animation("Idle").length/24.)
+		var transforms: Array[Transform3D]=[]
+		for i in ids.size():
+			transforms.append(skeleton.global_transform*skeleton.get_bone_global_pose(ids[i])*mesh.skin.get_bind_pose(i))
+		var low := [10.,10.,10.,10.]
+		for v in soles:
+			if positions[v].z>=-.09 and positions[v].z<=0: continue
+			var p := Vector3.ZERO
+			for i in range(v*4,v*4+4):
+				p += (transforms[bones[i]]*positions[v])*weights[i]
+			var region := (2 if positions[v].x>0 else 0)+(1 if positions[v].z>0 else 0)
+			low[region]=minf(low[region],p.y)
+		for y in low:
+			worst=maxf(worst,absf(y))
+	print("Stopped heel and forefoot max error ",worst)
 	actor.free()
+	if worst>.005: return false
 	var tolerance := .005
 	return height.x > -tolerance and height.y < tolerance and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1

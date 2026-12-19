@@ -778,19 +778,23 @@ def export(slot, v, tr, j, w, c):
                     mean = (samples * np.sign(samples @ data[0])[:, None]).mean(axis=0)
                     data += 0.65 * (mean - data.mean(axis=0))
                     data /= np.linalg.norm(data, axis=1)[:, None]
-                if path == "translation":
+                # Idle is a planted stance. Averaging the swing and support
+                # phases of Walk Formal here left the heels 5–7 cm high.
+                if name == "Idle_Loop" and i in range(53, 64):
+                    joint = nodes[i]
+                    if path == "translation":
+                        data[:] = joint["translation"]
+                        data[:, 2] -= .0017
+                    else:
+                        data[:] = joint.get("rotation", [0, 0, 0, 1])
+                        if joint["name"].startswith("foot_"):
+                            # Align heel and forefoot in the footwear bind pose.
+                            pitch = -.021 if slot == 2 else -.014
+                            data[:] = (Rotation.from_quat(data[0]) *
+                                       Rotation.from_rotvec([pitch, 0, 0])).as_quat()
+                elif path == "translation":
                     data[:, 2] += (
-                        (0.063 if slot == 2 else 0.082)
-                        if name == "Idle_Loop"
-                        else (
-                            0.018
-                            if "Sitting" in name
-                            else (
-                                0.021
-                                if name in ["Sprint_Loop", "Jog_Fwd_Loop"]
-                                else 0.044
-                            )
-                        )
+                        0.018 if "Sitting" in name else 0.021
                     )
                     if "Sitting" in name:
                         data[:, 1] -= 0.285
