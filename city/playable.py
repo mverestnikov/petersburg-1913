@@ -1,6 +1,7 @@
 """Stage the same Godot district under the game's resource root."""
 from pathlib import Path
 import shutil
+from hashlib import md5
 
 base = Path(__file__).parent
 out = base.parent / "game/district"
@@ -16,9 +17,15 @@ for path in (base / "demo").iterdir():
     elif path.suffix in (".bin", ".png"):
         shutil.copyfile(path, dest)
 
-# Mirror the atlas import settings so a clean build also filters distant leaves.
-atlas = (base / "demo/foliage.png.import").read_text()
-(out / "foliage.png.import").write_text(atlas.replace("res://foliage.png", "res://district/foliage.png"))
+# The packed alpha channel is data. Keep it intact and generate mipmaps in both projects.
+for name in ("foliage", "paving"):
+    path = f"{name}.png.import"
+    atlas = (base / "demo" / path).read_text()
+    src = f"res://{name}.png"
+    dest = f"res://district/{name}.png"
+    # The editor names .ctex files after the resource path, including the folder.
+    atlas = atlas.replace(md5(src.encode()).hexdigest(), md5(dest.encode()).hexdigest())
+    (out / path).write_text(atlas.replace(src, dest))
 
 # Ship both crops with one set of meshes, shaders and character animations.
 import subprocess

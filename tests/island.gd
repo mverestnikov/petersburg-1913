@@ -17,4 +17,13 @@ func run() -> void:
 		game.player.position=center-direction*12.
 		await travel(direction,24.)
 		check(game.player.position.distance_to(center+direction*12.)<.3,"Cross junction")
+	game.open_view("#vo/4/corner")
+	var corner: Vector3 = game.player.position
+	var across := Vector3(-.90, 0, -.44).normalized()
+	await travel(across, 1.5)
+	check(game.player.position.distance_to(corner+across*1.5)<.2 and absf(game.player.position.y-.146)<.002,"Step up onto corner flags")
+	await travel(-across, 1.5)
+	check(game.player.position.distance_to(corner)<.2 and absf(game.player.position.y-.03)<.002,"Step down across the gutter")
+	var paving := load("res://district/paving.png") as Texture2D
+	check(paving.get_image().has_mipmaps(),"Paving retains mipmaps")
 	quit(failures)
