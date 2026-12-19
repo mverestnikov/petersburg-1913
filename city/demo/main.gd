@@ -8,13 +8,14 @@ var dragging := false
 var sun := DirectionalLight3D.new()
 
 var playable := false
+var prefix := ""
 var wing_solids: Array[Transform3D] = []
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
 
 func _ready() -> void:
-	var file := FileAccess.open("res://district.bin", FileAccess.READ)
+	var file := FileAccess.open("res://"+prefix+"district.bin", FileAccess.READ)
 	var width := file.get_float()
 	var depth := file.get_float()
 	span = maxf(width, depth)
@@ -23,7 +24,7 @@ func _ready() -> void:
 	street_target.y += street_target.distance_to(street_eye)*0.09
 	var library := preload("res://modules.gd").new()
 	add_child(library)
-	var portals := FileAccess.open("res://portals.bin",FileAccess.READ)
+	var portals := FileAccess.open("res://"+prefix+"portals.bin",FileAccess.READ)
 	var cuts := {}
 	while portals.get_position()<portals.get_length():
 		var id := portals.get_32()
@@ -74,7 +75,7 @@ func _ready() -> void:
 		var code := data.decode_u32(offset + 32)
 		var batch := grille if code >> 24 == 10 else mesh
 		var kind := code >> 24
-		if kind==1 or kind==7 or (kind>=11 and kind<=14):
+		if kind==1 or kind==7 or (kind>=11 and kind<=16):
 			batch=ground
 		have_grille = have_grille or batch == grille
 		batch.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))
@@ -94,11 +95,12 @@ func _ready() -> void:
 	backdrop(Vector2(width,depth)*.5)
 	lighting()
 	add_child(camera)
-	var landmarks := preload("res://landmarks.gd").new()
-	add_child(landmarks)
-	landmarks.populate()
-	fade_batches.merge(landmarks.column_batches)
-	wing_solids=landmarks.wing_solids
+	if prefix.is_empty():
+		var landmarks := preload("res://landmarks.gd").new()
+		add_child(landmarks)
+		landmarks.populate()
+		fade_batches.merge(landmarks.column_batches)
+		wing_solids=landmarks.wing_solids
 	if playable:
 		set_process(false)
 		set_process_input(false)
@@ -254,7 +256,7 @@ func lighting() -> void:
 	camera.far = maxf(1800.,span * 4)
 
 func backdrop(edge: Vector2) -> void:
-	var file := FileAccess.open("res://horizon.bin",FileAccess.READ)
+	var file := FileAccess.open("res://"+prefix+"horizon.bin",FileAccess.READ)
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in file.get_32():

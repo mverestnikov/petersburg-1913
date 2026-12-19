@@ -227,7 +227,7 @@ func drain(_close: bool) -> void:
 	brush.set_normal(Vector3.UP)
 	for point: Vector2 in [Vector2.ZERO,Vector2.DOWN,Vector2.ONE,Vector2.ONE,Vector2.RIGHT,Vector2.ZERO]:
 		brush.set_uv(point)
-		brush.add_vertex(Vector3((point.x-.5)*.67,.02,(point.y-.5)*.26))
+		brush.add_vertex(Vector3((point.x-.5)*.55,.004,(point.y-.5)*.22))
 
 func panel(a: Vector3,b: Vector3,h: float,uv: Rect2) -> void:
 	brush.set_color(Color.hex(0xffffffc8))

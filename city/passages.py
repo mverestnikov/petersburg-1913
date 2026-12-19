@@ -133,3 +133,29 @@ class Vault:
                     if min(l,r)>self.top-.025:
                         self.strip(tri,p,q,l-.035,r-.035,l+.45,r+.45,0xE2CCAA,normal,.09)
         return True
+
+
+def courtyard_links(built, routes, services, frame):
+    """Infer a short gate only from a dangling service axis into an enclosed yard."""
+    yards = sh.union_all([sh.Polygon(hole) for block in sh.get_parts(built)
+                          for hole in block.interiors if sh.Polygon(hole).area > 30])
+    for route in services:
+        for i, j in [(0, 1), (-1, -2)]:
+            p, q = route.line.coords[i], route.line.coords[j]
+            start = sh.Point(p)
+            if not frame.contains(start) or built.boundary.distance(start) > .005:
+                continue
+            if any(r is not route and r.line.distance(start) < .02 for r in routes):
+                continue
+            if math.dist(p, q) < .4 or built.distance(sh.Point(q)) < .3:
+                continue
+            ray = sh.LineString([p, extend(sh.LineString([p, q]), 25).coords[0]])
+            for span in lines(ray.intersection(built)):
+                if span.distance(start) > .005 or not 4 < span.length < 21:
+                    continue
+                end = ray.interpolate(span.length + route.width*.65)
+                if not frame.contains(end) or not yards.contains(end):
+                    continue
+                if built.distance(end) < route.width*.5:
+                    continue
+                yield Route(route.osm, sh.LineString([p, end]), route.width, "road", "inferred")

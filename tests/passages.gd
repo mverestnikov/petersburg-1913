@@ -20,6 +20,7 @@ func add_geometry(root_node: Node3D, source: Mesh, transforms: Array[Transform3D
 
 func run() -> void:
 	var game: Node3D = load("res://scenes/main.tscn").instantiate()
+	game.island = OS.get_cmdline_user_args().has("vo")
 	root.add_child(game)
 	for node: MeshInstance3D in game.district.find_children("*","MeshInstance3D",true,false):
 		if node.mesh is ArrayMesh and node.mesh!=game.district.surface_mesh:
@@ -33,22 +34,24 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	game.set_physics_process(false)
-	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
+	var file := FileAccess.open("res://district/"+game.district.prefix+"probes.bin",FileAccess.READ)
 	var space := game.get_world_3d().direct_space_state
 	var van := BoxShape3D.new()
 	van.size=Vector3(2.,2.55,3.8)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape=van
 	query.collision_mask=2
-	var district := FileAccess.open("res://district/district.bin",FileAccess.READ)
+	var district := FileAccess.open("res://district/"+game.district.prefix+"district.bin",FileAccess.READ)
 	var half := Vector2(district.get_float(),district.get_float())*.5
 	var total := 0
+	var missing: Array = [767399935,768547467] if game.island else []
 	var roads := 0
 	var blocked := 0
 	var narrow := 0
 	var covered := 0
 	while file.get_position()<file.get_length():
 		var id := file.get_32()
+		missing.erase(id)
 		var count := file.get_32()
 		var road := file.get_float()>0
 		var points := PackedVector3Array()
@@ -104,4 +107,4 @@ func run() -> void:
 			narrow+=1
 			print("Vehicle clearance ",id)
 	print(total," paths, ",roads," road sections, ",blocked," blocked, ",narrow," narrow, ",covered," visually blocked")
-	quit(1 if blocked>0 or total==0 or narrow>0 or covered>0 else 0)
+	quit(1 if not missing.is_empty() or blocked>0 or total==0 or narrow>0 or covered>0 else 0)
