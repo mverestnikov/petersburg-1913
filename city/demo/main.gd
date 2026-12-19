@@ -75,7 +75,7 @@ func _ready() -> void:
 		var code := data.decode_u32(offset + 32)
 		var batch := grille if code >> 24 == 10 else mesh
 		var kind := code >> 24
-		if kind==1 or kind==7 or (kind>=11 and kind<=14):
+		if kind==1 or kind==7 or (kind>=11 and kind<=15):
 			batch=ground
 		have_grille = have_grille or batch == grille
 		batch.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))

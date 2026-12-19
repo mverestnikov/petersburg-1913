@@ -8,8 +8,11 @@ void vertex(){
 }
 void fragment(){
 	int kind=int(round(COLOR.a*255.));
-	vec4 blocks=texture(paving,p*(kind==1 || kind==13 ? .40 : .25));
+	vec4 blocks=texture(paving,p*(kind==13 ? .40 : .25));
 	float tone=kind==1 ? blocks.b : (kind==12 ? blocks.g : (kind==13 ? blocks.a : blocks.r));
+	float wear=texture(bed,p*.153).a;
+	if(kind==15) tone=.59+.11*wear+.28*texture(paving,p*1.65).r+.09*texture(paving,p*.61).b;
+	else tone*=.89+.21*wear;
 	if(kind==11) tone=.765+.13*texture(bed,p*.051).a+.095*texture(bed,p*.31).a;
 	vec3 c=COLOR.rgb*(tone*1.14);
 	EMISSION=c*vec3(.447,.485,.613)+vec3(.037,.029,.052);

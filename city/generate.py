@@ -12,7 +12,7 @@ from pathlib import Path
 import shapely as sh
 from shapely.ops import polygonize
 from backdrop import bake
-from passages import Route, Vault, crossings, lines
+from passages import Route, Vault, courtyard_links, crossings, lines
 
 base = Path(__file__).parent
 default = "30.31952,59.932005,30.32848,59.936495"
@@ -68,6 +68,7 @@ sizes = dict(
     footway=2.8,
 )
 routes = []
+services = []
 public = []
 wood = []
 for w in root.findall("way"):
@@ -84,6 +85,8 @@ for w in root.findall("way"):
                 and kind!="steps" and t.get("bridge")!="yes"):
             mode="walk" if kind in ("footway","path","pedestrian") else "road"
             routes.append(Route(w.get("id"),line,size,mode,t.get("tunnel",t.get("covered",""))))
+            if kind == "service" and not routes[-1].tag and 3 <= size <= 5:
+                services.append(routes[-1])
         path = line.buffer(size / 2, quad_segs=3)
         (walks if kind in ("footway", "steps", "path", "pedestrian") else roads).append(
             path
@@ -339,11 +342,15 @@ def frontage(p, h, floors, style, seed, vault):
     return sh.union_all([r[0] for r in runs]).buffer(0.05)
 
 
+built = sh.union_all([a for a, t in houses])
+for link in courtyard_links(built, routes, services, frame):
+    print("Inferred courtyard gate", link.osm)
+    routes.append(link)
+    roads.append(link.line.buffer(link.width / 2, quad_segs=3))
 water, deck, road = map(crop, (waters, bridges, roads))
 if water.is_empty: water = sh.Polygon()
 land = frame.difference(water)
 avenues = sh.union_all(public)
-built = sh.union_all([a for a, t in houses])
 # Join the carriageways before offsetting. No kerbs across junctions.
 axes_road = road
 road = (
@@ -360,9 +367,13 @@ slab(water, -1.6, 0x22C626F)
 slab(deck, 0.023, None, -0.55, 0x9927673)
 slab(parks, 0.162, 0xBA1A45C)
 # 14 cm granite riser, 24 cm cap, 30 cm cobbled channel.
-slab(dry.difference(road).difference(parks), 0.146, 0x1CDB9A5)
+pavement = dry.difference(road).difference(parks)
+# Gravel on walks between grass strips, limestone slabs along houses.
+gravel = walk.intersection(parks.buffer(2.2)).difference(built.buffer(3)).intersection(pavement)
+slab(gravel, .146, 0xFBEA27A)
+slab(pavement.difference(gravel), .146, 0x1B3A58F)
 timber = sh.union_all(wood).intersection(road)
-slab(road.difference(timber), 0.03, 0x7807B7A)
+slab(road.difference(timber), 0.03, 0x7988B7A)
 slab(timber, 0.03, 0xC897B72)
 kerb = road.boundary.difference(frame.boundary.buffer(0.18)).simplify(0.18)
 slab(

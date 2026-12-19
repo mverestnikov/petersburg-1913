@@ -21,6 +21,7 @@ run_godot --script ../tests/walk.gd
 run_godot --fixed-fps 60 --script ../tests/district.gd
 grep -q "PASS walk from Singer to landing" /tmp/petersburg-godot.log
 run_godot --fixed-fps 60 --script ../tests/passages.gd
+run_godot --fixed-fps 60 --script ../tests/passages.gd -- vo
 run_godot --script ../tests/play.gd
 grep -q 'PASS arch' /tmp/petersburg-godot.log
 run_godot --script ../tests/camera.gd

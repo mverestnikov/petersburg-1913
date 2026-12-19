@@ -26,11 +26,31 @@ def paving(nx, ny, mortar, wood=False):
     )
 
 
+def cobbles():
+    # Periodic jittered stone centres, rounded shoulders and recessed joints.
+    x, y = u*19, v*23
+    centres = rng.uniform(-.35, .35, (23,19,3))
+    first = second = np.full_like(u, 10.)
+    light = np.zeros_like(u)
+    for i in (-1,0,1):
+        for j in (-1,0,1):
+            a, b = x.astype(int)+i, y.astype(int)+j
+            dx, dy, shade = centres[b%23,a%19].transpose(2,0,1)
+            rx, ry = x-a-.5-dx, y-b-.5-dy
+            radius = np.hypot(rx,ry)
+            light = np.where(radius<first, .99+.38*shade-.19*radius+.16*ry, light)
+            second = np.minimum(second,np.maximum(first,radius))
+            first = np.minimum(first,radius)
+    grit = rng.normal(0,.044,u.shape)
+    bevel = np.clip((second-first+grit*.6)*4.8,0,1)
+    return .57 + bevel*(light-.57) + grit
+
+
 packed = np.stack(
     [
-        paving(17, 28, 0.067),
+        cobbles(),
         paving(20, 30, 0.045, True),
-        paving(5, 6, 0.015),
+        paving(3, 5, 0.009),
         paving(4, 4, 0.02),
     ],
     axis=-1,

@@ -126,6 +126,9 @@ func open_view(fragment: String) -> void:
 		"vo":
 			player.position=Vector3(-27.6,.146,32.)
 			camera_heading=-59
+			if fragment.get_slice("/",2)=="gate":
+				player.position=Vector3(-82.5,.03,87)
+				camera_heading=-149
 		"start","":
 			player.position=Vector3(110,.146,-144)
 			camera_heading=26
