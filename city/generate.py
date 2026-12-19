@@ -22,9 +22,10 @@ lat, lon = (south + north) / 2, (west + east) / 2
 dx, dz = 111320 * math.cos(math.radians(lat)), 111412
 width, depth = (east - west) * dx, (north - south) * dz
 frame = sh.box(-width / 2, -depth / 2, width / 2, depth / 2)
-root = ET.parse(
-    sys.argv[2] if len(sys.argv) > 2 else gzip.open(base / "district.osm.gz")
-)
+source = Path(sys.argv[2]) if len(sys.argv)>2 else base / "district.osm.gz"
+root = ET.parse(gzip.open(source) if source.suffix == ".gz" else source)
+output = Path(sys.argv[3]) if len(sys.argv)>3 else base / "demo"
+output.mkdir(parents=True, exist_ok=True)
 nodes = {
     n.get("id"): ((float(n.get("lon")) - lon) * dx, (lat - float(n.get("lat"))) * dz)
     for n in root.findall("node")
@@ -339,6 +340,7 @@ def frontage(p, h, floors, style, seed, vault):
 
 
 water, deck, road = map(crop, (waters, bridges, roads))
+if water.is_empty: water = sh.Polygon()
 land = frame.difference(water)
 avenues = sh.union_all(public)
 built = sh.union_all([a for a, t in houses])
@@ -466,15 +468,15 @@ for area, t in visible:
 
 if bounds == default:
     assert {row[0] for row in struct.iter_unpack("<Iff", anchors)} == {1, 2}
-(base / "demo/landmarks.bin").write_bytes(anchors)
+(output / "landmarks.bin").write_bytes(anchors)
 # Reuse Blender exports without tracking a second copy in the Web project.
 assets = base / "demo/kazan_parts"
 assets.mkdir(exist_ok=True)
 for part in ("dome", "pediment", "capital", "pavilion"):
     shutil.copyfile(base.parent / f"game/assets/nevsky/{part}.glb", assets / f"{part}.glb")
 
-(base / "demo/portals.bin").write_bytes(exclusions)
-(base / "demo/probes.bin").write_bytes(probes)
+(output / "portals.bin").write_bytes(exclusions)
+(output / "probes.bin").write_bytes(probes)
 clearance = sh.union_all(cutouts)
 print("Passage segments",len(passages),"service",sum(r[1]=="road" for r in passages),
       "buildings with vaults",len(cutouts))
@@ -714,7 +716,7 @@ def reflection_map():
     return struct.pack("<II", nx, nz) + image.tobytes()
 
 
-(base / "demo/district.bin").write_bytes(
+(output / "district.bin").write_bytes(
     struct.pack("<6f", width, depth, *view)
     + struct.pack("<I", len(fronts))
     + b"".join(fronts)
@@ -727,7 +729,7 @@ def reflection_map():
 
 print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
 
-bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412)
+bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412, output, Path(sys.argv[4]) if len(sys.argv)>4 else base / "horizon.json.gz")
 
 # Vertical collision curtains retain courtyard rings and bridge openings.
 def outline(shape):
@@ -741,4 +743,4 @@ for edge_type, shape in enumerate((sh.union_all(obstacles), water.difference(dec
     for (x,z), (u,v) in outline(shape.simplify(.06)):
         if math.hypot(u-x,v-z) > .001:
             edges.extend(struct.pack("<I4f", edge_type, x,z,u,v))
-(base / "demo/barriers.bin").write_bytes(edges)
+(output / "barriers.bin").write_bytes(edges)

@@ -5,6 +5,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var game: Node3D = load("res://scenes/main.tscn").instantiate()
+	game.island = "vo" in OS.get_cmdline_user_args()
 	root.add_child(game)
 	await physics_frame
 	await physics_frame
@@ -54,6 +55,6 @@ func run() -> void:
 		if absf(distance_per_second-r.speed)>.01 or r.model.blend<.999:
 			push_error("Stride mismatch on route from %s" % r.a)
 			failures+=1
-	if styles.size()!=5 or game.promenade.routes.size()!=10:
+	if styles.size()!=5 or game.promenade.routes.size()!=(5 if game.island else 10):
 		failures+=1
 	quit(failures)

@@ -2,6 +2,10 @@ extends "res://scripts/main.gd"
 
 const District = preload("res://district/main.gd")
 var district := District.new()
+@export var island := false
+
+func data_path(file_name: String) -> String:
+	return "res://district/"+district.prefix+file_name
 var promenade := preload("res://scripts/promenade.gd").new()
 var walls := StaticBody3D.new()
 var footing := StaticBody3D.new()
@@ -27,7 +31,7 @@ var free_fov := 33.
 var boom := 14.
 
 func read_passages() -> void:
-	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
+	var file := FileAccess.open(data_path("probes.bin"),FileAccess.READ)
 	while file.get_position()<file.get_length():
 		file.get_32() # OSM id
 		var count := file.get_32()
@@ -57,6 +61,9 @@ func spawn_visual() -> void:
 	player.add_child(actor)
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		island = str(JavaScriptBridge.get_interface("location").hash).get_slice("/",0)=="#vo"
+	if island: district.prefix="vo_"
 	district.playable = true
 	add_child(district)
 	foreground.setup(district.fade_batches)
@@ -66,7 +73,11 @@ func _ready() -> void:
 	district.camera.environment.ambient_light_energy = .59
 	install_collision()
 	add_child(promenade)
-	promenade.populate(singer_frame)
+	if island:
+		promenade.populate_island()
+		hud.island=true
+	else:
+		promenade.populate(singer_frame)
 	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -80,7 +91,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(frame_view)
 	frame_view()
 	camera.near = .14
-	camera.far = 155
+	camera.far = 540 if island else 155
 	add_child(camera)
 	camera.make_current()
 	hud.district_mode = true
@@ -94,19 +105,27 @@ func _ready() -> void:
 		window.addEventListener("hashchange",hash_change)
 		open_view(str(window.location.hash))
 	else:
-		open_view("")
+		open_view("#vo" if island else "")
 	print("District playable")
 
 var hash_change: JavaScriptObject
 
 func on_hash_change(_args: Array) -> void:
-	open_view(str(JavaScriptBridge.get_interface("location").hash))
+	var location := JavaScriptBridge.get_interface("location")
+	var fragment := str(location.hash)
+	if (fragment.get_slice("/",0)=="#vo")!=island:
+		location.reload()
+	else:
+		open_view(fragment)
 
 # Stable, shareable camera links. Routes are independent of input and physics.
 func open_view(fragment: String) -> void:
 	var route := fragment.trim_prefix("#").get_slice("/",0)
 	var view := fragment.get_slice("/",1).to_int()
 	match route:
+		"vo":
+			player.position=Vector3(-27.6,.146,32.)
+			camera_heading=-59
 		"start","":
 			player.position=Vector3(110,.146,-144)
 			camera_heading=26
@@ -172,7 +191,7 @@ func install_collision() -> void:
 	var surface := CollisionShape3D.new()
 	surface.shape = district.surface_mesh.create_trimesh_shape()
 	footing.add_child(surface)
-	var file := FileAccess.open("res://district/barriers.bin",FileAccess.READ)
+	var file := FileAccess.open(data_path("barriers.bin"),FileAccess.READ)
 	for tr: Transform3D in district.street_solids:
 		block(tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
 	var faces := PackedVector3Array()
@@ -196,7 +215,8 @@ func install_collision() -> void:
 	var barrier := CollisionShape3D.new()
 	barrier.shape = shape
 	walls.add_child(barrier)
-	file = FileAccess.open("res://district/landmarks.bin",FileAccess.READ)
+	if island: return
+	file = FileAccess.open(data_path("landmarks.bin"),FileAccess.READ)
 	while file.get_position()<file.get_length():
 		var kind := file.get_32()
 		var origin := Vector3(file.get_float(),0,file.get_float())

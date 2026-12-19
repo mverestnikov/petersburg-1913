@@ -4,7 +4,7 @@ import json, gzip, math, struct
 import shapely as sh
 
 
-def bake(base, frame, lon, lat, dx, dz):
+def bake(base, frame, lon, lat, dx, dz, output=None, source=None):
     vertices = {}
     indices = bytearray()
 
@@ -27,7 +27,7 @@ def bake(base, frame, lon, lat, dx, dz):
     margin = frame.buffer(510, quad_segs=5).difference(frame)
     plane(frame.buffer(1700, quad_segs=4).difference(frame), -0.18, 0xB7A69A)
     count = 0
-    for kind, levels, pts in json.load(gzip.open(base / "horizon.json.gz")):
+    for kind, levels, pts in json.load(gzip.open(source or base / "horizon.json.gz")):
         p = [((x - lon) * dx, (lat - z) * dz) for x, z in pts]
         if kind != "b":
             line = sh.LineString(p).simplify(1)
@@ -90,6 +90,6 @@ def bake(base, frame, lon, lat, dx, dz):
                         floors if i > 1 else 0,
                     )
     print(count, "background parts", len(indices) // 12, "background triangles")
-    (base / "demo/horizon.bin").write_bytes(
+    ((output or base / "demo") / "horizon.bin").write_bytes(
         struct.pack("<I", len(vertices)) + b"".join(vertices) + indices
     )
