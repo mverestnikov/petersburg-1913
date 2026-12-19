@@ -15,7 +15,7 @@ const SHOULDER := 3
 var preset := 1
 var zoom := 14.0
 var gait := 0.
-var actor := preload("res://scripts/walker.gd").new()
+var actor := preload("res://scripts/citizen.gd").new()
 var foreground := preload("res://scripts/foreground.gd").new()
 var follow: Vector3
 
@@ -151,8 +151,7 @@ func open_view(fragment: String) -> void:
 	player.velocity=Vector3.ZERO
 	hero.rotation=Vector3.ZERO
 	gait=0.
-	phase=0.
-	actor.pose(0.,0.,0.)
+	actor.move_pose(0.,0.,1./60)
 	yaw = camera_heading
 	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
@@ -259,9 +258,10 @@ func _exit_tree() -> void:
 	if hash_change:
 		JavaScriptBridge.get_interface("window").removeEventListener("hashchange",hash_change)
 
-func walk(v: Vector2,run: bool,dt: float) -> void:
+func walk(v: Vector2,run: bool,dt: float,accelerate := false) -> void:
 	var old := player.position
-	player.velocity = direction(v.limit_length())*(5. if run else 1.8)
+	var desired := direction(v.limit_length())*(5. if run else 1.8)
+	player.velocity = player.velocity.move_toward(desired,dt*19.) if accelerate else desired
 	player.move_and_slide()
 	var p := player.position
 	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.6,p-Vector3.UP*2,4)
@@ -278,9 +278,8 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 	if speed>.01:
 		turn=angle_difference(hero.rotation.y,atan2(motion.x,motion.z))
 		hero.rotation.y += turn*(1.-exp(-13.*dt))
-		phase += motion.length()*lerpf(4.25,2.52,smoothstep(2.,5.,speed))
 	gait=lerpf(gait,speed,1.-exp(-14.*dt))
-	actor.pose(phase,gait,turn)
+	actor.move_pose(speed,turn,dt)
 
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
@@ -325,7 +324,7 @@ func _physics_process(dt: float) -> void:
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
+	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt,true)
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position

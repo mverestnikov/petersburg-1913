@@ -16,7 +16,17 @@ func run() -> void:
 	query.shape=shape
 	query.collision_mask=2
 	var failures: int = 0
+	var styles := {}
 	for r in game.promenade.routes:
+		styles[r.model.style]=true
+		var actor = r.model
+		var player = actor.tree.get_node(actor.tree.anim_player)
+		if not actor.tree.active or player.get_animation_library("")!=game.actor.library:
+			push_error("Expected shared animation library")
+			failures+=1
+		if actor.skeleton.find_bone("pelvis")<0 or actor.skeleton.find_bone("foot_l")<0:
+			push_error("Missing locomotion bones")
+			failures+=1
 		var bad: Array[Vector3] = []
 		for i in 121:
 			var p: Vector3 = r.a.lerp(r.b,i/120.)
@@ -29,4 +39,6 @@ func run() -> void:
 			failures+=1
 		else:
 			print("PASS ",r.a)
+	if styles.size()!=5 or game.promenade.routes.size()!=10:
+		failures+=1
 	quit(failures)

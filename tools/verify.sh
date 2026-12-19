@@ -24,3 +24,4 @@ run_godot --script ../tests/camera.gd
 grep -q "PASS ortho shadows" /tmp/petersburg-godot.log
 run_godot --export-release Web ../build/index.html
 for ext in wasm js pck html; do test -s "build/index.$ext"; done
+cp docs/citizens/SOURCES.md docs/citizens/*license.txt build/

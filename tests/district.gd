@@ -76,12 +76,20 @@ func run() -> void:
 		check(game.camera.is_position_in_frustum(start+Vector3.UP*1.8) and game.camera.is_position_in_frustum(start),"full silhouette")
 		if preset==game.ROOFTOP:
 			check(game.camera.position.y>30,"camera above roofs")
+	var skeleton: Skeleton3D=game.actor.skeleton
+	var knee := skeleton.find_bone("calf_l")
+	var idle_knee := skeleton.get_bone_pose_rotation(knee)
 	await travel(game.camera.basis.x,1.8)
-	check(game.gait>4. and absf(game.actor.elbows[0].rotation.x)>1.,"run pose")
+	var flexion := 0.
+	for frame in 36:
+		game.actor.move_pose(5.,0.,1./60)
+		flexion=maxf(flexion,idle_knee.angle_to(skeleton.get_bone_pose_rotation(knee)))
+	check(flexion>.35,"sprint clip changes skeleton pose")
+	check(game.gait>4. and game.actor.blend>1.8 and game.actor.skeleton.get_bone_count()>=60,"run pose")
 	for i in 35:
 		await physics_frame
 		game.walk(Vector2.ZERO,false,1./60)
-	check(game.gait<.01 and absf(game.actor.knees[0].rotation.x)<.01,"return to rest")
+	check(game.gait<.01 and is_zero_approx(game.actor.blend),"return to rest")
 	game.open_view("#facade")
 	for i in 60:
 		game._physics_process(1./60)
