@@ -1,0 +1,19 @@
+name: Inspect Mint GLBs
+on:
+  push:
+    branches: [audit-mint-1913]
+permissions: {}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --retry 2 https://cdn.mint.gg/owned-artifacts/626a2df5e048e7242088716cc2fd9138cfadf46db40888f5a61facc57f816cb9 -o victorian-gentleman.glb
+          echo '626a2df5e048e7242088716cc2fd9138cfadf46db40888f5a61facc57f816cb9  victorian-gentleman.glb' | sha256sum -c
+          curl -fsSL --retry 2 https://cdn.mint.gg/owned-artifacts/caa9abd340bdd19ac018df995533e3bff9415d2539572fa4f91729e6cb3e7ae5 -o victorian-lady.glb
+          echo 'caa9abd340bdd19ac018df995533e3bff9415d2539572fa4f91729e6cb3e7ae5  victorian-lady.glb' | sha256sum -c
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mint
+          path: '*.glb'
+          retention-days: 1
