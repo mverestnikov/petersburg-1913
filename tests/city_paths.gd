@@ -6,7 +6,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	var game: Node3D = load("res://scenes/main.tscn").instantiate()
+	var game: Node3D = load("res://scenes/prototype.tscn").instantiate()
 	root.add_child(game)
 	await physics_frame
 	await physics_frame

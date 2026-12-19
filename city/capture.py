@@ -26,7 +26,7 @@ names = (
         "seams",
         "park",
         "kiosk",
-        "poster",
+        "poster", "singer", "kazan", "globe", "square", "entrance", "portico", "balconies", "arch-front", "arch-yard", "arch-vault", "tower",
     ]
 )
 server = ThreadingHTTPServer(
@@ -64,7 +64,13 @@ with sync_playwright() as pw:
     page.set_default_timeout(120000)
     page.locator("canvas").focus()
     for key, name in enumerate(names, 1):
-        page.keyboard.press(str(key % 10) if key <= 10 else "pkt"[key - 11])
+        if "--arches" in sys.argv and key < 21:
+            continue
+        if "--balconies" in sys.argv and name not in ("balconies", "arch-front", "arch-yard", "arch-vault", "tower","facade"):
+            continue
+        if "--landmarks" in sys.argv and key < 14:
+            continue
+        page.keyboard.press(str(key % 10) if key <= 10 else "pktzcxvbnmfghj"[key - 11])
         uri = page.evaluate("""() => new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(() =>
                 resolve(document.querySelector('canvas').toDataURL('image/jpeg', 0.94))
