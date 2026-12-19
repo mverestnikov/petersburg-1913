@@ -30,6 +30,6 @@ with tempfile.TemporaryDirectory() as tmp:
     horizon = Path(tmp) / "horizon.json.gz"
     subprocess.run([sys.executable, base / "horizon.py", "--extract", source, horizon], check=True)
     subprocess.run([sys.executable, base / "generate.py",
-                    "30.27445,59.93635,30.27925,59.93835", source, tmp, horizon], check=True)
+                    "30.27445,59.93635,30.27925,59.93835", source, tmp, horizon, "--avenue-trees"], check=True)
     for data in Path(tmp).glob("*.bin"):
         shutil.copyfile(data, out / ("vo_" + data.name))

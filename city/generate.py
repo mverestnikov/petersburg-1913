@@ -603,6 +603,27 @@ def place(k, pt, angle, r, ground=0.146):
     return True
 
 
+# A second row on the road side of boulevard paths. Follow the outside
+# verge of the mapped carriageway, leaving junctions and crossings open.
+if "--avenue-trees" in sys.argv:
+    verges = parks.buffer(-.38).difference(
+        built.buffer(3.4).union(walk.buffer(.65)).union(road.buffer(1.75))
+    )
+    existing = [sh.Point(x, z) for kind in ("tree", "linden")
+                for x, _, z, _, _ in (struct.unpack("<5f", tr) for tr in props[kind])]
+    edges = sh.union_all([timber.buffer(d).boundary for d in (2.35, 4.65)])
+    for line in lines(edges.intersection(verges)):
+        if line.length < 6:
+            continue
+        count_in_row = 1 + int((line.length - 6) / 8.5)
+        for i in range(count_in_row):
+            pt = line.interpolate((line.length - (count_in_row - 1)*8.5)/2 + i*8.5)
+            if any(pt.distance(other)<5.5 for other in existing):
+                continue
+            if place("linden" if trees%3 else "tree", pt, trees*2.4, 1.65, .15):
+                existing.append(pt)
+                trees += 1
+
 # Centre circular parterres on open grass. Low hedges follow path tangents.
 for lawn_piece in parts(parks.difference(built).buffer(-1.3, quad_segs=2)):
     if lawn_piece.area < 5:
