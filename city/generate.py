@@ -537,7 +537,6 @@ for p in parts(lawn):
     for i in range(round(p.area / 130)):
         pt = p.exterior.interpolate((i + 0.35) / round(p.area / 130), normalized=True)
         if axis is not None and pt.distance(axis) < 10:
-            instance("shrub", pt.x, .16, pt.y, trees * 2.4, 1.15)
             continue
         tree(pt, trees)
         trees += 1
@@ -602,15 +601,20 @@ def place(k, pt, angle, r, ground=0.146):
     return True
 
 
-for lawn_piece in parts(parks.buffer(-1.25, quad_segs=2)):
+# Centre circular parterres on open grass. Low hedges follow path tangents.
+for lawn_piece in parts(parks.difference(built).buffer(-1.3, quad_segs=2)):
     if lawn_piece.area < 5:
         continue
-    for i in range(int(lawn_piece.length / 6)):
-        q = lawn_piece.exterior.interpolate(i * 6 + 1)
-        if walk.distance(q) < 4 and built.distance(q) > 2:
-            place("flowers" if i % 4 == 0 else "shrub", q, i * 1.72, 1.05, 0.16)
-    if lawn_piece.area > 65:
-        place("flowers", lawn_piece.representative_point(), 0, 1.15, 0.16)
+    if lawn_piece.area > 30:
+        centre = sh.maximum_inscribed_circle(lawn_piece, tolerance=.35)
+        place("flowers", sh.Point(centre.coords[0]), 0, 1.2, .162)
+    border = lawn_piece.exterior
+    for i in range(int(border.length / 2.6)):
+        at = i * 2.6 + 1.3
+        q = border.interpolate(at)
+        if walk.distance(q) < 2.4 and built.distance(q) > 2:
+            a, b = border.interpolate(at - .8), border.interpolate(at + .8)
+            place("shrub", q, math.atan2(a.y - b.y, b.x - a.x), 1.1, .162)
 
 space = dry.difference(road.union(parks).union(built))
 # Retain a clear riverside promenade. Plant only in broad paved margins.

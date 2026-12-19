@@ -15,3 +15,7 @@ for path in (base / "demo").iterdir():
         dest.write_text(text)
     elif path.suffix in (".bin", ".png"):
         shutil.copyfile(path, dest)
+
+# Mirror the atlas import settings so a clean build also filters distant leaves.
+atlas = (base / "demo/foliage.png.import").read_text()
+(out / "foliage.png.import").write_text(atlas.replace("res://foliage.png", "res://district/foliage.png"))

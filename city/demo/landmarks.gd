@@ -10,6 +10,7 @@ const GOLD := "d9ad62"
 const GLASS := "405266"
 const GRANITE := "766464"
 const PIER := "d1c3ac"
+var column_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var wing_solids: Array[Transform3D] = []
 var finish_material := ShaderMaterial.new()
 
@@ -31,17 +32,24 @@ func populate() -> void:
 func bake() -> void:
 	finish().material_override = finish_material
 
-func repeat_mesh(parent: Node3D, model: Mesh, frames: Array[Transform3D]) -> void:
+func repeat_mesh(parent: Node3D, model: Mesh, frames: Array[Transform3D], pillars := false) -> void:
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = model
+	batch.use_custom_data = pillars
+	batch.use_colors = pillars
 	batch.instance_count = frames.size()
 	for i in frames.size():
 		batch.set_instance_transform(i,frames[i])
+		if pillars:
+			batch.set_instance_color(i,Color.WHITE)
+			batch.set_instance_custom_data(i,Color(0,0,0,0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = batch
 	node.material_override = finish_material
 	parent.add_child(node)
+	if pillars:
+		column_batches[node] = frames
 
 func part(parent: Node3D, asset: String) -> Node3D:
 	var scene := load("res://kazan_parts/"+asset+".glb") as PackedScene
@@ -91,6 +99,7 @@ func cathedral(root: Node3D) -> void:
 		var origin := Vector3(0,17.13,33.08)
 		beam(origin+ray*.7,origin+ray*3.47/(sin(a)+.245*absf(cos(a))),.115,"edb04a")
 	piece(0,17.59,33.21,1.32,1.32,.37,"ffd35d",2)
+	var inner: Array[Transform3D] = []
 	var columns: Array[Transform3D] = []
 	for i in 10:
 		columns.append(Transform3D(Basis.IDENTITY,Vector3((i-4.5)*4.12,.28,31.25)))
@@ -137,9 +146,7 @@ func cathedral(root: Node3D) -> void:
 					if offset==5.4:
 						columns.append(Transform3D(Basis.IDENTITY,pos))
 					else:
-						band(pos.x,pos.z,.9,.72,13.4,.56,"b9a58f",10)
-						piece(pos.x,1, pos.z,1.7,.65,1.7,STONE)
-						piece(pos.x,13.5,pos.z,1.75,1,1.75,TRIM)
+						inner.append(Transform3D(Basis.IDENTITY,pos))
 				for j in 4:
 					var offset := Basis(Vector3.UP,turn)*Vector3((j-1.5)*.8,15.37,7.05)
 					piece(centre.x+offset.x,offset.y,centre.z+offset.z,.4,.82,.39,TRIM,0,turn,Vector3.UP)
@@ -151,7 +158,14 @@ func cathedral(root: Node3D) -> void:
 	bake()
 	var source := part(root,"capital")
 	var column := source.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
-	repeat_mesh(root,column.mesh,columns)
+	repeat_mesh(root,column.mesh,columns,true)
+	# Keep each inner shaft, base and capital together for camera fading.
+	begin(root)
+	band(0,0,.9,.72,13.4,.56,"b9a58f",10)
+	piece(0,1,0,1.7,.65,1.7,STONE)
+	piece(0,13.5,0,1.75,1,1.75,TRIM)
+	brush.index()
+	repeat_mesh(root,brush.commit(),inner,true)
 	source.queue_free()
 
 # One five-metre bay, repeated on Nevsky and the canal with a narrower attic.
@@ -308,10 +322,6 @@ func singer(root: Node3D) -> void:
 	var door := Vector3(x,0,z)+Vector3(1,0,1).normalized()*4.74
 	for h: float in [2.4,5.55]:
 		piece(door.x,h,door.z,3.65,4.77 if h<3 else 1.15,.52,INK,0,PI/4,Vector3.UP)
-	for i in [-1,1]:
-		var entry := door+Basis(Vector3.UP,PI/4)*Vector3(i*.73,2.1,.31)
-		piece(entry.x,entry.y,entry.z,1.36,4,.14,"805837",0,PI/4,Vector3.UP)
-		piece(entry.x+.08,2.59,entry.z+.08,1.11,2.25,.14,GLASS,0,PI/4,Vector3.UP)
 	piece(door.x,4.83,door.z,5.1,.27,3.5,COPPER,0,PI/4,Vector3.UP)
 	bake()
 	begin(corner)
@@ -319,12 +329,30 @@ func singer(root: Node3D) -> void:
 	for j in 17:
 		piece((j-8)*.29,4.55,6.49,.22,.29,.19,EDGE,2)
 	for side: int in [-1,1]:
-		piece(side*.14,1.63,5.28,.074,.76,.1,GOLD)
+		# The tall surround includes a fixed fanlight and narrow sidelights.
+		# Dimensions from the pavement, not the underlying district datum.
+		const PAVEMENT := .146
+		const LEAF_HEIGHT := 2.35
+		var leaf_x := side*.56
+		piece(leaf_x,PAVEMENT+LEAF_HEIGHT*.5,5.05,1.10,LEAF_HEIGHT,.14,"805837")
+		piece(leaf_x,1.595,5.135,.86,1.47,.05,GLASS)
+		piece(leaf_x,.493,5.135,.83,.44,.05,"452d27")
+		piece(leaf_x,.815,5.14,1.04,.04,.05,GOLD)
+		piece(side*.105,PAVEMENT+1.05,5.205,.044,.38,.068,GOLD)
+		for y: float in [1.035,1.355]:
+			piece(side*.105,y,5.16,.06,.05,.106,GOLD)
+		piece(side*1.155,1.32,5.105,.085,2.4,.15,"805837")
+		piece(side*1.312,1.57,5.06,.22,1.66,.08,GLASS)
 		piece(side*1.53,2.31,5.17,.16,4.56,.31,GOLD)
-		piece(side*.74,.55,5.17,1.16,.68,.13,"452d27")
+		piece(side*.71,3.54,5.06,1.38,1.84,.12,GLASS)
+		piece(side*.73,3.54,5.15,.044,1.86,.074,GOLD)
 		beam(Vector3(side*1.58,3.12,5.18),Vector3(side*2.35,4.78,6.38),.104,COPPER)
 		piece(side*2.06,3.69,5.82,.38,.72,.38,"ffda77",2)
 		piece(side*2.06,4.09,5.82,.49,.19,.49,INK,1)
+	piece(0,2.552,5.14,2.92,.116,.22,"805837")
+	piece(0,2.61,5.24,2.92,.033,.052,GOLD)
+	piece(0,3.54,5.15,.079,1.86,.074,"805837")
+	piece(0,4.025,5.15,2.88,.048,.077,GOLD)
 	bake()
 	begin(root)
 	var plaque := Label3D.new()

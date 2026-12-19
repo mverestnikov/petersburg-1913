@@ -9,6 +9,7 @@ var sun := DirectionalLight3D.new()
 
 var playable := false
 var wing_solids: Array[Transform3D] = []
+var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
 
@@ -44,6 +45,7 @@ func _ready() -> void:
 	add_child(lamps)
 	lamps.populate(file)
 	street_solids=lamps.solids
+	fade_batches=lamps.fade_batches
 	var nx := file.get_32()
 	var nz := file.get_32()
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
@@ -95,6 +97,7 @@ func _ready() -> void:
 	var landmarks := preload("res://landmarks.gd").new()
 	add_child(landmarks)
 	landmarks.populate()
+	fade_batches.merge(landmarks.column_batches)
 	wing_solids=landmarks.wing_solids
 	if playable:
 		set_process(false)

@@ -2,68 +2,168 @@ extends "res://scripts/main.gd"
 
 const District = preload("res://district/main.gd")
 var district := District.new()
+var promenade := preload("res://scripts/promenade.gd").new()
 var walls := StaticBody3D.new()
 var footing := StaticBody3D.new()
 var kazan_frame := Transform3D.IDENTITY
 var singer_frame := Transform3D.IDENTITY
 var camera_heading := 26.0
-var zoom := 24.0
+# Tilt from horizontal and horizontal span at 16:9 in metres.
+const VIEWS := [Vector2(17,11),Vector2(27,14),Vector2(38,18),Vector2(6,4.9),Vector2(73,40)]
+const ROOFTOP := 4
+const SHOULDER := 3
+var preset := 1
+var zoom := 14.0
+var gait := 0.
+var actor := preload("res://scripts/walker.gd").new()
+var foreground := preload("res://scripts/foreground.gd").new()
 var follow: Vector3
+
+# The same centre lines used for the passage clearance tests also identify
+# places where an aligned camera can travel beneath a vault.
+var passages: Array[Vector4] = []
+var underpass := 0.
+var free_fov := 33.
+var boom := 14.
+
+func read_passages() -> void:
+	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
+	while file.get_position()<file.get_length():
+		file.get_32() # OSM id
+		var count := file.get_32()
+		file.get_float() # clear width
+		var prev := Vector2.ZERO
+		for i in count:
+			var p := Vector2(file.get_float(),file.get_float())
+			if i>0 and p.distance_squared_to(prev)>.001:
+				passages.append(Vector4(prev.x,prev.y,p.x,p.y))
+			prev=p
+
+func vault_weight(arm: Vector3) -> float:
+	var p := Vector2(player.position.x,player.position.z)
+	var axis := Vector2(arm.x,arm.z).normalized()
+	var weight := 0.
+	for line in passages:
+		var a := Vector2(line.x,line.y)
+		var b := Vector2(line.z,line.w)
+		if p.distance_squared_to(a) > pow(a.distance_to(b)+4.,2): continue
+		var distance := p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
+		var aligned := absf(axis.dot((b-a).normalized()))
+		weight=maxf(weight,(1.-smoothstep(.85,3.8,distance))*smoothstep(.9,.985,aligned))
+	return weight
+
+func spawn_visual() -> void:
+	hero = actor
+	player.add_child(actor)
 
 func _ready() -> void:
 	district.playable = true
 	add_child(district)
-	district.sun.directional_shadow_max_distance = 56
+	foreground.setup(district.fade_batches)
+	district.sun.directional_shadow_max_distance = 39
+	district.sun.shadow_opacity = .72
+	district.sun.shadow_bias = .035
+	district.camera.environment.ambient_light_energy = .59
 	install_collision()
+	add_child(promenade)
+	promenade.populate(singer_frame)
+	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	player.position = Vector3(110,.146,-144)
-	# Reproducible starting positions for links and browser QA.
-	if OS.has_feature("web"):
-		var location := JavaScriptBridge.get_interface("location")
-		if location:
-			match str(location.hash):
-				"#arch":
-					player.position=Vector3(140,.03,-14.4)
-					camera_heading=-103
-					zoom=17
-				"#steps":
-					player.position=kazan_frame*Vector3(0,1.005,33)
-					camera_heading=163
-				"#square":
-					player.position=kazan_frame*Vector3(-11,.146,41)
-					camera_heading=132
-					zoom=36
-				"#canal":
-					player.position=Vector3(90,.146,20)
-					camera_heading=-47
-				"#facade":
-					player.position=singer_frame*Vector3(10,.146,3.8)
-					camera_heading=163
 	# A round footprint slides along angled facades without catching on seams.
 	var capsule := CapsuleShape3D.new()
 	capsule.height = 1.8
 	capsule.radius = .32
 	(player.get_child(0) as CollisionShape3D).shape = capsule
 	camera.environment = district.camera.environment
-	camera.fov = 49
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	get_viewport().size_changed.connect(frame_view)
+	frame_view()
 	camera.near = .14
-	camera.far = 260
-	yaw = camera_heading
-	width = zoom
-	pitch = 48
+	camera.far = 155
 	add_child(camera)
 	camera.make_current()
-	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	follow = player.position
-	camera.position = camera_target()
 	hud.district_mode = true
+	hud.camera_requested.connect(func(): choose_view((preset+1)%VIEWS.size()))
 	hud.destination = Vector2(kazan_frame.origin.x,kazan_frame.origin.z)
 	hud.touch = force_touch or DisplayServer.is_touchscreen_available()
 	add_child(hud)
-	sync_focus()
+	var window := JavaScriptBridge.get_interface("window") if OS.has_feature("web") else null
+	if window:
+		hash_change=JavaScriptBridge.create_callback(on_hash_change)
+		window.addEventListener("hashchange",hash_change)
+		open_view(str(window.location.hash))
+	else:
+		open_view("")
 	print("District playable")
+
+var hash_change: JavaScriptObject
+
+func on_hash_change(_args: Array) -> void:
+	open_view(str(JavaScriptBridge.get_interface("location").hash))
+
+# Stable, shareable camera links. Routes are independent of input and physics.
+func open_view(fragment: String) -> void:
+	var route := fragment.trim_prefix("#").get_slice("/",0)
+	var view := fragment.get_slice("/",1).to_int()
+	match route:
+		"start","":
+			player.position=Vector3(110,.146,-144)
+			camera_heading=26
+		"entry":
+			var corner := Vector3(24.5,.146,-4.65)
+			player.position=singer_frame*(corner+Basis(Vector3.UP,PI/4)*Vector3(-.65,0,5.84))
+			camera_heading=rad_to_deg(PI/4-.228)
+		"quay":
+			player.position=Vector3(98,.146,-10)
+			camera_heading=-142
+		"garden":
+			player.position=Vector3(36,.162,-109)
+			camera_heading=-145
+		"yard":
+			player.position=Vector3(156,.146,-11)
+			camera_heading=77
+		"column":
+			player.position=kazan_frame*Vector3(2.06,1.005,29)
+			camera_heading=163
+		"portico":
+			player.position=kazan_frame*Vector3(0,1.005,29)
+			camera_heading=163
+		"arch":
+			player.position=Vector3(140,.03,-14.4)
+			camera_heading=-103
+		"steps":
+			player.position=kazan_frame*Vector3(0,1.005,33)
+			camera_heading=163
+		"square":
+			player.position=kazan_frame*Vector3(-11,.146,41)
+			camera_heading=132
+		"canal":
+			player.position=Vector3(90,.146,20)
+			camera_heading=-47
+		"facade":
+			player.position=singer_frame*Vector3(10,.146,3.8)
+			camera_heading=163
+		_:
+			if camera.position.is_zero_approx(): open_view("#start")
+			return
+	choose_view(view-1 if view>=1 and view<=VIEWS.size() else 1)
+	player.velocity=Vector3.ZERO
+	hero.rotation=Vector3.ZERO
+	gait=0.
+	phase=0.
+	actor.pose(0.,0.,0.)
+	yaw = camera_heading
+	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
+	width = zoom
+	boom = width*.95
+	camera.fov=view_fov()
+	underpass = 0. if preset==ROOFTOP else vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
+	pitch = lerpf(VIEWS[preset].x,10.,underpass)
+	camera.rotation_degrees = Vector3(-pitch,yaw,0)
+	follow = player.position
+	camera.position = camera_target()
+	sync_focus()
 
 func install_collision() -> void:
 	walls.collision_layer = 2
@@ -131,22 +231,38 @@ func portico() -> void:
 	for tr: Transform3D in district.wing_solids:
 		block(kazan_frame*tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
 
+func frame_view() -> void:
+	var size := get_viewport().get_visible_rect().size
+	free_fov = lerpf(47.,33.,smoothstep(.6,1.65,size.x/size.y))
+	camera.fov=view_fov()
+
+func view_fov() -> float:
+	return free_fov+16. if preset==SHOULDER else free_fov
+
 func camera_target() -> Vector3:
-	var distance := width/(2*tan(deg_to_rad(camera.fov*.5)))
-	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*.86
+	if preset==SHOULDER:
+		var side := lerpf(.68,.28,smoothstep(33.,47.,free_fov))
+		return player.position + Vector3.UP*1.41 + camera.basis.z*boom + camera.basis.x*side
+	var distance := lerpf(boom,clampf(width*.38,3.9,5.6),underpass)
+	return player.position + Vector3.UP*.94 + camera.basis.z*distance + camera.basis.y*distance*lerpf(.075,.029,maxf(underpass,1.-smoothstep(3.5,6.,boom)))
 
 func sync_focus() -> void:
 	var centre := player.position + Vector3.UP*.93
-	RenderingServer.global_shader_parameter_set("walker_focus",Vector4(centre.x,centre.y,centre.z,1))
+	actor.occluded.set_shader_parameter("feet",player.global_position)
 	hud.pos = Vector2(centre.x,centre.z)
 	hud.map_yaw = yaw
+	hud.show_ring = preset==ROOFTOP and not camera.is_position_behind(centre)
+	if hud.show_ring:
+		hud.ring_center = camera.unproject_position(centre)
 
 func _exit_tree() -> void:
-	RenderingServer.global_shader_parameter_set("walker_focus",Vector4.ZERO)
+	if hash_change:
+		JavaScriptBridge.get_interface("window").removeEventListener("hashchange",hash_change)
 
 func walk(v: Vector2,run: bool,dt: float) -> void:
 	var old := player.position
-	super.walk(v,run,dt)
+	player.velocity = direction(v.limit_length())*(5. if run else 1.8)
+	player.move_and_slide()
 	var p := player.position
 	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.6,p-Vector3.UP*2,4)
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -155,32 +271,90 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 	else:
 		player.position.y=hit.position.y
 
+	var motion := player.position-old
+	motion.y=0
+	var speed := motion.length()/dt
+	var turn := 0.
+	if speed>.01:
+		turn=angle_difference(hero.rotation.y,atan2(motion.x,motion.z))
+		hero.rotation.y += turn*(1.-exp(-13.*dt))
+		phase += motion.length()*lerpf(4.25,2.52,smoothstep(2.,5.,speed))
+	gait=lerpf(gait,speed,1.-exp(-14.*dt))
+	actor.pose(phase,gait,turn)
+
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	camera_heading += (float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_E)))*dt*86.
 	yaw = lerpf(yaw,camera_heading,1.-exp(-12.*dt))
-	width = clampf(width+dt*18*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),15,43)
+	var limits := Vector2(7,29)
+	if preset==SHOULDER: limits=Vector2(3.6,8.)
+	if preset==ROOFTOP: limits=Vector2(35.,60.)
+	zoom = clampf(zoom+dt*12*(key(KEY_MINUS,KEY_KP_SUBTRACT)-key(KEY_EQUAL,KEY_KP_ADD)),limits.x,limits.y)
+	width = lerpf(width,zoom,1.-exp(-10.*dt))
 	# Rise progressively when the planned camera boom crosses a wall.
 	# Sample the horizontal plan at head height, independent of current pitch.
 	var aim := player.position+Vector3.UP*1.48
-	var arm := Basis(Vector3.UP,deg_to_rad(yaw)).z*width*.73
+	var arm := Basis(Vector3.UP,deg_to_rad(yaw)).z*width*.90
 	var probe := PhysicsRayQueryParameters3D.create(aim,aim+arm,2)
 	var hit := get_world_3d().direct_space_state.intersect_ray(probe)
-	var target_pitch := 48.
-	if not hit.is_empty():
-		target_pitch+=21.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
+	var target_pitch: float = VIEWS[preset].x
+	if preset<SHOULDER and not hit.is_empty():
+		target_pitch+=10.*(1.-smoothstep(2.,arm.length(),aim.distance_to(hit.position)))
+	var tunnel := 0. if preset==ROOFTOP else vault_weight(arm)
+	var limit := width*.95
+	if preset<SHOULDER and not hit.is_empty():
+		var length := aim.distance_to(hit.position)
+		tunnel*=smoothstep(3.,5.8,length)
+		# A broad barrier can put the eye inside a solid block. Require
+		# matching hits on both sides so a tree or a column only fades.
+		var broad := true
+		for side: float in [-1.,1.]:
+			var offset := camera.basis.x*side*1.14
+			probe.from=aim+offset
+			probe.to=probe.from+arm
+			var edge := get_world_3d().direct_space_state.intersect_ray(probe)
+			if edge.is_empty() or absf(probe.from.distance_to(edge.position)-length)>2.:
+				broad=false
+				break
+		if broad:
+			limit=clampf((length-.63)/cos(deg_to_rad(target_pitch)),3.45,limit)
+	boom=lerpf(boom,limit,1.-exp(-dt*(15. if boom>limit else 5.)))
+	var lens := view_fov()
+	camera.fov=lerpf(camera.fov,lerpf(maxf(lens,44.),lens,smoothstep(3.45,6.,boom)),1.-exp(-12.*dt))
+	underpass=lerpf(underpass,tunnel,1.-exp(-6.*dt))
+	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position
+	if preset==SHOULDER:
+		# Check the actual offset arm, including follow lag at corners.
+		probe.from=aim
+		probe.to=camera.position
+		var obstacle := get_world_3d().direct_space_state.intersect_ray(probe)
+		if not obstacle.is_empty():
+			var clearance := aim.distance_to(obstacle.position)-.28
+			if clearance>1.3:
+				camera.position=aim.move_toward(camera.position,clearance)
+				boom=minf(boom,clearance)
+	foreground.update(camera.global_position,player.global_position,dt)
 	sync_focus()
 
+func choose_view(index: int) -> void:
+	preset=index
+	zoom=VIEWS[index].y
+
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed:
+		var number: int = e.keycode-KEY_0
+		if number>=1 and number<=VIEWS.size(): choose_view(number-1)
+	if e is InputEventMagnifyGesture:
+		zoom/=e.factor
 	if e is InputEventMouseButton and e.pressed:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: width-=2
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: width+=2
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom-=1.4
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom+=1.4
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		camera_heading -= e.relative.x*.24
 	if e is InputEventScreenDrag and e.position.x>get_viewport().get_visible_rect().size.x*.5 and e.index!=hud.sprint:

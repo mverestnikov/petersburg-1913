@@ -1,15 +1,16 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
+varying float replaced;
 varying vec3 world;
 uniform bool cathedral=false;
 varying vec3 local;
 void vertex(){
+	replaced=INSTANCE_CUSTOM.x;
 	local=VERTEX;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
-#include "res://occlusion.gdshaderinc"
 void fragment(){
-	if (PROJECTION_MATRIX[3].w < .5 && veil(VERTEX,INV_VIEW_MATRIX,FRAGCOORD.xy)) discard;
+	if(cathedral && replaced>.5 && PROJECTION_MATRIX[3].w<.5) discard;
 	vec3 c=COLOR.rgb;
 	if(cathedral){
 		// Verdigris on the roof sheets, lighter raised ribs, warm limestone below.
