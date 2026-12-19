@@ -24,8 +24,13 @@ func _initialize() -> void:
 	var last := Vector2.ZERO
 	var planted := Vector2i.ZERO
 	var flex := Vector2.ZERO
+	var chest_offset := 0.
 	for frame in 144:
 		actor.tree.advance(interval if frame else 0.)
+		var hips := (skeleton.get_bone_global_pose(skeleton.find_bone("thigh_l")).origin +
+			skeleton.get_bone_global_pose(skeleton.find_bone("thigh_r")).origin) * .5
+		var chest := skeleton.get_bone_global_pose(skeleton.find_bone("spine_03")).origin
+		chest_offset += (chest.z-hips.z)/144.
 		var transforms: Array[Transform3D]=[]
 		for i in ids.size():
 			transforms.append(skeleton.global_transform*skeleton.get_bone_global_pose(ids[i])*mesh.skin.get_bind_pose(i))
@@ -52,5 +57,9 @@ func _initialize() -> void:
 				printerr("Reverse toe or knee ",frame,leg)
 				quit(1)
 				return
+	print("Mean forward chest offset from hip sockets (m): ",chest_offset)
+	if absf(chest_offset)>.035:
+		quit(1)
+		return
 	print("Sole bounds ",height," swing ",peaks," planted rearward frames ",planted," knee excursion ",flex)
 	quit(0 if height.x>-.005 and height.y<.005 and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1 else 1)
