@@ -9,3 +9,9 @@
 * [Winter coat](https://github.com/k3yg4n/glamcam-makehuman-clothing-assets/tree/92118047e35fd678096eb861751dc58f75c67132/finalized_clothes/Winter_coat) и [Uniform jacket train driver](https://github.com/k3yg4n/glamcam-makehuman-clothing-assets/tree/92118047e35fd678096eb861751dc58f75c67132/finalized_clothes/uniform_jacket_train_driver) автора punkduck, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). За основу пальто героя взят Winter coat. Изменены размер, посадка, окраска, UV и привязка к скелету. При распространении сохраняйте атрибуцию и ссылку на лицензию.
 
 Проверены [каталог и исходники описаний пакетов](https://github.com/makehumancommunity/makehuman-static-website/tree/master/content/Assets/AssetPacks) suits01, dress01, hats03 и shoes01. Облачный прокси не пропустил сайты и оба зеркала архивов. Наборы целиком в проект не включались. У hats03 лицензии отдельных авторов CC BY. Ссылки на фотографии Невского и виды 1910–1914 годов приведены в [заметках о прохожих](../promenade.md).
+
+## Ходьба
+
+[CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/), запись 07_03 (walk), [BVH cgspeed](https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/007/07_03.bvh), [условия использования](https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/READMEFIRST.txt). Разрешено бесплатное исследовательское и коммерческое использование. В игре используется перенесённый цикл, исходный BVH в сборку не входит.
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

@@ -1,6 +1,8 @@
 extends Node3D
 
 const BASE = preload("res://assets/citizens/0.glb")
+# Measured displacement of CMU 07_03 after scaling to the target legs.
+const WALK_METRES_PER_SECOND := 1.361702519 / 1.1916619
 static var library: AnimationLibrary
 static var fabrics := {}
 var outfit := 0
@@ -23,7 +25,7 @@ func _ready() -> void:
 		player.add_animation_library("",library)
 		rig.add_child(player)
 	add_child(rig)
-	if outfit in [2,5]: rig.position.y=-.018
+	if outfit in [2,5]: rig.position.y=-.010
 	if seated: rig.position.z=-.09
 	skeleton=rig.get_node("Armature/Skeleton3D")
 	var mesh: MeshInstance3D=skeleton.get_node("Tailored")
@@ -39,7 +41,7 @@ func _ready() -> void:
 	space.max_space=2.
 	space.sync=true
 	var clips := ["Idle","Walk","Sprint"]
-	if outfit: clips=["Idle","Walk_Formal" if outfit in [1,2,4,5] else "Walk"]
+	if outfit: clips=["Idle","Walk"]
 	if seated: clips=["Sitting_Idle"]
 	for clip in clips:
 		var node := AnimationNodeAnimation.new()
@@ -62,16 +64,14 @@ func _ready() -> void:
 	shadow.material_override=mat
 	add_child(shadow)
 
-func move_pose(speed: float, turn: float, dt: float) -> void:
+func move_pose(speed: float, _turn: float, dt: float) -> void:
 	if seated:
 		tree.advance(dt)
 		return
 	var target := smoothstep(.01,.9,speed)+smoothstep(2.,4.7,speed)
-	# Shift weight into a short walking step during a turn in place.
-	if speed<.2: target=maxf(target,.40*smoothstep(.15,1.3,absf(turn)))
 	blend=move_toward(blend,target,dt*6.)
 	tree.set("parameters/blend_position",blend)
-	cadence=lerpf(1.,clampf(speed/1.04,.8,1.8),minf(blend,1.))
+	cadence=lerpf(1.,clampf(speed/WALK_METRES_PER_SECOND,.8,1.8),minf(blend,1.))
 	cadence=lerpf(cadence,clampf(speed/6.7,.72,1.25),maxf(0.,blend-1.))
 	tree.advance(dt*cadence)
 

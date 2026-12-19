@@ -1,0 +1,56 @@
+extends SceneTree
+
+func _initialize() -> void:
+	await process_frame
+	var actor := preload("res://scripts/citizen.gd").new()
+	root.add_child(actor)
+	var skeleton: Skeleton3D = actor.skeleton
+	var mesh: MeshInstance3D = skeleton.get_node("Tailored")
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var soles: Array[int] = []
+	for v in positions.size():
+		if positions[v].y<.06: soles.append(v)
+	var ids: Array[int] = []
+	for i in mesh.skin.get_bind_count():
+		ids.append(skeleton.find_bone(mesh.skin.get_bind_name(i)))
+		assert(ids[-1]>=0)
+	actor.tree.set("parameters/blend_position",1.)
+	var height := Vector2(10.,-10.)
+	var peaks := Vector2.ZERO
+	var interval := actor.library.get_animation("Walk").length/143.
+	var last := Vector2.ZERO
+	var planted := Vector2i.ZERO
+	var flex := Vector2.ZERO
+	for frame in 144:
+		actor.tree.advance(interval if frame else 0.)
+		var transforms: Array[Transform3D]=[]
+		for i in ids.size():
+			transforms.append(skeleton.global_transform*skeleton.get_bone_global_pose(ids[i])*mesh.skin.get_bind_pose(i))
+		var low := Vector2(10.,10.)
+		for v in soles:
+			var p := Vector3.ZERO
+			for i in range(v*4,v*4+4):
+				p += (transforms[bones[i]]*positions[v])*weights[i]
+			var side := 0 if positions[v].x>0 else 1
+			low[side]=minf(low[side],p.y)
+		var floor_y := minf(low.x,low.y)
+		height.x=minf(height.x,floor_y)
+		height.y=maxf(height.y,floor_y)
+		for side in 2:
+			var leg := "_l" if side==0 else "_r"
+			var chain: Array[Vector3]=[]
+			for name in ["thigh","calf","foot","ball","ball_leaf"]:
+				chain.append(skeleton.get_bone_global_pose(skeleton.find_bone(name+leg)).origin)
+			peaks[side]=maxf(peaks[side],low[side])
+			if low[side]<.006 and frame and chain[2].z<last[side]: planted[side]+=1
+			last[side]=chain[2].z
+			flex[side]=maxf(flex[side],chain[1].z-(chain[0].z+chain[2].z)*.5)
+			if chain[4].z<=chain[2].z or chain[1].z<(chain[0].z+chain[2].z)*.5-.02:
+				printerr("Reverse toe or knee ",frame,leg)
+				quit(1)
+				return
+	print("Sole bounds ",height," swing ",peaks," planted rearward frames ",planted," knee excursion ",flex)
+	quit(0 if height.x>-.005 and height.y<.005 and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1 else 1)

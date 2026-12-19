@@ -42,6 +42,10 @@ def fetch(source, file, local=None):
 def sources():
     cache.mkdir(parents=True, exist_ok=True)
     outdir.mkdir(parents=True, exist_ok=True)
+    fetch(
+        "una-dinosauria/cmu-mocap/09a07f54f3bbb58797325f009282d0b2048a2871",
+        "data/007/07_03.bvh",
+    )
     for name in ["Male", "Female", "Hairs"]:
         fetch(
             "Opsykmedia/krachtlog-assets/999286f672ebc1d4eebd9f0489e9f1ada8960404",
@@ -189,7 +193,7 @@ def garment(name):
 
 def bind(body):
     d = body.d
-    skin = d["skins"][0]
+    skin = d["skins"][0].copy()
     names = [d["nodes"][i]["name"].lower() for i in skin["joints"]]
     dst = np.linalg.inv(
         body.get(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
@@ -418,8 +422,12 @@ def build(style):
             fitted[:, 0] = (x - np.sign(x) * 0.18) * 0.77 + np.sign(x) * 0.114
             fitted[:, 2] = z * 0.91 - 0.095
             fitted[:, 1] *= 0.97 if female else 0.82
-            fitted[:, 0] *= 1.045
-            fitted[:, 0] += np.sign(x) * 0.007
+            for sign, bone in [(1, "foot_l"), (-1, "foot_r")]:
+                side = sign * x > 0
+                sole = fitted[side, 0]
+                fitted[side, 0] += (
+                    dst[names.index(bone), 0] - (sole.min() + sole.max()) / 2
+                )
 
         # Smooth skinning across duplicate seam vertices.
         if key == "male_elegantsuit01" and style != 3:
@@ -703,7 +711,7 @@ def export(style, v, tr, j, w, c):
             )
         ],
     )
-    skin = d["skins"][0]
+    skin = d["skins"][0].copy()
     skin["inverseBindMatrices"] = attr(body.get(skin["inverseBindMatrices"]), "MAT4")
     nodes = d["nodes"][:65] + [
         dict(name="Tailored", mesh=0, skin=0),
@@ -729,12 +737,12 @@ def export(style, v, tr, j, w, c):
         accessors=access,
     )
     if style == 0:
-        out["animations"] = []
+        from cmu_walk import walk
+
+        out["animations"] = [walk(body, v, j, w, attr)]
         for a in ual.d["animations"]:
             name = a["name"]
             if name not in [
-                "Walk_Loop",
-                "Walk_Formal_Loop",
                 "Idle_Loop",
                 "Jog_Fwd_Loop",
                 "Sprint_Loop",
@@ -767,12 +775,16 @@ def export(style, v, tr, j, w, c):
                     data /= np.linalg.norm(data, axis=1)[:, None]
                 if path == "translation":
                     data[:, 2] += (
-                        0.095
+                        0.082
                         if name == "Idle_Loop"
-                        else 0.018
-                        if "Sitting" in name
                         else (
-                            0.021 if name in ["Sprint_Loop", "Jog_Fwd_Loop"] else 0.044
+                            0.018
+                            if "Sitting" in name
+                            else (
+                                0.021
+                                if name in ["Sprint_Loop", "Jog_Fwd_Loop"]
+                                else 0.044
+                            )
                         )
                     )
                     if "Sitting" in name:
