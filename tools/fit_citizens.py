@@ -742,7 +742,23 @@ def export(slot, v, tr, j, w, c):
     if slot in (0, 2):
         from cmu_walk import walk
 
-        out["animations"] = [walk(body, v, j, w, attr)]
+        arm_axes = {}
+        out["animations"] = [walk(body, v, j, w, attr, arm_axes)]
+        bind_frames = np.linalg.inv(
+            body.get(d["skins"][0]["inverseBindMatrices"]).reshape(-1,4,4).transpose(0,2,1)
+        )
+        bind_axes = {i: Rotation.from_matrix(m[:3,:3]) for i,m in zip(skin["joints"],bind_frames)}
+        parents = {child: i for i in bind_axes for child in nodes[i].get("children", [])}
+        # Static sagittal calibration in model space. Decouple the shoulder
+        # girdle from the source crouch so the hands still rest by the thighs.
+        pitch_deg = {"spine_01": -10, "spine_02": -7, "spine_03": 8,
+                     "neck_01": 0, "Head": 3, "clavicle_l": 8, "clavicle_r": 8}
+        def idle_axis(i):
+            name = nodes[i]["name"]
+            if name in arm_axes:
+                return arm_axes[name]
+            roll = {"clavicle_l": -5, "clavicle_r": 5}.get(name, 0)
+            return Rotation.from_euler("zx", [roll, pitch_deg.get(name, 0)], degrees=True) * bind_axes[i]
         for a in ual.d["animations"]:
             name = a["name"]
             if slot == 2 and name != "Idle_Loop":
@@ -778,6 +794,13 @@ def export(slot, v, tr, j, w, c):
                     mean = (samples * np.sign(samples @ data[0])[:, None]).mean(axis=0)
                     data += 0.65 * (mean - data.mean(axis=0))
                     data /= np.linalg.norm(data, axis=1)[:, None]
+                    # Retain breathing and head movement relative to the upright
+                    # bind pose. The source torso compensates for crouched legs.
+                    joint = nodes[i]
+                    if joint["name"] in pitch_deg or joint["name"] in arm_axes:
+                        motion = Rotation.from_quat(data)
+                        neutral = idle_axis(parents[i]).inv() * idle_axis(i)
+                        data = (neutral * motion.mean().inv() * motion).as_quat()
                 # Idle is a planted stance. Averaging the swing and support
                 # phases of Walk Formal here left the heels 5–7 cm high.
                 if name == "Idle_Loop" and i in range(53, 64):

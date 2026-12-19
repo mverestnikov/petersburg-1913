@@ -41,7 +41,7 @@ def capture(path):
     return points, rotations, float(interval.split()[-1])
 
 
-def walk(body, vertices, joints, weights, attr):
+def walk(body, vertices, joints, weights, attr, arm_axes):
     # A full stride between matching poses. Keep the recorded frame interval.
     points, rotations, dt = capture("07_03.bvh")
     frames = np.arange(194, 338)
@@ -170,6 +170,9 @@ def walk(body, vertices, joints, weights, attr):
         return mat
 
     skinning = np.stack([place(i) for i in skin["joints"]], axis=1) @ inv
+    # Expose the neutral arm carriage of the recorded subject for idle.
+    for name in ("upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"):
+        arm_axes[name] = Rotation.from_matrix(world[ids[name]][:-1, :3, :3]).mean()
     # Ground the clip at export using the skinned soles, not the ankle joint.
     sole = vertices[:, 1] < 0.06
     xyz = np.c_[vertices[sole], np.ones(sole.sum())]

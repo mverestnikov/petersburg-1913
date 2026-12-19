@@ -76,6 +76,15 @@ func check_stride(outfit: int) -> bool:
 	var worst := 0.
 	for frame in 24:
 		actor.move_pose(0.,0.,actor.library.get_animation("Idle").length/24.)
+		# Compare the side profile against the ankle midpoint in model space.
+		var ankles := midpoint(skeleton,"foot")
+		var shoulders := midpoint(skeleton,"upperarm") - ankles
+		var head := skeleton.get_bone_global_pose(skeleton.find_bone("Head")).origin - ankles
+		var hands := midpoint(skeleton,"hand") - ankles
+		if absf(shoulders.z)>.04 or absf(head.z)>.1 or hands.z>.14 or hands.y>1.04:
+			printerr("Idle balance ", outfit, " ", shoulders, " ",head," ",hands)
+			actor.free()
+			return false
 		var transforms: Array[Transform3D]=[]
 		for i in ids.size():
 			transforms.append(skeleton.global_transform*skeleton.get_bone_global_pose(ids[i])*mesh.skin.get_bind_pose(i))
@@ -94,3 +103,8 @@ func check_stride(outfit: int) -> bool:
 	if worst>.005: return false
 	var tolerance := .005
 	return height.x > -tolerance and height.y < tolerance and peaks.x<.12 and peaks.y<.12 and peaks.x>.035 and peaks.y>.035 and planted.x>50 and planted.y>50 and flex.x>.1 and flex.y>.1
+
+func midpoint(rig: Skeleton3D, joint: String) -> Vector3:
+	var left := rig.get_bone_global_pose(rig.find_bone(joint+"_l")).origin
+	var right := rig.get_bone_global_pose(rig.find_bone(joint+"_r")).origin
+	return (left+right)*.5
