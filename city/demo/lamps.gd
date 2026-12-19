@@ -6,6 +6,7 @@ const STONE := "e2cfb7"
 const SLATE := "45485e"
 const TILE := 64.0
 
+var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var solids: Array[Transform3D] = []
 
 func populate(file: FileAccess) -> void:
@@ -49,12 +50,20 @@ func populate(file: FileAccess) -> void:
 				var transforms: Array = tiles[key]
 				var batch := MultiMesh.new()
 				batch.transform_format = MultiMesh.TRANSFORM_3D
+				var individual := close and kind in ["lamp","tree","linden","kiosk","bench","poster","sign","pot","shrub","flowers"]
+				batch.use_custom_data = individual
+				batch.use_colors = individual
 				batch.mesh = model
 				batch.instance_count = transforms.size()
 				for i in transforms.size():
 					batch.set_instance_transform(i,transforms[i])
+					if individual:
+						batch.set_instance_color(i,Color.WHITE)
+						batch.set_instance_custom_data(i,Color(0,0,0,0))
 				var node := MultiMeshInstance3D.new()
 				node.multimesh = batch
+				if individual:
+					fade_batches[node] = transforms
 				if close:
 					node.visibility_range_end = 84 if kind=="lamp" else (89 if kind in ["tree","linden"] else 122)
 				else:

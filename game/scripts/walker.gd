@@ -11,6 +11,7 @@ var knees: Array[Node3D] = []
 var shoulders: Array[Node3D] = []
 var elbows: Array[Node3D] = []
 var clock := 0.
+var occluded := ShaderMaterial.new()
 
 func profile(y: float, z: float, rows: Array, shade: String, x:=0.) -> void:
 	# row = height, half width, half depth, forward offset
@@ -72,6 +73,8 @@ func cap() -> void:
 	piece(0,.813,-.036,.022,.012,.022,LEATHER,2)
 
 func _ready() -> void:
+	occluded.shader=preload("res://scripts/occluded.gdshader")
+	paint.next_pass=occluded
 	paint.emission_enabled=true
 	paint.emission=Color("141a23")
 	add_child(chest)

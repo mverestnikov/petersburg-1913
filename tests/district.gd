@@ -68,12 +68,14 @@ func run() -> void:
 	game.player.position=start
 	check(game.vault_weight(Vector3.RIGHT)<.01,"open street")
 	game.follow=start
-	for preset in [0,2,1]:
+	for preset in [0,2,3,4,1]:
 		game.choose_view(preset)
 		for frame in 60:
 			game._physics_process(1./60)
 		check(absf(game.width-game.VIEWS[preset].y)<.05,"smooth zoom %d"%preset)
 		check(game.camera.is_position_in_frustum(start+Vector3.UP*1.8) and game.camera.is_position_in_frustum(start),"full silhouette")
+		if preset==game.ROOFTOP:
+			check(game.camera.position.y>30,"camera above roofs")
 	await travel(game.camera.basis.x,1.8)
 	check(game.gait>4. and absf(game.actor.elbows[0].rotation.x)>1.,"run pose")
 	for i in 35:
@@ -86,6 +88,45 @@ func run() -> void:
 	var eye: Vector3 = s.affine_inverse()*game.camera.position
 	check(eye.z>.8 and game.boom<5.,"camera outside Singer wall")
 	check(game.camera.is_position_in_frustum(game.player.position) and game.camera.is_position_in_frustum(game.player.position+Vector3.UP*1.8),"wall framing")
+	game.open_view("#canal/5")
+	check(game.preset==game.ROOFTOP and game.camera.position.y>30 and game.hud.show_ring,"route five with marker")
+	game.hud.camera_requested.emit()
+	game._physics_process(1./60)
+	check(game.preset==0 and not game.hud.show_ring,"cycle back without marker")
 	game.open_view("#entry/1")
 	check(game.preset==0 and game.camera.is_position_in_frustum(game.player.position),"compare entrance height")
+	# The canopy shares its MultiMesh with adjacent trees. Only the single
+	# instance on the line of sight may fade, then it must fully recover.
+	game.open_view("#canal/2")
+	for i in 4:
+		game._physics_process(1./60)
+	var selected: Array=game.foreground.props.filter(func(prop): return prop.overlay!=null)
+	check(selected.size()==1,"only the foreground tree fades")
+	if selected.size()==1:
+		var tree=selected[0]
+		check(tree.batch.multimesh.instance_count>1 and tree.amount>0. and tree.amount<1.,"smooth per-instance transition")
+		for i in 14:
+			game._physics_process(1./60)
+		check(is_equal_approx(tree.amount,1.),"hold translucent tree")
+		game.open_view("#garden/2")
+		for i in 28:
+			game._physics_process(1./60)
+		check(tree.overlay==null and is_zero_approx(tree.amount),"restore opaque tree")
+		check(game.foreground.props.all(func(prop): return prop.overlay==null),"clear garden")
+	game.open_view("#column/2")
+	for i in 24:
+		game._physics_process(1./60)
+	var columns: Array=game.foreground.props.filter(func(prop): return prop.model.pillar and prop.overlay!=null)
+	check(columns.size()==1,"only the blocking column fades")
+	if columns.size()==1:
+		check(is_equal_approx(columns[0].overlay.material_override.get_shader_parameter("opacity"),.2),"see pavement through shaft")
+	game.open_view("#portico/2")
+	for i in 30:
+		game._physics_process(1./60)
+	check(game.foreground.props.all(func(prop): return prop.overlay==null),"restore column in gap")
+	# At touching distance the camera may already be inside the shaft.
+	var column_eye: Vector3 = game.kazan_frame*Vector3(2.06,5,31.25)
+	var column_target: Vector3 = game.kazan_frame*Vector3(2.06,1.005,27)
+	game.foreground.update(column_eye,column_target,1./60)
+	check(game.foreground.props.any(func(prop): return prop.model.pillar and prop.overlay!=null),"camera inside column")
 	quit(1 if failures else 0)
