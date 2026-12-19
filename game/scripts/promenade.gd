@@ -13,8 +13,7 @@ class Route:
 	var distance: float
 	var signum: float = 1.
 	var wait: float = 0.
-	var step: float = 0.
-	var gait: float = 0.
+	var velocity: float = 0.
 
 var routes: Array[Route] = []
 
@@ -52,28 +51,29 @@ func _physics_process(dt: float) -> void:
 	var space := get_world_3d().direct_space_state
 	for r in routes:
 		if r.model.seated:
-			r.model.animate(0.,0.)
+			r.model.advance(0.,0.,dt)
 			continue
 		var length: float = r.a.distance_to(r.b)
 		var heading: Vector3 = (r.b-r.a).normalized()*r.signum
 		var angle: float = atan2(heading.x,heading.z)
-		var moving: bool = false
+		var previous: float = r.distance
 		if r.wait>0.:
 			r.wait-=dt
 			if r.distance==length and is_finite(r.facing) and r.wait>.8:
 				angle=r.facing
 		elif absf(angle_difference(r.model.rotation.y,angle))<.2:
-			var next: float = clampf(r.distance+dt*r.speed*r.signum,0.,length)
-			r.step+=absf(next-r.distance)*4.65
+			var remaining: float = length-r.distance if r.signum>0. else r.distance
+			r.velocity=move_toward(r.velocity,minf(r.speed,sqrt(7.*remaining)),3.5*dt)
+			var next: float = clampf(r.distance+dt*r.velocity*r.signum,0.,length)
 			r.distance=next
-			moving=true
 			if next==length or next==0.:
+				r.velocity=0.
 				r.signum*=-1.
 				r.wait=r.pause if next==length else r.pause*.53
-		r.model.rotation.y=rotate_toward(r.model.rotation.y,angle,dt*3.4)
+		var turn: float = angle_difference(r.model.rotation.y,angle)
+		r.model.rotation.y+=clampf(turn*(1.-exp(-7.*dt)),-dt*3.4,dt*3.4)
 		var point: Vector3 = r.a.lerp(r.b,r.distance/length)
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP,point-Vector3.UP,4))
 		if hit and hit.position.y>=-.01:
 			r.model.position=hit.position
-		r.gait=move_toward(r.gait,1. if moving else 0.,dt*5.)
-		r.model.animate(r.step,r.gait)
+		r.model.advance(absf(r.distance-previous),turn,dt)

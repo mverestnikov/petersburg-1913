@@ -15,6 +15,7 @@ const SHOULDER := 3
 var preset := 1
 var zoom := 14.0
 var gait := 0.
+var drive := Vector2.ZERO
 var actor := preload("res://scripts/walker.gd").new()
 var foreground := preload("res://scripts/foreground.gd").new()
 var follow: Vector3
@@ -151,8 +152,8 @@ func open_view(fragment: String) -> void:
 	player.velocity=Vector3.ZERO
 	hero.rotation=Vector3.ZERO
 	gait=0.
-	phase=0.
-	actor.pose(0.,0.,0.)
+	drive=Vector2.ZERO
+	actor.reset_pose()
 	yaw = camera_heading
 	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
@@ -277,10 +278,9 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 	var turn := 0.
 	if speed>.01:
 		turn=angle_difference(hero.rotation.y,atan2(motion.x,motion.z))
-		hero.rotation.y += turn*(1.-exp(-13.*dt))
-		phase += motion.length()*lerpf(4.25,2.52,smoothstep(2.,5.,speed))
-	gait=lerpf(gait,speed,1.-exp(-14.*dt))
-	actor.pose(phase,gait,turn)
+		hero.rotation.y += clampf(turn*(1.-exp(-12.*dt)),-8.*dt,8.*dt)
+	actor.advance(motion.length(),turn,dt)
+	gait=actor.gait
 
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
@@ -325,7 +325,10 @@ func _physics_process(dt: float) -> void:
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
+	var speed: float = 5. if Input.is_key_pressed(KEY_SHIFT) or hud.running else 1.8
+	var intent: Vector2 = (v+hud.stick).limit_length()*speed
+	drive=drive.move_toward(intent,dt*(22. if intent.is_zero_approx() else 14.))
+	walk(drive/5.,true,dt)
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position
