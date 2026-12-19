@@ -13,8 +13,6 @@ class Route:
 	var distance: float
 	var signum: float = 1.
 	var wait: float = 0.
-	var step: float = 0.
-	var gait: float = 0.
 
 var routes: Array[Route] = []
 
@@ -42,31 +40,33 @@ func add(style: Person.Style,a: Vector3,b: Vector3,speed: float,start: float,pau
 	r.model=Person.new()
 	r.model.style=style
 	r.model.seated=a==b
-	r.model.clock=start*11.
 	r.model.position=a.lerp(b,start)
 	r.model.rotation.y=facing if a==b else atan2(b.x-a.x,b.z-a.z)
 	add_child(r.model)
+	if not r.model.seated:
+		r.model.blend=1.
+		r.model.move_pose(speed,0.,0.)
+		r.model.tree.advance(start*r.model.library.get_animation("Walk").length)
 	routes.append(r)
 
 func _physics_process(dt: float) -> void:
 	var space := get_world_3d().direct_space_state
 	for r in routes:
 		if r.model.seated:
-			r.model.animate(0.,0.)
+			r.model.animate(0.,0.,dt)
 			continue
 		var length: float = r.a.distance_to(r.b)
 		var heading: Vector3 = (r.b-r.a).normalized()*r.signum
 		var angle: float = atan2(heading.x,heading.z)
-		var moving: bool = false
+		var speed := 0.
 		if r.wait>0.:
 			r.wait-=dt
 			if r.distance==length and is_finite(r.facing) and r.wait>.8:
 				angle=r.facing
 		elif absf(angle_difference(r.model.rotation.y,angle))<.2:
 			var next: float = clampf(r.distance+dt*r.speed*r.signum,0.,length)
-			r.step+=absf(next-r.distance)*4.65
+			speed=absf(next-r.distance)/dt
 			r.distance=next
-			moving=true
 			if next==length or next==0.:
 				r.signum*=-1.
 				r.wait=r.pause if next==length else r.pause*.53
@@ -75,5 +75,4 @@ func _physics_process(dt: float) -> void:
 		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP,point-Vector3.UP,4))
 		if hit and hit.position.y>=-.01:
 			r.model.position=hit.position
-		r.gait=move_toward(r.gait,1. if moving else 0.,dt*5.)
-		r.model.animate(r.step,r.gait)
+		r.model.animate(speed,angle_difference(r.model.rotation.y,angle),dt)

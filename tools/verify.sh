@@ -15,6 +15,7 @@ for script in game/scripts/*.gd; do
 done
 run_godot --quit-after 5
 run_godot --script ../tests/promenade.gd
+run_godot --script ../tests/walk.gd
 run_godot --fixed-fps 60 --script ../tests/district.gd
 grep -q "PASS walk from Singer to landing" /tmp/petersburg-godot.log
 run_godot --fixed-fps 60 --script ../tests/passages.gd
@@ -24,3 +25,4 @@ run_godot --script ../tests/camera.gd
 grep -q "PASS ortho shadows" /tmp/petersburg-godot.log
 run_godot --export-release Web ../build/index.html
 for ext in wasm js pck html; do test -s "build/index.$ext"; done
+cp docs/citizens/SOURCES.md docs/citizens/*license.txt build/
