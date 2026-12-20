@@ -12,7 +12,8 @@ from pathlib import Path
 import shapely as sh
 from shapely.ops import polygonize
 from backdrop import bake
-from passages import Route, Vault, crossings, lines
+from streets import Border, street_grid
+from passages import Route, Vault, courtyard_links, crossings, lines
 
 base = Path(__file__).parent
 default = "30.31952,59.932005,30.32848,59.936495"
@@ -22,9 +23,10 @@ lat, lon = (south + north) / 2, (west + east) / 2
 dx, dz = 111320 * math.cos(math.radians(lat)), 111412
 width, depth = (east - west) * dx, (north - south) * dz
 frame = sh.box(-width / 2, -depth / 2, width / 2, depth / 2)
-root = ET.parse(
-    sys.argv[2] if len(sys.argv) > 2 else gzip.open(base / "district.osm.gz")
-)
+source = Path(sys.argv[2]) if len(sys.argv)>2 else base / "district.osm.gz"
+root = ET.parse(gzip.open(source) if source.suffix == ".gz" else source)
+output = Path(sys.argv[3]) if len(sys.argv)>3 else base / "demo"
+output.mkdir(parents=True, exist_ok=True)
 nodes = {
     n.get("id"): ((float(n.get("lon")) - lon) * dx, (lat - float(n.get("lat"))) * dz)
     for n in root.findall("node")
@@ -67,7 +69,9 @@ sizes = dict(
     footway=2.8,
 )
 routes = []
+services = []
 public = []
+boulevards = []
 wood = []
 for w in root.findall("way"):
     t = tags(w)
@@ -83,11 +87,15 @@ for w in root.findall("way"):
                 and kind!="steps" and t.get("bridge")!="yes"):
             mode="walk" if kind in ("footway","path","pedestrian") else "road"
             routes.append(Route(w.get("id"),line,size,mode,t.get("tunnel",t.get("covered",""))))
+            if kind == "service" and not routes[-1].tag and 3 <= size <= 5:
+                services.append(routes[-1])
         path = line.buffer(size / 2, quad_segs=3)
         (walks if kind in ("footway", "steps", "path", "pedestrian") else roads).append(
             path
         )
         if kind in ("primary", "secondary"):
+            boulevards.append(path)
+        if kind == "primary":
             wood.append(path)
         if sizes[kind] >= 5:
             public.append(path)
@@ -176,13 +184,14 @@ def tri(a, b, c, color, normal=(0, 1, 0)):
         buf.extend(pack(x, y, z, *normal, u, v, color))
 
 
-def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None, vault=None):
+def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None, vault=None, project=None):
     for p in parts(g.intersection(frame)):
         for f in (
             sh.constrained_delaunay_triangles(p).geoms if color is not None else []
         ):
             points = sh.orient_polygons(f).exterior.coords[:3]
-            tri(*[(x, y, z, x, z) for x, z in points], color)
+            uv = project(points) if project else points
+            tri(*[(x, y, z, u, v) for (x,z), (u,v) in zip(points, uv)], color)
         if bottom is None:
             continue
         street = frontage(p, y, floors, *spec, vault) if spec else None
@@ -204,6 +213,27 @@ def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None, vault=Non
                     face = wall & 0xFFFFFF
                 tri(a, b, c, face, normal)
                 tri(c, d, a, face, normal)
+
+
+def untrimmed(points):
+    """Constant UV setback for turf away from paths, including tree pits."""
+    return [(.24, 0.)] * len(points)
+
+
+def clipped_lawn(patch):
+    # The 16 mm exposed earth face belongs to the visual mesh. Keep the
+    # original levels and footprints of the walking surfaces on both sides.
+    slab(patch, .162, None, .146, 0x96E593F)
+    # Only the verge needs a distance ramp. Measuring on the original
+    # triangulation would give zero even in the middle of a broad lawn.
+    inner = patch.buffer(-.24, quad_segs=1)
+    edge = patch.boundary
+
+    def setback(points):
+        return [(edge.distance(sh.Point(p)), 0.) for p in points]
+
+    slab(patch.difference(inner), .162, 0xB929752, project=setback)
+    slab(inner, .162, 0xB929752, project=untrimmed)
 
 
 def crop(items):
@@ -338,10 +368,15 @@ def frontage(p, h, floors, style, seed, vault):
     return sh.union_all([r[0] for r in runs]).buffer(0.05)
 
 
+built = sh.union_all([a for a, t in houses])
+for link in courtyard_links(built, routes, services, frame):
+    print("Inferred courtyard gate", link.osm)
+    routes.append(link)
+    roads.append(link.line.buffer(link.width / 2, quad_segs=3))
 water, deck, road = map(crop, (waters, bridges, roads))
+if water.is_empty: water = sh.Polygon()
 land = frame.difference(water)
 avenues = sh.union_all(public)
-built = sh.union_all([a for a, t in houses])
 # Join the carriageways before offsetting. No kerbs across junctions.
 axes_road = road
 road = (
@@ -356,27 +391,42 @@ parks = crop(green).intersection(land).difference(road.union(walk))
 slab(land, 0, None, -2, 0x9927673)
 slab(water, -1.6, 0x22C626F)
 slab(deck, 0.023, None, -0.55, 0x9927673)
-slab(parks, 0.162, 0xBA1A45C)
-# 14 cm granite riser, 24 cm cap, 30 cm cobbled channel.
-slab(dry.difference(road).difference(parks), 0.146, 0x1CDB9A5)
-timber = sh.union_all(wood).intersection(road)
-slab(road.difference(timber), 0.03, 0x7807B7A)
-slab(timber, 0.03, 0xC897B72)
-kerb = road.boundary.difference(frame.boundary.buffer(0.18)).simplify(0.18)
-slab(
-    kerb.buffer(0.12, quad_segs=1).intersection(dry), 0.174, 0xDC1AF9D, 0.02, 0xD908179
-)
-slab(road.difference(road.buffer(-0.43, quad_segs=1)).simplify(0.09), 0.048, 0xE635F60)
+# One shared edge for the flags, cap, granite face, gutter and carriageway.
+# Adjacent pieces meet flush instead of overlapping the road at corners.
+grid = street_grid(routes, frame)
+kerb = road.boundary.difference(frame.boundary.buffer(.001))
+border = Border(kerb)
+cap = kerb.buffer(.215, quad_segs=2).intersection(dry).difference(road)
+gutter = kerb.buffer(.285, quad_segs=2).intersection(road)
+pavement = dry.difference(road).difference(parks).difference(cap)
+for patch in parts(parks.difference(cap)):
+    clipped_lawn(patch)
+# Keep gravel between lawns and end it before stone street approaches.
+gravel = walk.intersection(parks.buffer(2.2)).difference(built.buffer(3)).intersection(pavement)
+gravel = gravel.difference(road.buffer(1.65))
+slab(gravel, .146, 0xFBFA582, project=grid)
+slab(pavement.difference(gravel), .146, 0x1B2A38E, project=grid)
+slab(cap, .146, 0xDA1988A, project=border)
+border.faces(tri, .146, .03, road)
+slab(gutter, .03, 0xE837A70, project=border)
+# Keep crossings on the same stone courses. Reserve round fieldstone for
+# service yards and wood blocks for primary boulevards (e.g. Nevsky).
+carriageway = road.difference(gutter)
+timber = sh.union_all(wood).intersection(carriageway)
+setts = avenues.intersection(carriageway).difference(timber)
+slab(carriageway.difference(timber).difference(setts), .03, 0x10998871, project=grid)
+slab(setts, .03, 0x78F847A, project=grid)
+slab(timber, .03, 0xC897B72, project=grid)
 for line in sh.get_parts(kerb):
-    for i in range(int(line.length / 24)):
-        d = 12 + i * 24
+    for i in range(int(line.length / 32)):
+        d = 16 + i * 32
         a, b = line.interpolate(d), line.interpolate(d + 0.5)
         for side in (-1, 1):
             q = sh.Point(
-                a.x + side * (b.y - a.y) * 0.56, a.y - side * (b.x - a.x) * 0.56
+                a.x + side * (b.y - a.y) * .285, a.y - side * (b.x - a.x) * .285
             )
-            if road.contains(q) and road.boundary.distance(q) > 0.23:
-                instance("drain", q.x, 0.052, q.y, math.atan2(a.y - b.y, b.x - a.x))
+            if gutter.contains(q.buffer(.12)):
+                instance("drain", q.x, 0.03, q.y, math.atan2(a.y - b.y, b.x - a.x))
                 break
 # Stratified sampling of the supplied wall palette by footprint, not facade area.
 palette = [
@@ -466,15 +516,15 @@ for area, t in visible:
 
 if bounds == default:
     assert {row[0] for row in struct.iter_unpack("<Iff", anchors)} == {1, 2}
-(base / "demo/landmarks.bin").write_bytes(anchors)
+(output / "landmarks.bin").write_bytes(anchors)
 # Reuse Blender exports without tracking a second copy in the Web project.
 assets = base / "demo/kazan_parts"
 assets.mkdir(exist_ok=True)
 for part in ("dome", "pediment", "capital", "pavilion"):
     shutil.copyfile(base.parent / f"game/assets/nevsky/{part}.glb", assets / f"{part}.glb")
 
-(base / "demo/portals.bin").write_bytes(exclusions)
-(base / "demo/probes.bin").write_bytes(probes)
+(output / "portals.bin").write_bytes(exclusions)
+(output / "probes.bin").write_bytes(probes)
 clearance = sh.union_all(cutouts)
 print("Passage segments",len(passages),"service",sum(r[1]=="road" for r in passages),
       "buildings with vaults",len(cutouts))
@@ -601,6 +651,28 @@ def place(k, pt, angle, r, ground=0.146):
     return True
 
 
+# A second row on the road side of boulevard paths. Follow the outside
+# verge of the mapped carriageway, leaving junctions and crossings open.
+if "--avenue-trees" in sys.argv:
+    verges = parks.buffer(-.38).difference(
+        built.buffer(3.4).union(walk.buffer(.65)).union(road.buffer(1.75))
+    )
+    existing = [sh.Point(x, z) for kind in ("tree", "linden")
+                for x, _, z, _, _ in (struct.unpack("<5f", tr) for tr in props[kind])]
+    boulevard = sh.union_all(boulevards).intersection(road)
+    edges = sh.union_all([boulevard.buffer(d).boundary for d in (2.35, 4.65)])
+    for line in lines(edges.intersection(verges)):
+        if line.length < 6:
+            continue
+        count_in_row = 1 + int((line.length - 6) / 8.5)
+        for i in range(count_in_row):
+            pt = line.interpolate((line.length - (count_in_row - 1)*8.5)/2 + i*8.5)
+            if any(pt.distance(other)<5.5 for other in existing):
+                continue
+            if place("linden" if trees%3 else "tree", pt, trees*2.4, 1.65, .15):
+                existing.append(pt)
+                trees += 1
+
 # Centre circular parterres on open grass. Low hedges follow path tangents.
 for lawn_piece in parts(parks.difference(built).buffer(-1.3, quad_segs=2)):
     if lawn_piece.area < 5:
@@ -631,7 +703,7 @@ for segment in sh.get_parts(bank):
                 and water.distance(q) > 5
             ):
                 if place("linden", q, i * 2.7, 2.4):
-                    slab(q.buffer(1.2, quad_segs=3), 0.158, 0xB726342)
+                    slab(q.buffer(1.2, quad_segs=3), 0.158, 0xB726342, project=untrimmed)
                     trees += 1
 for tr in fronts:
     x, z, a, w, h, f, style, seed, side = struct.unpack("<5f4I", tr)
@@ -714,7 +786,7 @@ def reflection_map():
     return struct.pack("<II", nx, nz) + image.tobytes()
 
 
-(base / "demo/district.bin").write_bytes(
+(output / "district.bin").write_bytes(
     struct.pack("<6f", width, depth, *view)
     + struct.pack("<I", len(fronts))
     + b"".join(fronts)
@@ -727,7 +799,7 @@ def reflection_map():
 
 print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
 
-bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412)
+bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412, output, Path(sys.argv[4]) if len(sys.argv)>4 else base / "horizon.json.gz")
 
 # Vertical collision curtains retain courtyard rings and bridge openings.
 def outline(shape):
@@ -741,4 +813,4 @@ for edge_type, shape in enumerate((sh.union_all(obstacles), water.difference(dec
     for (x,z), (u,v) in outline(shape.simplify(.06)):
         if math.hypot(u-x,v-z) > .001:
             edges.extend(struct.pack("<I4f", edge_type, x,z,u,v))
-(base / "demo/barriers.bin").write_bytes(edges)
+(output / "barriers.bin").write_bytes(edges)

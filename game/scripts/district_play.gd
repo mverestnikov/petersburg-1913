@@ -2,6 +2,10 @@ extends "res://scripts/main.gd"
 
 const District = preload("res://district/main.gd")
 var district := District.new()
+@export var island := false
+
+func data_path(file_name: String) -> String:
+	return "res://district/"+district.prefix+file_name
 var promenade := preload("res://scripts/promenade.gd").new()
 var walls := StaticBody3D.new()
 var footing := StaticBody3D.new()
@@ -15,7 +19,7 @@ const SHOULDER := 3
 var preset := 1
 var zoom := 14.0
 var gait := 0.
-var actor := preload("res://scripts/walker.gd").new()
+var actor := preload("res://scripts/citizen.gd").new()
 var foreground := preload("res://scripts/foreground.gd").new()
 var follow: Vector3
 
@@ -27,7 +31,7 @@ var free_fov := 33.
 var boom := 14.
 
 func read_passages() -> void:
-	var file := FileAccess.open("res://district/probes.bin",FileAccess.READ)
+	var file := FileAccess.open(data_path("probes.bin"),FileAccess.READ)
 	while file.get_position()<file.get_length():
 		file.get_32() # OSM id
 		var count := file.get_32()
@@ -57,6 +61,9 @@ func spawn_visual() -> void:
 	player.add_child(actor)
 
 func _ready() -> void:
+	if OS.has_feature("web"):
+		island = str(JavaScriptBridge.get_interface("location").hash).get_slice("/",0)=="#vo"
+	if island: district.prefix="vo_"
 	district.playable = true
 	add_child(district)
 	foreground.setup(district.fade_batches)
@@ -66,7 +73,11 @@ func _ready() -> void:
 	district.camera.environment.ambient_light_energy = .59
 	install_collision()
 	add_child(promenade)
-	promenade.populate(singer_frame)
+	if island:
+		promenade.populate_island()
+		hud.island=true
+	else:
+		promenade.populate(singer_frame)
 	read_passages()
 	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
@@ -80,7 +91,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(frame_view)
 	frame_view()
 	camera.near = .14
-	camera.far = 155
+	camera.far = 540 if island else 155
 	add_child(camera)
 	camera.make_current()
 	hud.district_mode = true
@@ -94,19 +105,59 @@ func _ready() -> void:
 		window.addEventListener("hashchange",hash_change)
 		open_view(str(window.location.hash))
 	else:
-		open_view("")
+		open_view("#vo" if island else "")
 	print("District playable")
 
 var hash_change: JavaScriptObject
 
 func on_hash_change(_args: Array) -> void:
-	open_view(str(JavaScriptBridge.get_interface("location").hash))
+	var location := JavaScriptBridge.get_interface("location")
+	var fragment := str(location.hash)
+	if (fragment.get_slice("/",0)=="#vo")!=island:
+		location.reload()
+	else:
+		open_view(fragment)
+
+# Index also selects the matching pigment and edge response in the shaders.
+const STUDIES := {
+	"gouache": {"index":0., "altitude":29., "island":-91., "nevsky":-39.,
+		"sun":"ffe1be", "energy":.83, "shadow":.76, "sky":"bdcdeb", "fog":"d3c7c1", "density":.00133},
+	"print": {"index":1., "altitude":37., "island":-78., "nevsky":-57.,
+		"sun":"fff3d4", "energy":.92, "shadow":.86, "sky":"b6d5eb", "fog":"c2cfdb", "density":.00113},
+	"evening": {"index":2., "altitude":18., "island":-122., "nevsky":-25.,
+		"sun":"ffbe91", "energy":.97, "shadow":.75, "sky":"d1bfd6", "fog":"f2b29a", "density":.00188},
+}
+
+# The last URL segment selects a study without changing the route or camera.
+func set_light(study: String) -> void:
+	var look: Dictionary = STUDIES.get(study,STUDIES.gouache)
+	RenderingServer.global_shader_parameter_set("city_look",look.index)
+	var key := district.sun
+	key.rotation_degrees = Vector3(-look.altitude,look.island if island else look.nevsky,0.)
+	key.light_color = Color(look.sun)
+	key.light_energy = look.energy
+	key.shadow_opacity = look.shadow
+	camera.environment.ambient_light_color = Color(look.sky)
+	camera.environment.fog_light_color = Color(look.fog)
+	camera.environment.fog_density = look.density
 
 # Stable, shareable camera links. Routes are independent of input and physics.
 func open_view(fragment: String) -> void:
 	var route := fragment.trim_prefix("#").get_slice("/",0)
 	var view := fragment.get_slice("/",1).to_int()
 	match route:
+		"vo":
+			player.position=Vector3(-27.6,.146,32.)
+			camera_heading=-59
+			if fragment.get_slice("/",2)=="shops":
+				player.position=Vector3(-81,.146,79.7)
+				camera_heading=-104
+			elif fragment.get_slice("/",2)=="gate":
+				player.position=Vector3(-82.5,.03,87)
+				camera_heading=-149
+			elif fragment.get_slice("/",2)=="corner":
+				player.position=Vector3(-76.55,.03,37.2)
+				camera_heading=100
 		"start","":
 			player.position=Vector3(110,.146,-144)
 			camera_heading=26
@@ -147,12 +198,12 @@ func open_view(fragment: String) -> void:
 		_:
 			if camera.position.is_zero_approx(): open_view("#start")
 			return
+	set_light(fragment.get_slice("/",3))
 	choose_view(view-1 if view>=1 and view<=VIEWS.size() else 1)
 	player.velocity=Vector3.ZERO
 	hero.rotation=Vector3.ZERO
 	gait=0.
-	phase=0.
-	actor.pose(0.,0.,0.)
+	actor.move_pose(0.,0.,1./60)
 	yaw = camera_heading
 	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
@@ -173,7 +224,7 @@ func install_collision() -> void:
 	var surface := CollisionShape3D.new()
 	surface.shape = district.surface_mesh.create_trimesh_shape()
 	footing.add_child(surface)
-	var file := FileAccess.open("res://district/barriers.bin",FileAccess.READ)
+	var file := FileAccess.open(data_path("barriers.bin"),FileAccess.READ)
 	for tr: Transform3D in district.street_solids:
 		block(tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
 	var faces := PackedVector3Array()
@@ -197,7 +248,8 @@ func install_collision() -> void:
 	var barrier := CollisionShape3D.new()
 	barrier.shape = shape
 	walls.add_child(barrier)
-	file = FileAccess.open("res://district/landmarks.bin",FileAccess.READ)
+	if island: return
+	file = FileAccess.open(data_path("landmarks.bin"),FileAccess.READ)
 	while file.get_position()<file.get_length():
 		var kind := file.get_32()
 		var origin := Vector3(file.get_float(),0,file.get_float())
@@ -259,9 +311,10 @@ func _exit_tree() -> void:
 	if hash_change:
 		JavaScriptBridge.get_interface("window").removeEventListener("hashchange",hash_change)
 
-func walk(v: Vector2,run: bool,dt: float) -> void:
+func walk(v: Vector2,run: bool,dt: float,accelerate := false) -> void:
 	var old := player.position
-	player.velocity = direction(v.limit_length())*(5. if run else 1.8)
+	var desired := direction(v.limit_length())*(5. if run else 1.8)
+	player.velocity = player.velocity.move_toward(desired,dt*19.) if accelerate else desired
 	player.move_and_slide()
 	var p := player.position
 	var ray := PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.6,p-Vector3.UP*2,4)
@@ -278,9 +331,8 @@ func walk(v: Vector2,run: bool,dt: float) -> void:
 	if speed>.01:
 		turn=angle_difference(hero.rotation.y,atan2(motion.x,motion.z))
 		hero.rotation.y += turn*(1.-exp(-13.*dt))
-		phase += motion.length()*lerpf(4.25,2.52,smoothstep(2.,5.,speed))
 	gait=lerpf(gait,speed,1.-exp(-14.*dt))
-	actor.pose(phase,gait,turn)
+	actor.move_pose(speed,turn,dt)
 
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
@@ -325,7 +377,7 @@ func _physics_process(dt: float) -> void:
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt)
+	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt,true)
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position

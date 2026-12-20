@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, ambient_light_disabled, specular_disabled;
 
+uniform sampler2D relief : filter_linear_mipmap, repeat_disable;
 uniform sampler2D shore : filter_linear, repeat_disable;
 uniform vec2 extent;
 #include "res://finish.gdshaderinc"
@@ -99,6 +100,8 @@ vec3 canal(vec2 uv) {
 	return water*mix(.52,1.,smoothstep(.0,.16,d));
 }
 
+#include "res://paint.gdshaderinc"
+
 void fragment() {
 	vec3 c=COLOR.rgb;
 	int kind=int(round(COLOR.a*255.));
@@ -107,7 +110,8 @@ void fragment() {
 	} else if(kind==223) {
 		c*=.13+1.24*texture(masonry,elevation()/vec2(1.68,1.28)).b;
 	} else if(kind==0) {
-		c=render_coat(c);
+		float contact = texture(relief,UV2).r;
+		c=render_coat(c)*(1.-contact*vec3(.39,.368,.325));
 	} else if(kind==1 || kind==9) {
 		vec2 uv=UV*((kind==9 ? vec2(.66,2.1) : vec2(.87,1.47)));
 		if(kind==9) {
@@ -124,16 +128,10 @@ void fragment() {
 		c=standing_seam(c);
 	}
 	// A cool fill keeps shaded walls readable. Water has its own palette.
-	EMISSION=c*vec3(.447,.485,.613)+vec3(.037,.029,.052);
-	ALBEDO=c;
+	ALBEDO=pigment(c);
+	EMISSION=skylight(ALBEDO,axis.y);
 	if(kind==2) {
 		EMISSION=canal(UV);
 		ALBEDO=vec3(0.);
 	}
-}
-
-void light() {
-	float n=dot(NORMAL,LIGHT);
-	float band=.224*smoothstep(.02,.16,n)+.139*smoothstep(.3,.66,n);
-	DIFFUSE_LIGHT+=ATTENUATION*band*vec3(1.,.876,.646);
 }

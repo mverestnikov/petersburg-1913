@@ -5,6 +5,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var game: Node3D = load("res://scenes/main.tscn").instantiate()
+	game.island = "vo" in OS.get_cmdline_user_args()
 	root.add_child(game)
 	await physics_frame
 	await physics_frame
@@ -16,7 +17,21 @@ func run() -> void:
 	query.shape=shape
 	query.collision_mask=2
 	var failures: int = 0
+	var styles := {}
+	var libraries := {0:game.actor.library}
 	for r in game.promenade.routes:
+		styles[r.model.style]=true
+		var actor = r.model
+		var player = actor.tree.get_node(actor.tree.anim_player)
+		var group := 2 if actor.outfit in [2,5] else 0
+		if not libraries.has(group):
+			libraries[group]=actor.library
+		if not actor.tree.active or player.get_animation_library("")!=libraries[group]:
+			push_error("Expected shared animation library")
+			failures+=1
+		if actor.skeleton.find_bone("pelvis")<0 or actor.skeleton.find_bone("foot_l")<0:
+			push_error("Missing locomotion bones")
+			failures+=1
 		var bad: Array[Vector3] = []
 		for i in 121:
 			var p: Vector3 = r.a.lerp(r.b,i/120.)
@@ -29,4 +44,17 @@ func run() -> void:
 			failures+=1
 		else:
 			print("PASS ",r.a)
+	if libraries.size()!=2 or libraries[0]==libraries[2]:
+		push_error("Expected separate libraries for the two bind poses")
+		failures+=1
+	for frame in 36:
+		await physics_frame
+	for r in game.promenade.routes:
+		if r.model.seated: continue
+		var distance_per_second: float = r.model.cadence*r.model.walk_speed
+		if absf(distance_per_second-r.speed)>.01 or r.model.blend<.999:
+			push_error("Stride mismatch on route from %s" % r.a)
+			failures+=1
+	if styles.size()!=5 or game.promenade.routes.size()!=(5 if game.island else 10):
+		failures+=1
 	quit(failures)

@@ -1,6 +1,7 @@
 """Stage the same Godot district under the game's resource root."""
 from pathlib import Path
 import shutil
+from hashlib import md5
 
 base = Path(__file__).parent
 out = base.parent / "game/district"
@@ -16,6 +17,25 @@ for path in (base / "demo").iterdir():
     elif path.suffix in (".bin", ".png"):
         shutil.copyfile(path, dest)
 
-# Mirror the atlas import settings so a clean build also filters distant leaves.
-atlas = (base / "demo/foliage.png.import").read_text()
-(out / "foliage.png.import").write_text(atlas.replace("res://foliage.png", "res://district/foliage.png"))
+# The packed alpha channel is data. Keep it intact and generate mipmaps in both projects.
+for settings in (base / "demo").glob("*.png.import"):
+    atlas = settings.read_text()
+    src = f"res://{settings.stem}"
+    dest = f"res://district/{settings.stem}"
+    # The editor names .ctex files after the resource path, including the folder.
+    atlas = atlas.replace(md5(src.encode()).hexdigest(), md5(dest.encode()).hexdigest())
+    (out / settings.name).write_text(atlas.replace(src, dest))
+
+# Ship both crops with one set of meshes, shaders and character animations.
+import subprocess
+import sys
+import tempfile
+
+source = base / "bolshoy.osm.gz"
+with tempfile.TemporaryDirectory() as tmp:
+    horizon = Path(tmp) / "horizon.json.gz"
+    subprocess.run([sys.executable, base / "horizon.py", "--extract", source, horizon], check=True)
+    subprocess.run([sys.executable, base / "generate.py",
+                    "30.27445,59.93635,30.27925,59.93835", source, tmp, horizon, "--avenue-trees"], check=True)
+    for data in Path(tmp).glob("*.bin"):
+        shutil.copyfile(data, out / ("vo_" + data.name))

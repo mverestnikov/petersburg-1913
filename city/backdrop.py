@@ -4,7 +4,7 @@ import json, gzip, math, struct
 import shapely as sh
 
 
-def bake(base, frame, lon, lat, dx, dz):
+def bake(base, frame, lon, lat, dx, dz, output=None, source=None):
     vertices = {}
     indices = bytearray()
 
@@ -26,8 +26,42 @@ def bake(base, frame, lon, lat, dx, dz):
 
     margin = frame.buffer(510, quad_segs=5).difference(frame)
     plane(frame.buffer(1700, quad_segs=4).difference(frame), -0.18, 0xB7A69A)
+    def strip(ring, bottom, top, colour):
+        for a, b in zip(ring.coords, ring.coords[1:]):
+            for x, z, y in ((*a,bottom), (*b,bottom), (*b,top),
+                            (*b,top), (*a,top), (*a,bottom)):
+                vertex(x, y, z, colour)
+
+    def roof(part, y, k):
+        # A low hip, a projecting fascia and a stack only on the nearest ring.
+        metal = (0x55596A, 0x495C61, 0x785052, 0x545669)[k % 4]
+        if part.distance(frame) > 85 or part.area < 60:
+            plane(part, y, metal)
+            return
+        outline = part.buffer(.28, join_style="mitre", mitre_limit=2).intersection(margin)
+        ridge = outline.buffer(-3.3, join_style="mitre", mitre_limit=2)
+        top = y + (1.7, 2.4, 2.9)[k % 3]
+        for poly in pieces(outline):
+            strip(sh.orient_polygons(poly).exterior, y-.16, y+.14, 0xC5B6A3)
+        for poly in pieces(outline.difference(ridge)):
+            for tri in sh.constrained_delaunay_triangles(poly).geoms:
+                points = sh.orient_polygons(tri).exterior.coords[:3]
+                for x, z in points:
+                    high = not ridge.is_empty and ridge.boundary.distance(sh.Point(x,z)) < .001
+                    vertex(x, top if high else y+.14, z, metal)
+        for cap in pieces(ridge):
+            plane(cap, top, metal)
+            if cap.area < 24:
+                continue
+            centre = cap.representative_point()
+            if centre.distance(cap.boundary) < .8:
+                continue
+            stack = sh.box(centre.x-.45, centre.y-.3, centre.x+.45, centre.y+.3)
+            strip(stack.exterior, top, top+1.24, 0x806860)
+            plane(stack, top+1.24, 0x453A42)
+
     count = 0
-    for kind, levels, pts in json.load(gzip.open(base / "horizon.json.gz")):
+    for kind, levels, pts in json.load(gzip.open(source or base / "horizon.json.gz")):
         p = [((x - lon) * dx, (lat - z) * dz) for x, z in pts]
         if kind != "b":
             line = sh.LineString(p).simplify(1)
@@ -43,7 +77,7 @@ def bake(base, frame, lon, lat, dx, dz):
                 plane(
                     part,
                     -0.13 if kind == "w" else -0.07,
-                    0x537985 if kind == "w" else 0x756E72,
+                    0x537985 if kind == "w" else 0x847B77,
                 )
             continue
         shape = sh.Polygon(p).buffer(0)
@@ -57,27 +91,31 @@ def bake(base, frame, lon, lat, dx, dz):
         height = floors * 3.8
         k = round(shape.area)
         for part in pieces(
-            shape.simplify(1.1 if shape.distance(frame) < 95 else 3.6).intersection(
+            shape.simplify(.4 if shape.distance(frame) < 85 else 3.6).intersection(
                 margin
             )
         ):
             if part.area < 4:
                 continue
             count += 1
-            plane(part, height, [0x676772, 0x637975, 0x93685A][k % 3])
+            roof(part, height, k)
             coords = sh.orient_polygons(part).exterior.coords
             for a, b in zip(coords, coords[1:]):
                 length = math.dist(a, b)
                 if length < 0.01:
                     continue
-                shade = 0.68 + 0.3 * max(
-                    0.0, ((b[1] - a[1]) * 0.63 + (a[0] - b[0]) * 0.77) / length
+                # UV.y is constant over a face: store its height and family,
+                # leaving the shader to recover the floor from world Y.
+                style = k % 3
+                bays = round(length / (3.15, 3.5, 3.7)[style]) if length >= 2.4 else 0
+                shade = 0.60 + 0.28 * max(
+                    0.0, ((a[1] - b[1]) * 0.63 + (a[0] - b[0]) * 0.77) / length
                 )
                 wall = [0xE3C681, 0xC5B29A, 0xD4BC98, 0xE5D9BE, 0xC89B98, 0x8C9FAB][
                     k % 6
                 ]
                 c = sum(
-                    round(((wall >> bit) & 255) * shade) << bit for bit in (0, 8, 16)
+                    round(((wall >> bit) & 255) * shade + (3 if bit else 21)) << bit for bit in (0, 8, 16)
                 )
                 for i in [0, 1, 2, 2, 3, 0]:
                     x, z = b if i in (1, 2) else a
@@ -86,10 +124,10 @@ def bake(base, frame, lon, lat, dx, dz):
                         height if i > 1 else -0.25,
                         z,
                         c,
-                        max(1, round(length / 3.3)) if i in (1, 2) else 0,
-                        floors if i > 1 else 0,
+                        bays if i in (1, 2) else 0,
+                        floors + 16 * style,
                     )
     print(count, "background parts", len(indices) // 12, "background triangles")
-    (base / "demo/horizon.bin").write_bytes(
+    ((output or base / "demo") / "horizon.bin").write_bytes(
         struct.pack("<I", len(vertices)) + b"".join(vertices) + indices
     )
