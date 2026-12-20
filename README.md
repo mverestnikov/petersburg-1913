@@ -8,6 +8,8 @@
 
 [Три варианта света и портреты горожан](docs/illustration/README.md) · Сравнить один ракурс можно по адресам `#vo/4/shops/gouache`, `#vo/4/shops/print` и `#vo/4/shops/evening`.
 
+[Материалы для маршрута Стрелка → Невский через Дворцовый мост](docs/research/strelka-nevsky/README.md)
+
 ## Управление
 
 - WASD или стрелки — движение относительно камеры, Shift — бег.
