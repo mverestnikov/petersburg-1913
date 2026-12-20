@@ -18,14 +18,13 @@ for path in (base / "demo").iterdir():
         shutil.copyfile(path, dest)
 
 # The packed alpha channel is data. Keep it intact and generate mipmaps in both projects.
-for name in ("foliage", "paving"):
-    path = f"{name}.png.import"
-    atlas = (base / "demo" / path).read_text()
-    src = f"res://{name}.png"
-    dest = f"res://district/{name}.png"
+for settings in (base / "demo").glob("*.png.import"):
+    atlas = settings.read_text()
+    src = f"res://{settings.stem}"
+    dest = f"res://district/{settings.stem}"
     # The editor names .ctex files after the resource path, including the folder.
     atlas = atlas.replace(md5(src.encode()).hexdigest(), md5(dest.encode()).hexdigest())
-    (out / path).write_text(atlas.replace(src, dest))
+    (out / settings.name).write_text(atlas.replace(src, dest))
 
 # Ship both crops with one set of meshes, shaders and character animations.
 import subprocess

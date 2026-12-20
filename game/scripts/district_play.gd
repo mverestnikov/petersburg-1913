@@ -118,6 +118,29 @@ func on_hash_change(_args: Array) -> void:
 	else:
 		open_view(fragment)
 
+# Index also selects the matching pigment and edge response in the shaders.
+const STUDIES := {
+	"gouache": {"index":0., "altitude":29., "island":-91., "nevsky":-39.,
+		"sun":"ffe1be", "energy":.83, "shadow":.76, "sky":"bdcdeb", "fog":"d3c7c1", "density":.00133},
+	"print": {"index":1., "altitude":37., "island":-78., "nevsky":-57.,
+		"sun":"fff3d4", "energy":.92, "shadow":.86, "sky":"b6d5eb", "fog":"c2cfdb", "density":.00113},
+	"evening": {"index":2., "altitude":18., "island":-122., "nevsky":-25.,
+		"sun":"ffbe91", "energy":.97, "shadow":.75, "sky":"d1bfd6", "fog":"f2b29a", "density":.00188},
+}
+
+# The last URL segment selects a study without changing the route or camera.
+func set_light(study: String) -> void:
+	var look: Dictionary = STUDIES.get(study,STUDIES.gouache)
+	RenderingServer.global_shader_parameter_set("city_look",look.index)
+	var key := district.sun
+	key.rotation_degrees = Vector3(-look.altitude,look.island if island else look.nevsky,0.)
+	key.light_color = Color(look.sun)
+	key.light_energy = look.energy
+	key.shadow_opacity = look.shadow
+	camera.environment.ambient_light_color = Color(look.sky)
+	camera.environment.fog_light_color = Color(look.fog)
+	camera.environment.fog_density = look.density
+
 # Stable, shareable camera links. Routes are independent of input and physics.
 func open_view(fragment: String) -> void:
 	var route := fragment.trim_prefix("#").get_slice("/",0)
@@ -126,7 +149,10 @@ func open_view(fragment: String) -> void:
 		"vo":
 			player.position=Vector3(-27.6,.146,32.)
 			camera_heading=-59
-			if fragment.get_slice("/",2)=="gate":
+			if fragment.get_slice("/",2)=="shops":
+				player.position=Vector3(-81,.146,79.7)
+				camera_heading=-104
+			elif fragment.get_slice("/",2)=="gate":
 				player.position=Vector3(-82.5,.03,87)
 				camera_heading=-149
 			elif fragment.get_slice("/",2)=="corner":
@@ -172,6 +198,7 @@ func open_view(fragment: String) -> void:
 		_:
 			if camera.position.is_zero_approx(): open_view("#start")
 			return
+	set_light(fragment.get_slice("/",3))
 	choose_view(view-1 if view>=1 and view<=VIEWS.size() else 1)
 	player.velocity=Vector3.ZERO
 	hero.rotation=Vector3.ZERO

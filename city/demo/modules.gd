@@ -10,12 +10,25 @@ const PALETTE := ["e3c681","b67f68","819f96","e5d9be","c6a063","c89b98"]
 var origin := Transform3D.IDENTITY
 var pane_transform := Transform3D.IDENTITY
 var passages: Array = []
+var ornamented := false
+var relief := preload("res://relief.gd").new()
 
 func blocked(x: float, half: float) -> bool:
 	for gap: Vector2 in passages:
 		if x+half>gap.x and x-half<gap.y:
 			return true
 	return false
+
+# Keep both returns, including between two gates in a single bay.
+func exposed(left: float,right: float) -> Array[Vector2]:
+	var spans: Array[Vector2] = [Vector2(left,right)]
+	for gap: Vector2 in passages:
+		var free: Array[Vector2] = []
+		for span: Vector2 in spans:
+			if span.x<gap.x: free.append(Vector2(span.x,minf(gap.x,span.y)))
+			if span.y>gap.y: free.append(Vector2(maxf(gap.y,span.x),span.y))
+		spans=free
+	return spans
 
 var groups: Dictionary = {}
 var surface := ShaderMaterial.new()
@@ -30,8 +43,11 @@ func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0
 		var extent := 1.7*sx
 		if kind in ["order","pilaster"]: extent=.46*sx
 		if kind=="corner": extent=2.2
+		if kind=="drainpipe": extent=.15
+		if kind=="pier": extent=sx*.5
 		if blocked(x,extent) or (kind=="belt" and y<4.47):
 			return
+	relief.place(kind,x,y,sx,sy)
 	if not groups.has(kind):
 		groups[kind]=[]
 	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
@@ -48,6 +64,7 @@ func flush() -> void:
 				continue
 			brush.index()
 			var model := brush.commit()
+			relief.model(kind,model.get_aabb())
 			model.surface_set_material(0,surface)
 			if not detail and kind in PANELS:
 				for tr: Transform3D in groups[kind]:
@@ -78,9 +95,9 @@ func flush() -> void:
 				node.multimesh=batch
 				if detail:
 					node.visibility_range_end=70
-				elif kind in ["stack","sky","pilaster","order","shade","base","stone","frieze","belt"]:
+				elif kind in ["stack","sky","pilaster","order","shade","claret","moss","pier","stringcourse","base","stone","frieze","belt"]:
 					node.visibility_range_end=145
-				if detail or kind not in ["lantern","corner","shade","pediment","crown"]:
+				if detail or kind not in ["lantern","corner","shade","moss","claret","pediment","crown"]:
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
 	for tile: Vector2i in glazing:
@@ -157,8 +174,78 @@ func rosette(x: float,y: float,z: float) -> void:
 		piece(x+.12*sin(a),y+.12*cos(a),z,.09,.19,.085,CREAM,0,a)
 	piece(x,y,z+.04,.07,.07,.07,GOLD,1)
 
+# Profile of a scalloped canvas valance, with a folded brass-coloured hem.
+func valance(x: float,dy: float,color: String) -> void:
+	for i in 6:
+		var u := float(i)/6.
+		var v := float(i+1)/6.
+		var a := Vector3(x+(u-.5)*.42,dy,1.22)
+		var b := Vector3(x+(v-.5)*.42,dy,1.22)
+		var c := b-Vector3.UP*(.115+sin(PI*v)*.085)
+		var d := a-Vector3.UP*(.115+sin(PI*u)*.085)
+		brush.set_normal(Vector3.BACK)
+		brush.set_color(Color(color))
+		for p: Vector3 in [a,b,c,c,d,a]:
+			brush.add_vertex(p)
+		brush.set_color(Color("dcaf68"))
+		for p: Vector3 in [d,c,c-Vector3.UP*.021,c-Vector3.UP*.021,d-Vector3.UP*.021,d]:
+			brush.add_vertex(p)
+
 func make(kind: String,detail: bool) -> bool:
 	match kind:
+		"pier":
+			if detail: return false
+			# Narrow piers continue the shop plinth up to the vault jamb.
+			piece(0,1.88,.014,1.,3.76,.062,"bca692eb")
+			piece(0,.27,.078,1.,.51,.125,"81736aeb")
+			piece(0,.54,.139,1.,.075,.18,SHADE)
+			for s in [-1,1]:
+				piece(s*.43,1.96,.091,.085,2.77,.12,CREAM)
+			piece(0,3.54,.102,1.,.22,.22,CREAM)
+			piece(0,3.38,.074,.92,.097,.14,SHADE)
+		"apron":
+			if not detail: return false
+			# Recessed panel and a pair of fluted brackets below each tall opening.
+			piece(0,.17,.08,2.38,.19,.19,"506563")
+			piece(0,.16,.18,2.04,.074,.046,"ab9668")
+			for s in [-1,1]:
+				piece(s*1.04,.164,.203,.19,.233,.164,BRONZE)
+				piece(s*1.04,.167,.298,.092,.092,.027,GOLD,0,PI*.25)
+		"drainpipe":
+			if not detail: return false
+			band(0,.31,.36,.078,3.52,.072,"42555a",8)
+			band(0,.31,3.52,.072,3.76,.15,"637575",8)
+			for y: float in [.41,1.14,2.36,3.51]:
+				band(0,.31,y,.091,y+.056,.091,"2d393f",8)
+			beam(Vector3(0,.36,.31),Vector3(0,.22,.46),.139,"465558")
+		"porch":
+			if not detail: return false
+			for s in [-1,1]:
+				var x: float = s*1.14
+				piece(x,1.62,.175,.21,2.96,.34,"cebfa4")
+				piece(x,.33,.204,.31,.5,.46,SHADE)
+				piece(x,3.07,.2,.39,.19,.41,CREAM)
+				beam(Vector3(x,2.56,.31),Vector3(x,2.56,.78),.054,IRON)
+				beam(Vector3(x,2.25,.31),Vector3(x,2.56,.68),.044,IRON)
+				band(x,.73,2.54,.056,2.65,.133,IRON,6)
+				band(x,.73,2.65,.124,2.93,.167,"ffe4a8",6)
+				band(x,.73,2.93,.193,3.07,.041,IRON,6)
+				for k in 6:
+					var v := Vector3(sin(k*PI/3),0,cos(k*PI/3))
+					beam(Vector3(x,2.65,.73)+v*.126,Vector3(x,2.93,.73)+v*.17,.018,IRON)
+			piece(0,3.28,.45,2.68,.083,1.04,"38454a")
+			piece(0,3.32,.972,2.68,.045,.045,GOLD)
+		"joinery":
+			if not detail: return false
+			for s in [-1,1]:
+				piece(s*1.53,1.55,.208,.185,2.88,.175,"333940")
+				piece(s*1.53,1.53,.301,.056,2.35,.037,"806741")
+				piece(s*1.53,.27,.228,.255,.32,.24,IRON)
+				piece(s*1.53,2.78,.23,.27,.19,.24,GOLD)
+			piece(0,.245,.21,2.92,.17,.23,"493632")
+			piece(0,2.91,.191,3.33,.142,.34,IRON)
+			piece(0,2.954,.37,3.33,.043,.045,GOLD)
+			piece(0,3.717,.187,3.38,.074,.38,IRON)
 		"base","stone","frieze":
 			if detail: return false
 			if kind=="frieze":
@@ -189,7 +276,7 @@ func make(kind: String,detail: bool) -> bool:
 				for s in [-1,1]:
 					beam(Vector3(s,2.9,.05),Vector3(s,3.34,.9),.064,IRON)
 		"display","book","bread","tea","chemist","flowers","clock","fabric","coffee":
-			var wares: int = {"bread":21,"flowers":22,"fabric":23,"tea":11,"coffee":11,"clock":9,"chemist":9}.get(kind,10)
+			var wares: int = {"bread":21,"flowers":22,"fabric":23,"tea":11,"coffee":11,"clock":8,"chemist":9}.get(kind,10)
 			opening(wares,2.89,.2,2.58,.0,IRON,detail)
 			if not detail:
 				var idx: int = maxi(0,["book","bread","chemist","tea","flowers","clock","fabric","coffee"].find(kind))
@@ -200,12 +287,20 @@ func make(kind: String,detail: bool) -> bool:
 			if detail:
 				for s in [-1,1]:
 					piece(s*.64,1.62,.084,.05,2.7,.095,GOLD)
-		"shade":
+		"shade","moss","claret":
 			if detail: return false
 			for i in range(-3,4):
 				var color: String = CREAM if i%2==0 else "7d3936"
-				piece(i*.42,-.28,.6,.425,.076,1.37,color,0,.439,Vector3.RIGHT)
-				piece(i*.42,-.67,1.2,.425,.18,.07,color)
+				if kind!="shade":
+					color = "ead3a3" if i%2==0 else ("305852" if kind=="moss" else "7d3b3d")
+				piece(i*.42,-.28,.6,.42,.076,1.37,color,0,.439,Vector3.RIGHT)
+				if kind=="shade":
+					piece(i*.42,-.67,1.2,.425,.18,.07,color)
+				else:
+					valance(i*.42,-.56,color)
+			if kind!="shade":
+				for s in [-1,1]:
+					beam(Vector3(s*1.39,-1.03,.22),Vector3(s*1.39,-.54,1.19),.038,IRON)
 		"pilaster","order":
 			if detail: return false
 			if kind=="order":
@@ -220,7 +315,7 @@ func make(kind: String,detail: bool) -> bool:
 			if detail: return false
 			gable(3.4,1.99,0,"c5aa86")
 			piece(0,.75,.19,.18,.92,.19,CREAM,2)
-		"cornice","belt":
+		"cornice","belt","stringcourse":
 			if detail: return false
 			piece(0,-.099,.14,3.4,.15,.32,CREAM)
 			if kind=="cornice":
@@ -279,6 +374,7 @@ func make(kind: String,detail: bool) -> bool:
 # keep their own rhythm even on an asymmetric plot.
 func compose(frame: Transform3D,width: float,height: float,floors: int,style: int,seed: int,corner: int=0) -> void:
 	origin=frame
+	relief.start(frame,width,height)
 	if style==6:
 		# Service wing. A quiet entrance axis without shops or display windows.
 		var step := height/floors
@@ -313,7 +409,13 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 	var sales := style==4 and floors>=3
 	put("cornice",0,height,0,width/3.4)
 	if style in [1,5] and floors>=4: put("belt",0,height-upper,0,width/3.4)
-	if floors>1: put("belt",0,ground,0,width/3.4)
+	if floors>1:
+		if ornamented and ground<4.8 and not passages.is_empty():
+			for span: Vector2 in exposed(-width*.5,width*.5):
+				if span.y-span.x>.08:
+					put("stringcourse",(span.x+span.y)*.5,ground,0,(span.y-span.x-.02)/3.4)
+		else:
+			put("belt",0,ground,0,width/3.4)
 	if portico:
 		put("pediment",0,height+.23,.11,width/3.4*3.23/bays)
 	for i in bays:
@@ -326,9 +428,23 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 		if style==5 and i%3==0: first="plain"
 		if i==entrance:
 			first="portal" if style in [2,4] else "entrance"
-		elif shop and (style==4 or (i+seed)%3==0):
+		elif ornamented and first=="display":
+			# One cycle per frontage, including bays occupied by doors or arches.
+			first=["book","bread","clock","chemist","flowers","tea","fabric","coffee"][posmod(i+seed+floori(frame.origin.x),8)]
+		elif shop and not ornamented and (style==4 or (i+seed)%3==0):
 			first=["book","bread","tea","chemist","flowers","clock","fabric","coffee"][(i+seed+floori(frame.origin.x))%8]
 		var ground_scale := ground/3.8
+		if ornamented:
+			if blocked(x,1.7*sx):
+				for span: Vector2 in exposed(left,left+w):
+					if span.y-span.x>.32:
+						put("pier",(span.x+span.y)*.5,0,0,span.y-span.x-.03,ground_scale)
+			elif i==entrance:
+				put("porch",x,0,.02,clampf(sx,.84,1.12),ground_scale)
+			elif shop and first!="plain":
+				put("joinery",x,0,.02,sx,ground_scale)
+			if i==1 and not side:
+				put("drainpipe",left,.0,0.,1.,height/3.8)
 		put("base" if style in [0,2,3] else "stone",x,0,0,sx,ground_scale)
 		var first_width := clampf(sx,.84,1.12) if i==entrance else sx
 		put(first,x,0,.017,first_width,ground_scale)
@@ -337,7 +453,10 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 				put("order",x+s*1.72,0,0,.72,ground_scale)
 		if style in [1,3,5] and floors>1: put("frieze",x,height-.16,0,sx)
 		if shop and i!=entrance and first!="plain" and (style==4 or i%3==0):
-			put("shade",x,ground*.75,0,sx,ground_scale)
+			var canopy := "shade"
+			if ornamented:
+				canopy = "moss" if first in ["flowers","chemist","tea"] else "claret"
+			put(canopy,x,ground*.75,.13 if ornamented else 0.,sx,ground_scale)
 		var accent := (style==2 and (i+seed)%4==0) or (style==1 and i in [1,bays-2] and bays>6)
 		var col := portico and absi(i-center)<=1
 		if col or (style==3 and floors>=2) or sales:
@@ -369,6 +488,8 @@ func compose(frame: Transform3D,width: float,height: float,floors: int,style: in
 			elif style==1 or (style==5 and i%2==0):
 				kind="crest" if j==2 else "twin"
 			put(kind,x,y,0,sx,sy)
+			if ornamented and kind=="tall":
+				put("apron",x,y,0,sx,sy)
 			if kind=="french":
 				put("balustrade",x,y+.18,0,minf(sx,1.22),1.,PI)
 		if style==2 and i%3==1 and not accent and floors>=3:

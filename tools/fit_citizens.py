@@ -205,6 +205,132 @@ def bind(body):
     return names, dst, W
 
 
+def tailor_wool(rgb):
+    """Stitched seams and pressed folds in MakeHuman male_elegantsuit01 UVs."""
+    v, u = np.indices(rgb.shape[:2], dtype=float) + 4
+    light = np.ones_like(u)
+
+    def seam(distance, width):
+        return np.exp(-(distance/width)**2)
+
+    # Centre back with a short vent, side-body seams, shallow folds at the waist.
+    back = (u < 239) & (v > 86) & (v < 351)
+    mid = u-129
+    dart = abs(mid) - 53 - .0021*(v-231)**2
+    panel = 1 - .41*seam(mid, 1.37) + .17*seam(mid-2, 1.6)
+    panel -= .31*seam(mid, 2.8)*(v>297)
+    panel -= .25*seam(dart, 1.3) + .16*seam(dart, 8.)
+    panel += .12*seam(dart+4, 3.)
+    panel -= .16*seam(v-231-.46*abs(mid), 4.)*seam(abs(mid)-53, 26.)
+    panel += .12*seam(v-235-.46*abs(mid), 4.)*seam(abs(mid)-53, 26.)
+    panel -= .065*seam(v-335, 2.)
+    light[back] = panel[back]
+    # Subtle herringbone, and a pale collar against the melton facing.
+    weave = np.cos((v + abs(u%16 - 8)*.55)*2.1)
+    wool = rgb.mean(axis=2)<146
+    light[wool] += .067*weave[wool]
+    light[(v>370) & (u<557)] *= .88
+    light[(u>100) & (u<246) & (v<85)] *= 1.48
+    rgb *= light[:,:,None]
+    return rgb
+
+
+def portrait(atlas, style):
+    """Paint the free atlas slots in bind-space millimetres, separate for each UBC head."""
+    female = style in (2, 5)
+    eye = 1656.0 if female else 1698.6
+    mouth = 1584.5 if female else 1622.0
+    nose = 1607 if female else 1646
+    centre = 34.55 if female else 33.78
+    bearded = style in (1, 4)
+
+    def paste(pixels, x, y):
+        atlas.paste(Image.fromarray(np.uint8(np.clip(pixels, 0, 255))), (x, y))
+
+    # Warm underpainting, temple and orbital shadows, flushed cheeks,
+    # reflected light on the lower lip and nose, undercut below the jaw.
+    row, col = np.indices((256, 256), dtype=float) + .5
+    x = abs(col - 128) * .8
+    y = eye + (106 - row) * .8
+    skin = np.full((256, 256, 3), [247., 239., 232.])
+
+    def wash(dx, dy, rx, ry, tint):
+        amount = np.exp(-(dx/rx)**2 - (dy/ry)**2)
+        skin[:] += amount[:, :, None] * tint
+
+    wash(x - 35, y - eye - 5, 24, 14, [-43,-52,-53])
+    wash(x - 33, y - eye + 9, 18, 5, [-22,-34,-28])
+    wash(x - 40, y - eye + 17, 16, 5, [20,18,16])
+    wash(x - 48, y - eye + 28, 19, 16, [1,-18,-12])
+    wash(x - 80, y - eye + 15, 11, 40, [-7,-31,-25])
+    wash(x - 12, y - eye + 14, 8, 24, [-26,-40,-38])
+    wash(x, y - nose - 19, 5, 20, [23,19,17])
+    wash(x, y - nose - 10, 9, 4, [8,-23,-10])
+    wash(x, y - nose + 1, 16, 5, [-46,-76,-68])
+    wash(x - 9, y - nose, 4, 2, [-83,-83,-85])
+    crease = y - mouth + 1.5*np.exp(-(x/5)**2) - .004*x*x
+    wash(x, crease, 23, 6, [-16,-60,-49])
+    wash(x, crease, 23, 1.2, [-79,-68,-72])
+    wash(x, y - mouth + 5, 11, 1.6, [29,21,19])
+    wash(x, y - mouth + 11, 15, 3, [-45,-53,-52])
+    wash(x, y - mouth + 42, 69, 13, [-52,-58,-56])
+    if bearded:
+        # Stubble around the chin and sideburns blends the beard into skin.
+        wash(x - 31, y - mouth + 17 - .022*(x-26)**2, 32, 21, [-74,-84,-87])
+        wash(x - 68, y - eye + 40, 8, 35, [-71,-71,-66])
+    paste(skin, 768, 512)
+
+    # Iris, limbal ring and catchlight. Use one patch for both eyes so the
+    # highlights point in the same direction.
+    a = (col - 128) * .15
+    b = (row - 128) * .15
+    r = np.hypot(a,b)
+    tint = ["59716c","836044","577481","835838","6b7778","755647"][style]
+    iris = 255*color(tint)*(1 + .26*np.sin(21*np.arctan2(a,b)) + b*.064)[:,:,None]
+    sclera = np.clip(185 + b*5 - .14*r*r, 91, 214)
+    eyes = sclera[:,:,None] * [1.01, .98, .93]
+    eyes[r < 6.9] = [41,30,29]
+    eyes[r < 5.6] = iris[r < 5.6]
+    eyes[r < 3.6] = [19,16,17]
+    eyes[np.hypot(a-2.7,b+2.2)<1.5] = [255,254,241]
+    paste(eyes, 256, 768)
+
+    # Swept waves and shorter locks on the facial hair.
+    t = col + 6*np.sin(.048*row+.08*col) - .24*row
+    strand = 191 + 23*np.cos(t*.34) + 35*np.cos(t*1.52) + 14*np.sin(t*.09 + row*.1)
+    paste(strand[:,:,None]*[1.04,1.,.96], 512, 768)
+
+    def map_uv(x, y, left, top):
+        return (np.clip(np.column_stack((x, y)), 5, 251) + [left, top])/1024
+
+    def assign(p, idx):
+        x, y, z = (p.T * 1000)
+        if idx == 0:
+            # Thin and relax the heavy inner brow without moving the lashes.
+            brow = y > eye + 10 if female else y > eye + 6.3
+            arch = eye + 16 + 4*np.exp(-((abs(x)-41)/17)**2)
+            line = eye + (18 if female else 12) + .13*(abs(x)-12)
+            line -= np.maximum(abs(x)-48,0)*.44
+            p[brow,1] = (arch + (y-line)*(.62 if female else .55))[brow]/1000
+            return None
+        if idx == 1:
+            return map_uv(128 + (x-np.sign(x)*centre)/.15,128 - (y-eye)/.15,256,768)
+        if idx == 2:
+            # Wrap the projection towards the temples and move the back of
+            # the neck below the chin. Never cross a different atlas cell.
+            edge = np.clip((-z+18)/45, 0, 1)
+            u = 128 + (x*(1-edge) + np.sign(x)*97*edge)/.8
+            v = np.maximum(106-(y-eye)/.8, 244*edge)
+            uv = map_uv(u, v, 768, 512)
+            uv[(abs(x)>140) | (y < 900)] = .875
+            return uv
+        if idx == 3:
+            return map_uv(128 + x, 1790-y, 512,768)
+        return map_uv(128 + x*1.45, 28+(1690-y)*1.45, 512,768)
+
+    return assign
+
+
 def build(slot):
     global body, uv_all
     # Slot 0 owns the clips and player material. Dress the player in the
@@ -226,9 +352,11 @@ def build(slot):
         J.extend(j)
         SW.extend(w)
         C.extend(np.tile(color(col), (len(p), 1)) if type(col) == str else col)
-        UV.extend(np.tile([0.999, 0.999], (len(p), 1)) if uv is None else uv)
+        UV.extend(np.tile([0.875, 0.875], (len(p), 1)) if uv is None else uv)
 
-    hair = "b0a399" if style == 4 else "493127"
+    atlas = Image.new("RGB", (1024, 1024), "white")
+    paint = portrait(atlas, style)
+    hair = ["5b453b","614339","805541","513b34","c6b6a2","513937"][style]
     p, n, j, w, f = body.mesh(2)
     centre = p[f].mean(axis=1)
     x, y, z = centre.T
@@ -240,24 +368,23 @@ def build(slot):
     if female:
         keep |= (y > 0.061) & (y < 0.235)
         skin[p[:, 1] < 0.55] = color("392b2a")
-    join(p, f[keep], skin, j, w)
+    join(p, f[keep], skin, j, w, paint(p, 2))
     hairs = GLB("ubHairs")
     for g, idx, col in [
-        (body, 0, hair),
-        (body, 1, "3b2921"),
+        (body, 0, "63483b" if style != 4 else "967f70"),
+        (body, 1, "ffffff"),
         (hairs, 5 if female else 4, hair),
     ] + ([(hairs, 2, hair)] if style in (1, 4) else []):
         p, n, j, w, f = g.mesh(idx)
-        if female and idx == 3:
-            p[:, 0] *= 0.69
+        uv = paint(p, idx if g is body else (4 if idx == 2 else 3))
         join(
             p,
             f,
             col,
             np.tile([6, 0, 0, 0], (len(p), 1)),
             np.tile([1.0, 0, 0, 0], (len(p), 1)),
+            uv,
         )
-    atlas = Image.new("RGB", (1024, 1024), "white")
 
     def item(key, rect, tint):
         p, r, w, uv, tri, tex = garment(key)
@@ -509,6 +636,52 @@ def build(slot):
                     wt[ids, thigh + 1] = bend
                 # Cover the ankle above the leather upper.
                 fitted[pants, 1] -= 0.012 * np.clip((0.28 - ht) / 0.17, 0, 1)
+                if slot == 0:
+                    # Recut the hero's sack suit in the bind pose. Roll the sleeve
+                    # head down from the neck and taper from shoulder to waist.
+                    height = fitted[:, 1]
+                    span = abs(fitted[:, 0])
+                    sleeve = np.clip((span - .10) / .16, 0., 1.)
+                    sleeve *= np.clip((height - 1.28) / .15, 0., 1.)
+                    sleeve *= np.clip((.30 - span) / .075, 0., 1.)
+                    fitted[:, 1] -= .023 * sleeve
+                    cuff = np.clip((span-.30)/.05, 0., 1.) * np.clip((.65-span)/.09, 0., 1.)
+                    cuff *= np.clip((height-1.42)/.06, 0., 1.)
+                    fitted[:, 1] -= .012 * cuff
+                    cut = np.interp(height, [.87, 1.06, 1.2, 1.32, 1.46, 1.59],
+                                    [.088, .096, .074, -.032, .044, .014])
+                    fitted[torso, 0] *= 1 - (cut * np.clip((.34-span)/.11, 0., 1.))[torso]
+                    # Carry the front quarter of the sleeve into the chest.
+                    # Retargeting the upper arm had pulled the sleeve behind
+                    # the shoulder seam and left a visible horizontal ledge.
+                    cap = np.interp(span, [.14,.18,.22,.27,.33,.41,.49],
+                                    [0.,.10,.42,1.,.82,.48,0.])
+                    cap *= np.clip((height-1.355)/.085, 0., 1.)
+                    front = np.clip((fitted[:, 2]+.134)/.107, 0., 1.)
+                    fitted[:, 2] += cap*(-.005 + .083*front)
+                    fitted[:, 1] += .009*cap
+                    # Ease the abrupt transition between the two stitched panels.
+                    patch = (span > .135) & (span < .43) & (height > 1.31)
+                    dist, neighbours = cKDTree(p[patch]).query(p[patch], k=18)
+                    influence = np.exp(-(dist/.044)**2)
+                    influence /= influence.sum(axis=1, keepdims=True)
+                    strength = np.interp(span[patch], [.135,.18,.33,.41], [0.,.75,.75,0.])
+                    for _ in range(2):
+                        mean = (influence[:,:,None]*fitted[patch][neighbours]).sum(axis=1)
+                        fitted[patch] += (mean-fitted[patch])*strength[:,None]
+                    # Follow the back and skirt without drawing in the waist.
+                    back = np.clip((-fitted[:, 2]-.07)/.11, 0., 1.)
+                    fitted[torso, 2] += (.024 * back * np.clip((1.19-height)/.19, 0., 1.))[torso]
+                    # Straight trouser legs with a pressed crease and a break
+                    # over the instep. Preserve original hem height and weights.
+                    h = height[pants]
+                    offset = abs(fitted[pants, 0])-.115
+                    fitted[pants, 0] -= np.sign(x[pants])*offset*np.interp(
+                        h,[.08,.24,.46,.74,.85],[.16,.19,.12,.046,0.])
+                    depth = fitted[pants, 2]+.057
+                    crease = np.exp(-(offset/.022)**2)
+                    fold = np.sin((h + offset * .38)*81)*np.exp(-((h-.195)/.078)**2)
+                    fitted[pants, 2] += depth * (.115*crease+.086*fold-.08)
         if style in (0, 1) and key.startswith("fedora"):
             # Block the existing felt hat into a rounded high crown and curled brim.
             rad = np.hypot(x / 0.082, (z - 0.055) / 0.103)
@@ -600,6 +773,8 @@ def build(slot):
 
             grain = np.clip(felt - gaussian_filter(felt, 3), -20, 20)
             arr[cloth] *= 1 + grain[cloth, None] / 165
+            if slot == 0:
+                arr = tailor_wool(arr)
             if style == 0:
                 arr[~cloth] *= [1.6, 1.21, 0.98]
         elif key == "female_elegantsuit01":
@@ -649,7 +824,7 @@ def build(slot):
         item(
             "male_elegantsuit01",
             (0, 768, 256) if style == 0 else main,
-            ["b7b3b0", "b8a4ab", "", "8d8686", "9a9b94"][style],
+            ["b7b3b0", "a7b2c2", "", "8d8686", "9a9b94"][style],
         )
         if style == 3:
             item("uniform_jacket", (0, 768, 256), "eee0bc")
@@ -696,6 +871,16 @@ def export(slot, v, tr, j, w, c):
     face = np.cross(b - a, e - a)
     for i in range(3):
         np.add.at(norm, tr[:, i], face)
+    if slot == 0:
+        # Keep the cloth shading continuous over split UV seams on the shoulders.
+        span = np.abs(v[:, 0])
+        shoulder = (span > .10) & (v[:, 1] > 1.31) & (v[:, 1] < 1.575)
+        patch = v[shoulder]
+        distance, neighbours = cKDTree(patch).query(patch, k=28)
+        weight = np.exp(-(distance/.055)**2)
+        smooth = (weight[:, :, None]*norm[shoulder][neighbours]).sum(axis=1)
+        mix = np.interp(span[shoulder], [.1,.16,.29,.43], [0.,1.,1.,0.])
+        norm[shoulder] += smooth * mix[:, None]
     norm /= np.maximum(1e-10, np.linalg.norm(norm, axis=1)[:, None])
     mesh = dict(
         name="Tailored",
