@@ -1,7 +1,9 @@
 extends "res://scripts/main.gd"
 
 const District = preload("res://district/main.gd")
-var district := District.new()
+const Neva = preload("res://scripts/neva.gd")
+var district: District
+@export var neva := false
 @export var island := false
 
 func data_path(file_name: String) -> String:
@@ -62,7 +64,12 @@ func spawn_visual() -> void:
 
 func _ready() -> void:
 	if OS.has_feature("web"):
-		island = str(JavaScriptBridge.get_interface("location").hash).get_slice("/",0)=="#vo"
+		var route := str(JavaScriptBridge.get_interface("location").hash).get_slice("/",0)
+		island = route=="#vo"
+		neva = route=="#neva"
+	elif "--neva" in OS.get_cmdline_user_args():
+		neva = true
+	district = Neva.new() if neva else District.new()
 	if island: district.prefix="vo_"
 	district.playable = true
 	add_child(district)
@@ -73,13 +80,18 @@ func _ready() -> void:
 	district.camera.environment.ambient_light_energy = .59
 	install_collision()
 	add_child(promenade)
-	if island:
+	if neva:
+		(district as Neva).populate(promenade)
+		hud.neva = true
+	elif island:
 		promenade.populate_island()
 		hud.island=true
 	else:
 		promenade.populate(singer_frame)
-	read_passages()
+	if not neva: read_passages()
 	spawn_player()
+	if neva:
+		actor.occluded.set_shader_parameter("min_height",1.20)
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	# A round footprint slides along angled facades without catching on seams.
 	var capsule := CapsuleShape3D.new()
@@ -91,7 +103,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(frame_view)
 	frame_view()
 	camera.near = .14
-	camera.far = 540 if island else 155
+	camera.far = 1250 if neva else (540 if island else 155)
 	add_child(camera)
 	camera.make_current()
 	hud.district_mode = true
@@ -105,7 +117,7 @@ func _ready() -> void:
 		window.addEventListener("hashchange",hash_change)
 		open_view(str(window.location.hash))
 	else:
-		open_view("#vo" if island else "")
+		open_view("#neva" if neva else ("#vo" if island else ""))
 	print("District playable")
 
 var hash_change: JavaScriptObject
@@ -113,7 +125,8 @@ var hash_change: JavaScriptObject
 func on_hash_change(_args: Array) -> void:
 	var location := JavaScriptBridge.get_interface("location")
 	var fragment := str(location.hash)
-	if (fragment.get_slice("/",0)=="#vo")!=island:
+	var route := fragment.get_slice("/",0)
+	if (route=="#vo")!=island or (route=="#neva")!=neva:
 		location.reload()
 	else:
 		open_view(fragment)
@@ -140,12 +153,20 @@ func set_light(study: String) -> void:
 	camera.environment.ambient_light_color = Color(look.sky)
 	camera.environment.fog_light_color = Color(look.fog)
 	camera.environment.fog_density = look.density
+	if neva:
+		key.rotation_degrees.y = -31. if study!="evening" else 71.
+		camera.environment.fog_density *= 1.28
 
 # Stable, shareable camera links. Routes are independent of input and physics.
 func open_view(fragment: String) -> void:
 	var route := fragment.trim_prefix("#").get_slice("/",0)
 	var view := fragment.get_slice("/",1).to_int()
 	match route:
+		"neva":
+			var start := (district as Neva).viewpoint(fragment.get_slice("/",2))
+			player.position = Vector3(start.x,start.y,start.z)
+			camera_heading = start.w
+			if view == 0: view = SHOULDER+1
 		"vo":
 			player.position=Vector3(-27.6,.146,32.)
 			camera_heading=-59
@@ -205,7 +226,7 @@ func open_view(fragment: String) -> void:
 	gait=0.
 	actor.move_pose(0.,0.,1./60)
 	yaw = camera_heading
-	if preset==SHOULDER: hero.rotation.y=deg_to_rad(yaw)+PI
+	if preset==SHOULDER or neva: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
 	boom = width*.95
 	camera.fov=view_fov()
@@ -221,6 +242,9 @@ func install_collision() -> void:
 	footing.collision_layer = 4
 	add_child(walls)
 	add_child(footing)
+	if neva:
+		(district as Neva).deck.install_collision(walls,footing,hud.outlines)
+		return
 	var surface := CollisionShape3D.new()
 	surface.shape = district.surface_mesh.create_trimesh_shape()
 	footing.add_child(surface)

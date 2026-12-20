@@ -107,20 +107,7 @@ func _ready() -> void:
 		grille.commit(district.mesh)
 	add_child(district)
 	backdrop(Vector2(width,depth)*.5)
-	lighting()
-	var outline := MeshInstance3D.new()
-	var screen := QuadMesh.new()
-	screen.size=Vector2(2.,2.)
-	var ink := ShaderMaterial.new()
-	ink.shader=preload("res://contour.gdshader")
-	ink.render_priority=-120
-	screen.material=ink
-	outline.mesh=screen
-	outline.position.z=-1.
-	outline.extra_cull_margin=maxf(span*2.,16.)
-	outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	camera.add_child(outline)
-	add_child(camera)
+	install_camera()
 	if prefix.is_empty():
 		var landmarks := preload("res://landmarks.gd").new()
 		add_child(landmarks)
@@ -138,6 +125,22 @@ func _ready() -> void:
 	label.position = Vector2(16,666)
 	add_child(label)
 	print("City ready")
+
+func install_camera() -> void:
+	lighting()
+	var outline := MeshInstance3D.new()
+	var screen := QuadMesh.new()
+	screen.size=Vector2(2.,2.)
+	var ink := ShaderMaterial.new()
+	ink.shader=preload("res://contour.gdshader")
+	ink.render_priority=-120
+	screen.material=ink
+	outline.mesh=screen
+	outline.position.z=-1.
+	outline.extra_cull_margin=maxf(span*2.,16.)
+	outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(outline)
+	add_child(camera)
 
 func panel() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
