@@ -215,6 +215,27 @@ def slab(g, y, color, bottom=None, wall=0x897D72, floors=0, spec=None, vault=Non
                 tri(c, d, a, face, normal)
 
 
+def untrimmed(points):
+    """Constant UV setback for turf away from paths, including tree pits."""
+    return [(.24, 0.)] * len(points)
+
+
+def clipped_lawn(patch):
+    # The 16 mm exposed earth face belongs to the visual mesh. Keep the
+    # original levels and footprints of the walking surfaces on both sides.
+    slab(patch, .162, None, .146, 0x96E593F)
+    # Only the verge needs a distance ramp. Measuring on the original
+    # triangulation would give zero even in the middle of a broad lawn.
+    inner = patch.buffer(-.24, quad_segs=1)
+    edge = patch.boundary
+
+    def setback(points):
+        return [(edge.distance(sh.Point(p)), 0.) for p in points]
+
+    slab(patch.difference(inner), .162, 0xB929752, project=setback)
+    slab(inner, .162, 0xB929752, project=untrimmed)
+
+
 def crop(items):
     return sh.union_all(items).intersection(frame)
 
@@ -378,7 +399,8 @@ border = Border(kerb)
 cap = kerb.buffer(.215, quad_segs=2).intersection(dry).difference(road)
 gutter = kerb.buffer(.285, quad_segs=2).intersection(road)
 pavement = dry.difference(road).difference(parks).difference(cap)
-slab(parks.difference(cap), .162, 0xBA1A45C)
+for patch in parts(parks.difference(cap)):
+    clipped_lawn(patch)
 # Keep gravel between lawns and end it before stone street approaches.
 gravel = walk.intersection(parks.buffer(2.2)).difference(built.buffer(3)).intersection(pavement)
 gravel = gravel.difference(road.buffer(1.65))
@@ -681,7 +703,7 @@ for segment in sh.get_parts(bank):
                 and water.distance(q) > 5
             ):
                 if place("linden", q, i * 2.7, 2.4):
-                    slab(q.buffer(1.2, quad_segs=3), 0.158, 0xB726342)
+                    slab(q.buffer(1.2, quad_segs=3), 0.158, 0xB726342, project=untrimmed)
                     trees += 1
 for tr in fronts:
     x, z, a, w, h, f, style, seed, side = struct.unpack("<5f4I", tr)

@@ -5,6 +5,7 @@ render_mode unshaded, depth_draw_always, shadows_disabled;
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D foreground : hint_screen_texture, repeat_disable, filter_nearest;
 uniform vec3 feet;
+uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_disable;
 void fragment() {
 	float depth = textureLod(scene_depth, SCREEN_UV, 0.).r;
 	// Compatibility uses OpenGL clip coordinates, including reversed Z.
@@ -22,7 +23,7 @@ void fragment() {
 	// foreground sample for all layers, so overlapping limbs never add up.
 	vec3 blocker = textureLod(foreground, SCREEN_UV, 0.).rgb;
 	float light = .81 + .19*max(0.,dot(NORMAL,normalize(vec3(-.4,.8,.5))));
-	vec3 fabric = COLOR.rgb*light + vec3(.034,.031,.039);
+	vec3 fabric = COLOR.rgb*texture(weave,UV).rgb*light + vec3(.034,.031,.039);
 	float visible = .78*smoothstep(0.,.22,outside)*smoothstep(.025,.25,gap);
 	ALBEDO = mix(blocker, fabric, visible);
 	ALPHA = 1.;

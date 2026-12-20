@@ -4,6 +4,8 @@ uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 
 #include "res://finish.gdshaderinc"
 
+#include "res://paint.gdshaderinc"
+
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if(COLOR.a<.8) {
@@ -33,17 +35,18 @@ void fragment() {
 		c*=.13+1.24*brick;
 	} else if(COLOR.a<.95) {
 		float ashlar=texture(masonry,elevation()/vec2(4.5,3.76)).g;
-		c*=.23+1.06*ashlar-.14*(1.-smoothstep(.0,.85,world.y));
+		float foot = 1.-smoothstep(.03,1.06,world.y);
+		float grime = 1.-smoothstep(.56,.74,texture(masonry,elevation()/vec2(2.7,7.)).r);
+		c*=.15+1.14*ashlar-.12*foot-.11*grime*(.24+foot);
 	} else {
 		c=render_coat(c);
 		c*=.87+.13*smoothstep(-.75,.04,axis.y);
 	}
-	ALBEDO=c;
-	EMISSION=c*vec3(.429,.478,.598)+vec3(.037,.029,.052);
-}
-
-void light() {
-	float n=dot(NORMAL,LIGHT);
-	float band=.224*smoothstep(.02,.16,n)+.139*smoothstep(.3,.66,n);
-	DIFFUSE_LIGHT+=ATTENUATION*band*vec3(1.,.876,.646);
+	ALBEDO=pigment(c);
+	EMISSION=skylight(ALBEDO,axis.y);
+	// Warm shop lamps, brass leaf and the bright sky behind the glass.
+	if (COLOR.a<.8) {
+		float gold = smoothstep(.45,.88,c.r)*smoothstep(.07,.22,c.r-c.b);
+		EMISSION += gold*vec3(.17,.115,.045)*(city_look>1.5 ? 1.92 : .77);
+	}
 }

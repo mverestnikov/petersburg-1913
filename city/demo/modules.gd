@@ -11,6 +11,7 @@ var origin := Transform3D.IDENTITY
 var pane_transform := Transform3D.IDENTITY
 var passages: Array = []
 var ornamented := false
+var relief := preload("res://relief.gd").new()
 
 func blocked(x: float, half: float) -> bool:
 	for gap: Vector2 in passages:
@@ -46,6 +47,7 @@ func put(kind: String,x: float,y: float,z: float=0.0,sx: float=1.0,sy: float=1.0
 		if kind=="pier": extent=sx*.5
 		if blocked(x,extent) or (kind=="belt" and y<4.47):
 			return
+	relief.place(kind,x,y,sx,sy)
 	if not groups.has(kind):
 		groups[kind]=[]
 	groups[kind].append(origin*Transform3D(Basis(Vector3.UP,angle)*Basis.from_scale(Vector3(sx,sy,1)),Vector3(x,y,z)))
@@ -62,6 +64,7 @@ func flush() -> void:
 				continue
 			brush.index()
 			var model := brush.commit()
+			relief.model(kind,model.get_aabb())
 			model.surface_set_material(0,surface)
 			if not detail and kind in PANELS:
 				for tr: Transform3D in groups[kind]:
@@ -371,6 +374,7 @@ func make(kind: String,detail: bool) -> bool:
 # keep their own rhythm even on an asymmetric plot.
 func compose(frame: Transform3D,width: float,height: float,floors: int,style: int,seed: int,corner: int=0) -> void:
 	origin=frame
+	relief.start(frame,width,height)
 	if style==6:
 		# Service wing. A quiet entrance axis without shops or display windows.
 		var step := height/floors
