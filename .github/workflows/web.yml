@@ -24,6 +24,10 @@ jobs:
       - run: pip install shapely==2.2.0
       - run: tools/verify.sh
       - run: cp city/SOURCE build/
+      - name: Chromium functional smoke over localhost
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: python tools/web_smoke.py build
       - uses: actions/upload-artifact@v4
         with:
           name: petersburg-web
