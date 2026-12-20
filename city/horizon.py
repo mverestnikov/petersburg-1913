@@ -7,16 +7,19 @@ from shapely.ops import polygonize
 import xml.etree.ElementTree as ET
 
 base = Path(__file__).resolve().parent
-w, s, e, n = map(float, sys.argv[1].split(","))
-z = 0.0048
-x = z / math.cos(math.radians((s + n) / 2))
-with tempfile.TemporaryDirectory() as tmp:
-    subprocess.run(
-        [sys.executable, str(base / "download.py"), f"{w-x},{s-z},{e+x},{n+z}"],
-        cwd=tmp,
-        check=True,
-    )
-    root = ET.parse(Path(tmp) / "district.osm")
+if sys.argv[1] == "--extract":
+    root = ET.parse(gzip.open(sys.argv[2]))
+else:
+    w, s, e, n = map(float, sys.argv[1].split(","))
+    z = 0.0048
+    x = z / math.cos(math.radians((s + n) / 2))
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            [sys.executable, str(base / "download.py"), f"{w-x},{s-z},{e+x},{n+z}"],
+            cwd=tmp,
+            check=True,
+        )
+        root = ET.parse(Path(tmp) / "district.osm")
 coords = {
     node.get("id"): [float(node.get("lon")), float(node.get("lat"))]
     for node in root.findall("node")
@@ -60,6 +63,6 @@ for rel in root.findall("relation"):
         )
 print(len(features), "background features")
 assert features
-(base / "horizon.json.gz").write_bytes(
+(Path(sys.argv[3]) if sys.argv[1] == "--extract" else base / "horizon.json.gz").write_bytes(
     gzip.compress(json.dumps(features, separators=(",", ":")).encode(), mtime=0)
 )

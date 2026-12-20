@@ -7,14 +7,18 @@ var street_target: Vector3
 var dragging := false
 var sun := DirectionalLight3D.new()
 
+# Local coordinates of the retail block at 12th–13th Lines, in metres.
+const SHOP_CENTER := Vector2(-80.,66.)
+const SHOP_RADIUS := 60.
 var playable := false
+var prefix := ""
 var wing_solids: Array[Transform3D] = []
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
 
 func _ready() -> void:
-	var file := FileAccess.open("res://district.bin", FileAccess.READ)
+	var file := FileAccess.open("res://"+prefix+"district.bin", FileAccess.READ)
 	var width := file.get_float()
 	var depth := file.get_float()
 	span = maxf(width, depth)
@@ -23,7 +27,7 @@ func _ready() -> void:
 	street_target.y += street_target.distance_to(street_eye)*0.09
 	var library := preload("res://modules.gd").new()
 	add_child(library)
-	var portals := FileAccess.open("res://portals.bin",FileAccess.READ)
+	var portals := FileAccess.open("res://"+prefix+"portals.bin",FileAccess.READ)
 	var cuts := {}
 	while portals.get_position()<portals.get_length():
 		var id := portals.get_32()
@@ -38,12 +42,13 @@ func _ready() -> void:
 		var floors := file.get_32()
 		var style := file.get_32()
 		var seed_value := file.get_32()
+		library.ornamented = prefix=="vo_" and Vector2(x,z).distance_to(SHOP_CENTER)<SHOP_RADIUS
 		library.passages=cuts.get(i,[])
 		library.compose(frame,length,height,floors,style,seed_value,file.get_32()-1)
 	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
-	lamps.populate(file)
+	var contact := lamps.populate(file,Vector2(width,depth))
 	street_solids=lamps.solids
 	fade_batches=lamps.fade_batches
 	var nx := file.get_32()
@@ -51,6 +56,7 @@ func _ready() -> void:
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
 	var material := preload("res://facade.tres")
 	material.set_shader_parameter("masonry",preload("res://masonry.png"))
+	material.set_shader_parameter("relief",library.relief.texture())
 	material.set_shader_parameter("shore",ImageTexture.create_from_image(bank))
 	material.set_shader_parameter("extent",Vector2(width,depth))
 	var data := file.get_buffer(file.get_length() - file.get_position())
@@ -63,6 +69,8 @@ func _ready() -> void:
 	paving.shader=preload("res://ground.gdshader")
 	paving.set_shader_parameter("paving",preload("res://paving.png"))
 	paving.set_shader_parameter("bed",preload("res://bed.png"))
+	paving.set_shader_parameter("contact",contact)
+	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.TEXELS/Vector2(contact.get_size()))
 	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -74,13 +82,20 @@ func _ready() -> void:
 		var code := data.decode_u32(offset + 32)
 		var batch := grille if code >> 24 == 10 else mesh
 		var kind := code >> 24
-		if kind==1 or kind==7 or (kind>=11 and kind<=14):
+		if kind==1 or kind==7 or (kind>=11 and kind<=16):
 			batch=ground
 		have_grille = have_grille or batch == grille
 		batch.set_color(Color.hex(((code & 0xffffff) << 8) | (code >> 24)))
 		batch.set_uv(Vector2(data.decode_float(offset+24), data.decode_float(offset+28)))
-		batch.set_normal(Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20)))
-		batch.add_vertex(Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8)))
+		var normal := Vector3(data.decode_float(offset+12), data.decode_float(offset+16), data.decode_float(offset+20))
+		var point := Vector3(data.decode_float(offset), data.decode_float(offset+4), data.decode_float(offset+8))
+		if batch==mesh:
+			var uv := Vector2.ZERO
+			if kind==0 and absf(normal.y)<.01:
+				uv=library.relief.uv(point,normal,offset%108==0)
+			mesh.set_uv2(uv)
+		batch.set_normal(normal)
+		batch.add_vertex(point)
 	var pavement := MeshInstance3D.new()
 	surface_mesh=ground.commit()
 	pavement.mesh=surface_mesh
@@ -93,12 +108,25 @@ func _ready() -> void:
 	add_child(district)
 	backdrop(Vector2(width,depth)*.5)
 	lighting()
+	var outline := MeshInstance3D.new()
+	var screen := QuadMesh.new()
+	screen.size=Vector2(2.,2.)
+	var ink := ShaderMaterial.new()
+	ink.shader=preload("res://contour.gdshader")
+	ink.render_priority=-120
+	screen.material=ink
+	outline.mesh=screen
+	outline.position.z=-1.
+	outline.extra_cull_margin=maxf(span*2.,16.)
+	outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	camera.add_child(outline)
 	add_child(camera)
-	var landmarks := preload("res://landmarks.gd").new()
-	add_child(landmarks)
-	landmarks.populate()
-	fade_batches.merge(landmarks.column_batches)
-	wing_solids=landmarks.wing_solids
+	if prefix.is_empty():
+		var landmarks := preload("res://landmarks.gd").new()
+		add_child(landmarks)
+		landmarks.populate()
+		fade_batches.merge(landmarks.column_batches)
+		wing_solids=landmarks.wing_solids
 	if playable:
 		set_process(false)
 		set_process_input(false)
@@ -254,7 +282,7 @@ func lighting() -> void:
 	camera.far = maxf(1800.,span * 4)
 
 func backdrop(edge: Vector2) -> void:
-	var file := FileAccess.open("res://horizon.bin",FileAccess.READ)
+	var file := FileAccess.open("res://"+prefix+"horizon.bin",FileAccess.READ)
 	var shell := SurfaceTool.new()
 	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in file.get_32():

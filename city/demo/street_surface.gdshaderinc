@@ -14,6 +14,8 @@ void vertex(){
 #endif
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
+#include "res://paint.gdshaderinc"
+
 void fragment(){
 #ifndef FADED_PROP
 	// The original instance still casts its shadow during the fade.
@@ -32,8 +34,8 @@ void fragment(){
 	} else if(COLOR.a<.92){
 		c*=.13+1.24*texture(masonry,vec2(world.x+world.z,world.y)/vec2(1.68,1.28)).b;
 	}
-	ALBEDO=c;
-	EMISSION=c*vec3(.447,.485,.613)+vec3(.037,.029,.052);
+	ALBEDO=pigment(c);
+	EMISSION=skylight(ALBEDO,(mat3(INV_VIEW_MATRIX)*NORMAL).y);
 #ifdef FADED_PROP
 	// Every overlapping spray samples the same opaque scene. Opacity must
 	// not build up where many leaves overlap in a single tree.
@@ -41,8 +43,4 @@ void fragment(){
 	EMISSION = mix(textureLod(backdrop,SCREEN_UV,0.).rgb, EMISSION, opacity);
 	ALPHA = 1.;
 #endif
-}
-void light(){
-	float n=dot(NORMAL,LIGHT);
-	DIFFUSE_LIGHT+=ATTENUATION*(.224*smoothstep(.02,.16,n)+.139*smoothstep(.3,.66,n))*vec3(1.,.876,.646);
 }

@@ -83,16 +83,14 @@ func move_pose(speed: float, _turn: float, dt: float) -> void:
 	cadence=lerpf(cadence,clampf(speed/6.7,.72,1.25),maxf(0.,blend-1.))
 	tree.advance(dt*cadence)
 
-func make_fabric() -> StandardMaterial3D:
-	var paint := StandardMaterial3D.new()
-	paint.cull_mode=BaseMaterial3D.CULL_DISABLED
-	paint.vertex_color_use_as_albedo=true
-	paint.albedo_texture=load("res://assets/citizens/%d.jpg"%outfit)
-	paint.roughness=.92
+func make_fabric() -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader=preload("res://scripts/fabric.gdshader")
+	var texture := load("res://assets/citizens/%d.jpg"%outfit) as Texture2D
+	paint.set_shader_parameter("fabric",texture)
 	if not outfit:
 		occluded=ShaderMaterial.new()
 		occluded.shader=preload("res://scripts/occluded.gdshader")
+		occluded.set_shader_parameter("weave",texture)
 		paint.next_pass=occluded
-	paint.emission_enabled=true
-	paint.emission=Color("151924")
 	return paint

@@ -3,6 +3,7 @@ extends CanvasLayer
 const Plan = preload("res://scripts/plan.gd")
 signal camera_requested
 var district_mode := false
+var island := false
 var destination: Vector2
 var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 var chart: Control
@@ -77,7 +78,7 @@ func draw_map() -> void:
 			canvas.draw_arc(ring_center,radius,0,TAU,64,gold,2.6,true)
 		canvas.draw_rect(Rect2(22,22,160,160),gold)
 		canvas.draw_rect(Rect2(182,22,208,37),ink)
-		canvas.draw_string(font,Vector2(196,47),"Петербургъ  ·  1913",0,-1,18,gold)
+		canvas.draw_string(font,Vector2(196,47),"Большой пр. В.О." if island else "Петербургъ  ·  1913",0,-1,18,gold)
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
 		if not touch:
 			canvas.draw_rect(Rect2(22,canvas.size.y-53,710,34),ink)
@@ -128,7 +129,7 @@ func draw_frame() -> void:
 	for i: int in [2,0,1]:
 		if not outlines[i].is_empty():
 			chart.draw_multiline(outlines[i],[Color("eadbc4"),Color("72cbed"),Color("766f68")][i],1.45)
-	chart.draw_circle(destination,5,Color("e4d7ae"))
+	if not island: chart.draw_circle(destination,5,Color("e4d7ae"))
 	chart.draw_set_transform(Vector2.ZERO)
 	chart.draw_circle(chart.size*.5,7,Color("211d1d"))
 	chart.draw_circle(chart.size*.5,5,Color("ffb44c"))

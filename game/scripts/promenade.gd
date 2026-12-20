@@ -16,6 +16,14 @@ class Route:
 
 var routes: Array[Route] = []
 
+# Sidewalk centre lines from the Bolshoy OSM extract, X east and Z south.
+func populate_island() -> void:
+	add(Style.BOWLER,Vector3(-37.3,.146,4.1),Vector3(-13.7,.146,-9.8),1.31,.45,2)
+	add(Style.LADY,Vector3(14,.146,-26.1),Vector3(-13.7,.146,-9.8),1.08,.24,2.4)
+	add(Style.ARTISAN,Vector3(-52.3,.146,46.8),Vector3(-30,.146,33.4),1.39,.31,3)
+	add(Style.BLOUSE,Vector3(11,.146,8.8),Vector3(-22,.146,28.6),1.12,.73,3)
+	add(Style.ELDER,Vector3(41.8,.146,-9.7),Vector3(16,.146,5.8),.9,.45,2.7)
+
 func populate(shop: Transform3D) -> void:
 	# A stationary route places a seated figure with a bench.
 	add(Style.ELDER,Vector3(38,.162,-106),Vector3(38,.162,-106),0,0,0,-2.5)
