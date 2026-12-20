@@ -1,16 +1,18 @@
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
-uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 
 #include "res://finish.gdshaderinc"
 
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if(COLOR.a<.8) {
-		c=texture(atlas,UV).rgb;
 		vec2 local=fract(UV*vec2(4.,6.));
 		float tile=floor(UV.y*6.)*4.+floor(UV.x*4.);
-		if (tile<6. || tile>=20. || (tile>=9. && tile<12.)) {
+		// Signboards are wide, but stored in square cells. Preserve the thin
+		// lettering at oblique angles without aliasing the distant glazing.
+		c=texture(atlas,UV,(tile>=12. && tile<20.) ? -1.05 : -.42).rgb;
+		if (tile<6. || tile>=20. || (tile>=8. && tile<12.)) {
 			// A directional sky band travels over cool glass, leaving warm muntins opaque.
 			vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
 			float blue=smoothstep(.02,.105,c.b-c.r);
@@ -18,7 +20,10 @@ void fragment() {
 			float glint=1.-smoothstep(.009,.046,band);
 			float edge=min(local.x,1.-local.x);
 			float recess=smoothstep(0.,.11,edge)*smoothstep(.01,.17,local.y);
-			c*=.79+.21*recess;
+			// Subtle opposing edge light on the deep reveal. Keep the signs flat.
+			c*=.68+.32*recess;
+			c+=vec3(.055,.042,.026)*smoothstep(.939,.978,local.x)*local.y;
+			c*=1.-.10*blue*smoothstep(.57,.98,local.y);
 			c+=blue*vec3(.138,.18,.218)*(.8*glint+.51*pow(max(0.,1.-abs(dot(NORMAL,VIEW))),2.));
 		}
 	} else if(COLOR.a<.85) {

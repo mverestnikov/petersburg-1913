@@ -9,7 +9,32 @@ const TILE := 64.0
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var solids: Array[Transform3D] = []
 
-func populate(file: FileAccess) -> void:
+# One static single-channel map for ground contact. Store only the strongest
+# contact at each point, especially along overlapping hedge sections.
+const CONTACT := {
+	"tree": Vector2(.94,.94), "linden": Vector2(.94,.94),
+	"pot": Vector2(.64,.64), "lamp": Vector2(.61,.61),
+	"shrub": Vector2(1.52,.88), "flowers": Vector2(1.55,1.55),
+}
+const TEXELS := 4.
+func stamp(image: Image,tr: Transform3D,radius: Vector2) -> void:
+	var center := Vector2(tr.origin.x,tr.origin.z)*TEXELS+Vector2(image.get_size())*.5-Vector2(.5,.5)
+	var along := Vector2(tr.basis.x.x,tr.basis.x.z)
+	var across := Vector2(tr.basis.z.x,tr.basis.z.z)
+	var size := radius*Vector2(along.length(),across.length())*TEXELS
+	var r := ceili(size.length())
+	var du := along.normalized()/size.x
+	var dv := across.normalized()/size.y
+	for y in range(maxi(0,int(center.y)-r),mini(image.get_height(),int(center.y)+r+1)):
+		for x in range(maxi(0,int(center.x)-r),mini(image.get_width(),int(center.x)+r+1)):
+			var d := Vector2(x,y)-center
+			var q := Vector2(d.dot(du),d.dot(dv)).length_squared()
+			if q<1.:
+				var falloff := (1.-q)*(1.-q)
+				image.set_pixel(x,y,Color(maxf(image.get_pixel(x,y).r,falloff),0,0))
+
+func populate(file: FileAccess,extent: Vector2) -> ImageTexture:
+	var contact := Image.create(ceili(extent.x*TEXELS),ceili(extent.y*TEXELS),false,Image.FORMAT_R8)
 	ball.radial_segments = 6
 	ball.rings = 2
 	var material := ShaderMaterial.new()
@@ -36,7 +61,10 @@ func populate(file: FileAccess) -> void:
 			var key := Vector2i(floori(p.x/TILE), floori(p.z/TILE))
 			if not tiles.has(key):
 				tiles[key] = []
-			tiles[key].append(Transform3D(basis,p))
+			var tr := Transform3D(basis,p)
+			tiles[key].append(tr)
+			if CONTACT.has(kind):
+				stamp(contact,tr,CONTACT[kind])
 		for close: bool in [true,false]:
 			if tiles.is_empty() or (not close and kind in ["balcony","awning","bench","drain","pot","flowers","shrub","sign","poster","kiosk"]):
 				continue
@@ -72,10 +100,12 @@ func populate(file: FileAccess) -> void:
 						node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if kind in ["shrub","flowers","pot","drain"]:
 					node.visibility_range_end=58
-					if kind in ["pot","drain"]:
+					if kind=="drain":
 						node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if kind in ["poster","kiosk"]: node.visibility_range_end=190
 				add_child(node)
+	contact.generate_mipmaps()
+	return ImageTexture.create_from_image(contact)
 
 func lamp(close: bool) -> void:
 	band(0,0,0,.14,4.52,.055,IRON,8)
@@ -216,10 +246,21 @@ func flowers(_close: bool) -> void:
 			spray(p,.38-.04*ring,a,3-ring%2,"ffffff")
 
 func pot(_close: bool) -> void:
-	band(0,0,0,.33,.13,.25,IRON,8)
-	band(0,0,.12,.17,.59,.46,"486054",8)
-	band(0,0,.56,.47,.66,.47,GOLD,8)
-	spray(Vector3.UP*.78,.41,0,3,"ffffff")
+	# Cast-iron garden urn with a fluted bowl above a stepped foot.
+	band(0,0,0,.305,.078,.297,IRON,12)
+	band(0,0,.078,.297,.12,.17,"425451",12)
+	band(0,0,.119,.17,.221,.115,IRON,12)
+	band(0,0,.22,.11,.257,.16,GOLD,12)
+	band(0,0,.255,.16,.41,.374,"40544c",16,true)
+	band(0,0,.41,.374,.563,.439,"506462",16,true)
+	band(0,0,.56,.446,.605,.47,IRON,16)
+	band(0,0,.602,.476,.631,.476,GOLD,16)
+	band(0,0,.63,.477,.68,.432,"425451",16)
+	band(0,0,.68,.432,.685,0.,"483939",16)
+	for i in 3:
+		var theta := 2.094*i
+		spray(Vector3(sin(theta)*.224,.757+.067*i,cos(theta)*.224),.325,theta,3,"ffffff")
+	spray(Vector3.UP*.94,.255,.21,2,"fff2de")
 
 
 func drain(_close: bool) -> void:

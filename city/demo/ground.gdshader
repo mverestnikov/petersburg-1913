@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_back, ambient_light_disabled, specular_disabled;
 uniform sampler2D paving : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bed : filter_linear_mipmap, repeat_enable;
+uniform sampler2D contact : filter_linear_mipmap, repeat_disable;
+uniform vec2 contact_scale;
 varying vec2 world;
 varying float up;
 
@@ -53,6 +55,8 @@ void fragment() {
 		tint += vec3(.087,.016,-.070) * granite;
 	}
 	vec3 c = tint * COLOR.rgb * (tone * 1.14) * (1. + wear * vec3(.12,.10,.08));
+	float shade = texture(contact, world * contact_scale + .5).r;
+	c *= 1. - shade * vec3(.425, .404, .357);
 	EMISSION = c * vec3(.447,.485,.613) + vec3(.037,.029,.052);
 	ALBEDO = c;
 }

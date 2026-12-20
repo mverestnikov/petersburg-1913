@@ -121,6 +121,10 @@ class Vault:
         for part in lines(line.intersection(self.reserve).difference(self.cut)):
             for p,q in zip(part.coords,part.coords[1:]):
                 self.strip(tri,p,q,.1,.1,self.top-self.rise+.18,self.top-self.rise+.18,self.trim,normal,.045)
+                # Horizontal rustication stops at the springing line.
+                for j in range(1,6):
+                    y=.56+(self.top-self.rise-.65)*j/6
+                    self.strip(tri,p,q,y,y,y+.027,y+.027,0x806B60,normal,.056)
                 for y in [.2,.52,self.top-self.rise-.09]:
                     self.strip(tri,p,q,y,y,y+.09,y+.09,0x978573,normal,.075)
         for outer,inner in zip(self.sections,self.sections[1:]):
@@ -130,6 +134,12 @@ class Vault:
                     self.strip(tri,p,q,l,r,height,height,self.paint,normal)
                     self.strip(tri,p,q,l,r,l+.29,r+.29,self.trim,normal,.045)
                     self.strip(tri,p,q,l+.29,r+.29,l+.35,r+.35,0x897765,normal,.06)
+                    self.strip(tri,p,q,l+.025,r+.025,l+.072,r+.072,0xDDC9AB,normal,.064)
+                    # Wedge joints follow the same sampled curve as the vault.
+                    if math.dist(p,q)>.105:
+                        edge=sh.LineString([p,q]).interpolate(.027).coords[0]
+                        y=l+(r-l)*.027/math.dist(p,q)
+                        self.strip(tri,p,edge,l+.07,y+.07,l+.29,y+.29,0x826D60,normal,.061)
                     if min(l,r)>self.top-.025:
                         self.strip(tri,p,q,l-.035,r-.035,l+.45,r+.45,0xE2CCAA,normal,.09)
         return True

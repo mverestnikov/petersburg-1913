@@ -74,6 +74,11 @@ func _ready() -> void:
 	install_collision()
 	add_child(promenade)
 	if island:
+		# Low side light on the two shopping streets. Leave Nevsky's sun unchanged.
+		district.sun.rotation_degrees = Vector3(-23,-100,0)
+		district.sun.light_color = Color("ffddaa")
+		district.sun.light_energy = .76
+		district.camera.environment.ambient_light_color = Color("bacde6")
 		promenade.populate_island()
 		hud.island=true
 	else:
@@ -126,7 +131,10 @@ func open_view(fragment: String) -> void:
 		"vo":
 			player.position=Vector3(-27.6,.146,32.)
 			camera_heading=-59
-			if fragment.get_slice("/",2)=="gate":
+			if fragment.get_slice("/",2)=="shops":
+				player.position=Vector3(-81,.146,79.7)
+				camera_heading=-104
+			elif fragment.get_slice("/",2)=="gate":
 				player.position=Vector3(-82.5,.03,87)
 				camera_heading=-149
 			elif fragment.get_slice("/",2)=="corner":

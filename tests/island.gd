@@ -24,6 +24,11 @@ func run() -> void:
 	check(game.player.position.distance_to(corner+across*1.5)<.2 and absf(game.player.position.y-.146)<.002,"Step up onto corner flags")
 	await travel(-across, 1.5)
 	check(game.player.position.distance_to(corner)<.2 and absf(game.player.position.y-.03)<.002,"Step down across the gutter")
-	var paving := load("res://district/paving.png") as Texture2D
-	check(paving.get_image().has_mipmaps(),"Paving retains mipmaps")
+	game.open_view("#vo/4/shops")
+	var walk: Vector3 = game.player.position
+	await travel(-game.camera.basis.z.slide(Vector3.UP).normalized(),1.7)
+	check(game.player.position.distance_to(walk)>1.6,"Shops approach is clear")
+	for tile: String in ["paving","openings","masonry","bed","posters","foliage"]:
+		var atlas := load("res://district/"+tile+".png") as Texture2D
+		check(atlas.get_image().has_mipmaps(),tile+" retains mipmaps")
 	quit(failures)

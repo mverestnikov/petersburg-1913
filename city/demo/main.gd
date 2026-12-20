@@ -7,6 +7,9 @@ var street_target: Vector3
 var dragging := false
 var sun := DirectionalLight3D.new()
 
+# Local coordinates of the retail block at 12th–13th Lines, in metres.
+const SHOP_CENTER := Vector2(-80.,66.)
+const SHOP_RADIUS := 60.
 var playable := false
 var prefix := ""
 var wing_solids: Array[Transform3D] = []
@@ -39,12 +42,13 @@ func _ready() -> void:
 		var floors := file.get_32()
 		var style := file.get_32()
 		var seed_value := file.get_32()
+		library.ornamented = prefix=="vo_" and Vector2(x,z).distance_to(SHOP_CENTER)<SHOP_RADIUS
 		library.passages=cuts.get(i,[])
 		library.compose(frame,length,height,floors,style,seed_value,file.get_32()-1)
 	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
-	lamps.populate(file)
+	var contact := lamps.populate(file,Vector2(width,depth))
 	street_solids=lamps.solids
 	fade_batches=lamps.fade_batches
 	var nx := file.get_32()
@@ -64,6 +68,8 @@ func _ready() -> void:
 	paving.shader=preload("res://ground.gdshader")
 	paving.set_shader_parameter("paving",preload("res://paving.png"))
 	paving.set_shader_parameter("bed",preload("res://bed.png"))
+	paving.set_shader_parameter("contact",contact)
+	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.TEXELS/Vector2(contact.get_size()))
 	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
