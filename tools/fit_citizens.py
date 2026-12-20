@@ -205,6 +205,36 @@ def bind(body):
     return names, dst, W
 
 
+def tailor_wool(rgb):
+    """Stitched seams and pressed folds in MakeHuman male_elegantsuit01 UVs."""
+    v, u = np.indices(rgb.shape[:2], dtype=float) + 4
+    light = np.ones_like(u)
+
+    def seam(distance, width):
+        return np.exp(-(distance/width)**2)
+
+    # Centre back with a short vent, side-body seams, shallow folds at the waist.
+    back = (u < 239) & (v > 86) & (v < 351)
+    mid = u-129
+    dart = abs(mid) - 53 - .0021*(v-231)**2
+    panel = 1 - .41*seam(mid, 1.37) + .17*seam(mid-2, 1.6)
+    panel -= .31*seam(mid, 2.8)*(v>297)
+    panel -= .25*seam(dart, 1.3) + .16*seam(dart, 8.)
+    panel += .12*seam(dart+4, 3.)
+    panel -= .16*seam(v-231-.46*abs(mid), 4.)*seam(abs(mid)-53, 26.)
+    panel += .12*seam(v-235-.46*abs(mid), 4.)*seam(abs(mid)-53, 26.)
+    panel -= .065*seam(v-335, 2.)
+    light[back] = panel[back]
+    # Subtle herringbone, and a pale collar against the melton facing.
+    weave = np.cos((v + abs(u%16 - 8)*.55)*2.1)
+    wool = rgb.mean(axis=2)<146
+    light[wool] += .067*weave[wool]
+    light[(v>370) & (u<557)] *= .88
+    light[(u>100) & (u<246) & (v<85)] *= 1.48
+    rgb *= light[:,:,None]
+    return rgb
+
+
 def build(slot):
     global body, uv_all
     # Slot 0 owns the clips and player material. Dress the player in the
@@ -509,6 +539,52 @@ def build(slot):
                     wt[ids, thigh + 1] = bend
                 # Cover the ankle above the leather upper.
                 fitted[pants, 1] -= 0.012 * np.clip((0.28 - ht) / 0.17, 0, 1)
+                if slot == 0:
+                    # Recut the hero's sack suit in the bind pose. Roll the sleeve
+                    # head down from the neck and taper from shoulder to waist.
+                    height = fitted[:, 1]
+                    span = abs(fitted[:, 0])
+                    sleeve = np.clip((span - .10) / .16, 0., 1.)
+                    sleeve *= np.clip((height - 1.28) / .15, 0., 1.)
+                    sleeve *= np.clip((.30 - span) / .075, 0., 1.)
+                    fitted[:, 1] -= .023 * sleeve
+                    cuff = np.clip((span-.30)/.05, 0., 1.) * np.clip((.65-span)/.09, 0., 1.)
+                    cuff *= np.clip((height-1.42)/.06, 0., 1.)
+                    fitted[:, 1] -= .012 * cuff
+                    cut = np.interp(height, [.87, 1.06, 1.2, 1.32, 1.46, 1.59],
+                                    [.088, .096, .074, -.032, .044, .014])
+                    fitted[torso, 0] *= 1 - (cut * np.clip((.34-span)/.11, 0., 1.))[torso]
+                    # Carry the front quarter of the sleeve into the chest.
+                    # Retargeting the upper arm had pulled the sleeve behind
+                    # the shoulder seam and left a visible horizontal ledge.
+                    cap = np.interp(span, [.14,.18,.22,.27,.33,.41,.49],
+                                    [0.,.10,.42,1.,.82,.48,0.])
+                    cap *= np.clip((height-1.355)/.085, 0., 1.)
+                    front = np.clip((fitted[:, 2]+.134)/.107, 0., 1.)
+                    fitted[:, 2] += cap*(-.005 + .083*front)
+                    fitted[:, 1] += .009*cap
+                    # Ease the abrupt transition between the two stitched panels.
+                    patch = (span > .135) & (span < .43) & (height > 1.31)
+                    dist, neighbours = cKDTree(p[patch]).query(p[patch], k=18)
+                    influence = np.exp(-(dist/.044)**2)
+                    influence /= influence.sum(axis=1, keepdims=True)
+                    strength = np.interp(span[patch], [.135,.18,.33,.41], [0.,.75,.75,0.])
+                    for _ in range(2):
+                        mean = (influence[:,:,None]*fitted[patch][neighbours]).sum(axis=1)
+                        fitted[patch] += (mean-fitted[patch])*strength[:,None]
+                    # Follow the back and skirt without drawing in the waist.
+                    back = np.clip((-fitted[:, 2]-.07)/.11, 0., 1.)
+                    fitted[torso, 2] += (.024 * back * np.clip((1.19-height)/.19, 0., 1.))[torso]
+                    # Straight trouser legs with a pressed crease and a break
+                    # over the instep. Preserve original hem height and weights.
+                    h = height[pants]
+                    offset = abs(fitted[pants, 0])-.115
+                    fitted[pants, 0] -= np.sign(x[pants])*offset*np.interp(
+                        h,[.08,.24,.46,.74,.85],[.16,.19,.12,.046,0.])
+                    depth = fitted[pants, 2]+.057
+                    crease = np.exp(-(offset/.022)**2)
+                    fold = np.sin((h + offset * .38)*81)*np.exp(-((h-.195)/.078)**2)
+                    fitted[pants, 2] += depth * (.115*crease+.086*fold-.08)
         if style in (0, 1) and key.startswith("fedora"):
             # Block the existing felt hat into a rounded high crown and curled brim.
             rad = np.hypot(x / 0.082, (z - 0.055) / 0.103)
@@ -600,6 +676,8 @@ def build(slot):
 
             grain = np.clip(felt - gaussian_filter(felt, 3), -20, 20)
             arr[cloth] *= 1 + grain[cloth, None] / 165
+            if slot == 0:
+                arr = tailor_wool(arr)
             if style == 0:
                 arr[~cloth] *= [1.6, 1.21, 0.98]
         elif key == "female_elegantsuit01":
@@ -649,7 +727,7 @@ def build(slot):
         item(
             "male_elegantsuit01",
             (0, 768, 256) if style == 0 else main,
-            ["b7b3b0", "b8a4ab", "", "8d8686", "9a9b94"][style],
+            ["b7b3b0", "a7b2c2", "", "8d8686", "9a9b94"][style],
         )
         if style == 3:
             item("uniform_jacket", (0, 768, 256), "eee0bc")
@@ -696,6 +774,16 @@ def export(slot, v, tr, j, w, c):
     face = np.cross(b - a, e - a)
     for i in range(3):
         np.add.at(norm, tr[:, i], face)
+    if slot == 0:
+        # Keep the cloth shading continuous over split UV seams on the shoulders.
+        span = np.abs(v[:, 0])
+        shoulder = (span > .10) & (v[:, 1] > 1.31) & (v[:, 1] < 1.575)
+        patch = v[shoulder]
+        distance, neighbours = cKDTree(patch).query(patch, k=28)
+        weight = np.exp(-(distance/.055)**2)
+        smooth = (weight[:, :, None]*norm[shoulder][neighbours]).sum(axis=1)
+        mix = np.interp(span[shoulder], [.1,.16,.29,.43], [0.,1.,1.,0.])
+        norm[shoulder] += smooth * mix[:, None]
     norm /= np.maximum(1e-10, np.linalg.norm(norm, axis=1)[:, None])
     mesh = dict(
         name="Tailored",
