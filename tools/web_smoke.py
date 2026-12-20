@@ -26,7 +26,7 @@ def main() -> int:
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
-                executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"),
+                executable_path=os.getenv("CHROMIUM"),
                 args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
             )
             page = browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=1)
