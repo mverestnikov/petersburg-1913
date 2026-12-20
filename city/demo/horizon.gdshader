@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_back, fog_disabled;
+global uniform float city_look;
 uniform vec2 edge;
 varying vec3 world;
 
@@ -82,7 +83,16 @@ void fragment() {
 			c = mix(far_wall,c,smoothstep(.16,.32,aa));
 		}
 	}
-	float air = 1.-exp(-.00195*length(VERTEX));
-	c = mix(c,vec3(.82,.78,.81),air);
-	ALBEDO = mix(c,vec3(.946,.817,.763),smoothstep(215.,503.,mist));
+	// Use the same colour at the horizon as the base of the sky dome.
+	float distance_m = length(VERTEX);
+	vec3 sky = vec3(.946,.817,.763);
+	if (city_look>1.5) {
+		sky=mix(sky*vec3(1.,.865,.88),vec3(1.,.625,.436),.53);
+		c*=vec3(1.05,.86,.81);
+	} else if (city_look>.5) {
+		c*=vec3(.896,.947,1.);
+	}
+	float air = 1.-exp(-.00245*distance_m);
+	c = mix(c,mix(vec3(.71,.74,.85),sky,.41),air);
+	ALBEDO = mix(c,sky,max(smoothstep(82.,354.,mist),smoothstep(270.,518.,distance_m)));
 }

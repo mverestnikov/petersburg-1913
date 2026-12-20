@@ -1,4 +1,4 @@
-# Run with --resolution 960x540 --fixed-fps 30 --script ../tools/island_views.gd -- /tmp/vo
+# Run with --resolution 960x540 --fixed-fps 30 --script ../tools/island_views.gd -- /tmp/vo [studies]
 extends SceneTree
 
 func _initialize() -> void:
@@ -8,6 +8,21 @@ func _initialize() -> void:
 	root.add_child(game)
 	await physics_frame
 	await physics_frame
+	var args := OS.get_cmdline_user_args()
+	if args.size()>1 and args[1]=="studies":
+		game.set_physics_process(false)
+		for stop: String in ["shops","gate","corner"]:
+			for style: String in ["gouache","print","evening"]:
+				game.open_view("#vo/4/"+stop+"/"+style)
+				await process_frame
+				await RenderingServer.frame_post_draw
+				var path := args[0].path_join(stop+"-"+style+".jpg")
+				if root.get_texture().get_image().save_jpg(path,.96)!=OK:
+					push_error("Cannot save "+path)
+					quit(1)
+					return
+		quit()
+		return
 	for i in [4,2,5,0]:
 		game.open_view("#vo/"+str(i))
 		var name := "avenue"

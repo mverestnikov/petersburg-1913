@@ -1,4 +1,5 @@
 shader_type sky;
+global uniform float city_look;
 
 float rand(vec2 p) {
 	return fract(sin(dot(p,vec2(34.1,13.7)))*4371.65);
@@ -32,5 +33,10 @@ void sky() {
 	if(h>.012 && h<.20) c=layer(c,vec2(az,(h-.105)*4.5),17.,8.4);
 	if(h>.12 && h<.49) c=layer(c,vec2(az,(h-.314)*2.1),10.,2.8);
 	if(h>.4 && h<.89) c=layer(c,vec2(az,(h-.63)*1.6),7.,4.7);
+	if(city_look>1.5) {
+		c = mix(c*vec3(1.,.865,.88),vec3(1.,.625,.436),.53*(1.-smoothstep(.0,.32,h)));
+	} else if(city_look>.5) {
+		c = mix(c,vec3(.424,.648,.802),.40*(1.-smoothstep(.73,.85,c.r)));
+	}
 	COLOR=c;
 }

@@ -9,6 +9,8 @@ void vertex(){
 	local=VERTEX;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
+#include "res://paint.gdshaderinc"
+
 void fragment(){
 	if(cathedral && replaced>.5 && PROJECTION_MATRIX[3].w<.5) discard;
 	vec3 c=COLOR.rgb;
@@ -40,13 +42,9 @@ void fragment(){
 	}
 	float grain=sin(world.y*3.+sin(world.x*3.1+world.z))*sin(world.z*4.32+world.x);
 	c*=1.+grain*.025;
-	EMISSION=c*vec3(.447,.485,.613)+vec3(.037,.029,.052);
+	c=pigment(c);
+	EMISSION=skylight(c,(mat3(INV_VIEW_MATRIX)*NORMAL).y);
 	if(cathedral) EMISSION+=c*vec3(.133,.112,.075);
 	if(!cathedral && c.r>.92 && c.b<.57) EMISSION+=vec3(.34,.20,.06);
 	ALBEDO=c;
-}
-void light(){
-	float n=dot(NORMAL,LIGHT);
-	float band=.224*smoothstep(.02,.16,n)+.139*smoothstep(.3,.66,n);
-	DIFFUSE_LIGHT+=ATTENUATION*band*vec3(1.,.876,.646);
 }

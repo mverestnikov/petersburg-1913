@@ -14,7 +14,12 @@ vec3 render_coat(vec3 c) {
 	vec2 p=elevation();
 	float coat=texture(masonry,p/5.6).r;
 	float damp=1.-smoothstep(.0,1.9,world.y+coat*1.6-.99);
-	return c*(.52+.621*coat-.19*damp);
+	// Pigment loss follows the wash of rain down the lime, strongest
+	// in the splash zone. Keep the high-frequency plaster on the dry wall.
+	float streak = texture(masonry,p/vec2(2.65,13.4)).r;
+	float wash = smoothstep(.015,.16,.71-streak) * (.44+.56*damp);
+	c = mix(c,vec3(.46,.382,.337),.16*damp+.22*wash);
+	return c*(.35+.84*coat-.17*damp);
 }
 vec3 standing_seam(vec3 c) {
 	// Align long seams to the slope rather than a single map direction.
