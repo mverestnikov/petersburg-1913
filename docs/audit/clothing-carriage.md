@@ -76,3 +76,20 @@ No main scene, district, or existing PR was changed. The clothing result and
 the horse/carriage file structure are verified. Remaining blockers are the
 historical fit of the clothing, actual skinned dressing of the current female
 character, and visual frame capture in a renderer with a working viewport.
+
+## Blender evaluated-bounds diagnostic
+
+`tools/render_audit_round2_blender.py` now evaluates the horse through the
+Blender dependency graph and calls `to_mesh()` on the evaluated objects before
+measuring world-space vertices. The measured source bounds were
+`(-0.9511,-3.4725,-1.0)` to `(0.9511,2.2324,4.7508)`, height `5.7508`.
+The render-only copy was normalized to height `1.6 m` and its bottom moved to
+`z=0`; the post-normalization bounds were
+`(-0.7608,-0.8,0)` to `(0.7608,0.8,1.6)`.
+
+The resulting factual Blender frames are `audit-evaluated-01.png` and
+`audit-evaluated-15.png` (SHA-256 values are recorded by the commit). They are
+renders from the actual evaluated GLB mesh, not generated illustrations. The
+diagnostic confirms the geometry exists and can be normalized, but the current
+camera still does not provide a valid visible horse+carriage composition; the
+frames are therefore diagnostic evidence, not acceptance frames.
