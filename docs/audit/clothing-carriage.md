@@ -129,3 +129,13 @@ bow to B; its endpoint checks are exact (`distance(A,A)=0`,
 `distance(B,B)=0`), and the dark leather collar is centered at B. Clean
 side and three-quarter renders without the diagnostic AABB are included in
 the same audit-round2 directory.
+
+An isolated wheel-extraction experiment is recorded in
+`tools/audit_wheel_isolation.py`. Spatial windows found all four visible wheel
+disks (1,595 / 1,595 / 1,473 / 1,473 vertices), but the windows touched
+121–126 topological components each and those components leaked 675–1,379
+vertices outside the corresponding wheel window. The full mesh has 1,905
+connected components. This is not a safe wheel-only split: rotating the
+selected vertices would cut or rotate body/decorative geometry. The source
+GLB is therefore left unchanged and the prototype continues to document
+static wheels rather than claiming a false wheel animation.
