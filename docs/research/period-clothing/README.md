@@ -53,8 +53,4 @@ removed the side/back drift seen in `df564fb`; Godot still imports and plays
 `Walk` at 0.5833 s. The remaining lower-leg raggedness is retained from the
 earlier Tailored cleanup and is not claimed as visually accepted.
 
-An attempted source-component transplant from `game/assets/citizens/2.glb` was
-rejected: the lower connected regions include old fabric faces, so spatial
-extraction also damaged the silhouette. The committed asset remains the stable
-94f1d82 pelvis-only control; clean shin/boot replacement requires a manually
-separated source mesh rather than another broad face filter.
+Bone-parent boot diagnostic: separate calf/foot objects were created with applied scale and explicit bone parenting, then exported and re-imported through Blender GLB. The local Blender bind was stable, but the exported GLB applied an incorrect scale/offset to the boot shaft and toe. This variant was rejected and is not included; the committed asset remains the stable pelvis-only control.
