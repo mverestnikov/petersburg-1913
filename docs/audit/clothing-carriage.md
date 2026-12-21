@@ -148,3 +148,12 @@ rotates each wheel hub around the Y axle from `traveled / 0.34`. The contact
 check is `wheel_radius=0.34`, `contact_z=0.34`, axle axis `Y`; the two rendered
 phases show the spoke pattern changing while the wheel remains upright. The
 working Mint/carriage prototype is untouched.
+
+The alternative now has a reproducible Godot runner:
+`tools/build_alt_chaise_godot.sh` builds an isolated project with
+`alt_chaise.gd` and the same `horse.glb`, then imports and runs it headlessly.
+The run completed after the GLB import step; the environment still prints its
+known read-only Godot config/cache warnings. The body is intentionally simple:
+floor, seat with back, side rails/shafts and two separate wheel assemblies,
+without decorative noise. The Blender camera AABB includes both travelled
+phases with margin, so neither horse nor wheel is cropped.

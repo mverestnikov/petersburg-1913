@@ -40,11 +40,11 @@ for y in (-.58,.58):
     bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=.075,depth=.12,location=h.location,rotation=(math.pi/2,0,0)); a=bpy.context.object; a.data.materials.append(iron); a.parent=h; a.location=(0,0,0)
     for i in range(8):
         ang=2*math.pi*i/8; sp=cube('Spoke',h.location,(radius/2,.018,.018),iron); sp.parent=h; sp.location=(math.cos(ang)*radius/2,0,math.sin(ang)*radius/2); sp.rotation_euler.y=-ang
-for y in (-.17,.17): cube('Shaft',(-.12,y,.72),(.72,.018,.018),leather)
+for y in (-.17,.17): cube('Shaft',(-.35,y,.72),(.70,.018,.018),leather)
 bpy.ops.mesh.primitive_plane_add(size=20,location=(0,0,0)); floor=bpy.context.object
 bpy.ops.object.light_add(type='AREA',location=(0,4,6)); bpy.context.object.data.energy=1000
-bpy.context.view_layer.update(); lo,hi=bounds([o for o in bpy.context.scene.objects if o.type=='MESH' and o!=floor]); c=(lo+hi)/2
-bpy.ops.object.camera_add(location=c+Vector((0,-10,2.8))); cam=bpy.context.object; bpy.context.scene.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max((hi.x-lo.x)*1.2,(hi.z-lo.z)*1.3); cam.rotation_euler=(c+Vector((0,0,.2))-cam.location).to_track_quat('-Z','Y').to_euler()
+bpy.context.view_layer.update(); lo,hi=bounds([o for o in bpy.context.scene.objects if o.type=='MESH' and o!=floor]); hi_phase=hi+Vector((.42,0,0)); c=(lo+hi_phase)/2
+bpy.ops.object.camera_add(location=c+Vector((0,-10,2.8))); cam=bpy.context.object; bpy.context.scene.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max((hi_phase.x-lo.x)*1.25,(hi.z-lo.z)*1.35); cam.rotation_euler=(c+Vector((0,0,.2))-cam.location).to_track_quat('-Z','Y').to_euler()
 sc=bpy.context.scene; sc.render.engine='BLENDER_WORKBENCH'; sc.display.shading.light='STUDIO'; sc.display.shading.color_type='MATERIAL'; sc.display.shading.show_shadows=True; sc.render.resolution_x=960; sc.render.resolution_y=540
 for n in (1,15):
     d=n*.03; rig.location.x=d
