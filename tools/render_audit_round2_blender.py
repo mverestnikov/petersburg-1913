@@ -1,5 +1,5 @@
 import bpy, math, pathlib
-from mathutils import Vector, Quaternion
+from mathutils import Vector
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = ROOT / 'docs/research/strelka-nevsky/sources/audit-round2'
@@ -53,7 +53,13 @@ for ob in carriage: ob.parent=carroot
 # The source carriage is already upright; its long axis is local Y. Rotate
 # both assets so the horse's nose and the carriage axle line run along +X.
 carroot.rotation_euler.z=math.pi/2
-carroot.location.x=1.75
+carroot.location.x=-1.75
+# Put the measured bottom of the body at the wheel hub height, rather than
+# letting the carriage body intersect the floor.
+bpy.context.view_layer.update()
+cmin,cmax=world_bounds(carriage)
+carroot.location.z=0.30-cmin.z
+print('CARRIAGE_EVALUATED_BOUNDS',tuple(cmin),tuple(cmax),'BODY_BOTTOM_TO_HUB',carroot.location.z+cmin.z)
 
 # Explicit harness and wheel hubs, parented to the same moving rig.
 rig=bpy.data.objects.new('MovingRig',None); bpy.context.collection.objects.link(rig)
@@ -62,12 +68,11 @@ root.parent=rig; carroot.parent=rig
 wood=bpy.data.materials.new('Harness'); wood.diffuse_color=(.2,.05,.02,1)
 # Two shafts meet the carriage body; their rear ends sit inside its front face.
 for y in (-.38,.38):
-    bpy.ops.mesh.primitive_cube_add(location=(1.0,y,.78),scale=(.82,.025,.025)); o=bpy.context.object; o.data.materials.append(wood); o.parent=rig
+    bpy.ops.mesh.primitive_cube_add(location=(0.0,y,.78),scale=(.95,.025,.025)); o=bpy.context.object; o.data.materials.append(wood); o.parent=rig
+# The carriage GLB already contains its real wheel geometry. It is one static
+# mesh, so do not overlay proxy cylinders or falsely claim independently
+# rotating wheel components.
 wheel_objs=[]
-# The source has no usable wheel meshes; add one correctly scaled axle pair,
-# rather than four oversized cylinders. Their disk normal stays along Y.
-for y in (-.52,.52):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=.30,depth=.10,location=(1.72,y,.30),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.data.materials.append(wood); o.parent=rig; wheel_objs.append(o)
 
 # Drive the actual imported armature action and record a leg pose delta.
 armatures=[o for o in horse if o.type=='ARMATURE']
@@ -86,7 +91,7 @@ bpy.ops.object.light_add(type='AREA',location=(0,5,6)); bpy.context.object.data.
 bpy.context.view_layer.update()
 all_mesh=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.name!='floor']
 bmin,bmax=world_bounds(all_mesh); center=(bmin+bmax)*.5
-bpy.ops.object.camera_add(location=center+Vector((7,-9,4.5))); cam=bpy.context.object; bpy.context.scene.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max((bmax.x-bmin.x)*1.25,(bmax.z-bmin.z)*1.35)
+bpy.ops.object.camera_add(location=center+Vector((0,-10,2.8))); cam=bpy.context.object; bpy.context.scene.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max((bmax.x-bmin.x)*1.15,(bmax.z-bmin.z)*1.25)
 def aim(): cam.rotation_euler=(center+Vector((0,0,0.25))-cam.location).to_track_quat('-Z','Y').to_euler()
 aim()
 scene=bpy.context.scene; scene.render.engine='BLENDER_WORKBENCH'; scene.render.resolution_x=960; scene.render.resolution_y=540; scene.render.resolution_percentage=100
@@ -94,10 +99,5 @@ scene.display.shading.light='STUDIO'; scene.display.shading.color_type='MATERIAL
 for n in (1,15):
     traveled=n*.03
     rig.location.x=traveled
-    for w in wheel_objs:
-        # Cylinder local Z is the disk normal. Keep that normal along world Y
-        # and spin around the hub axis in local space.
-        w.rotation_mode='QUATERNION'
-        w.rotation_quaternion=Quaternion((1,0,0),math.pi/2) @ Quaternion((0,0,1),traveled/.30)
     scene.frame_set(n); bpy.context.view_layer.update()
     scene.render.filepath=str(SRC/f'audit-evaluated-{n:02d}.png'); bpy.ops.render.render(write_still=True)

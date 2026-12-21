@@ -6,12 +6,11 @@ const HORSE = "res://horse.glb"
 const CARRIAGE = "res://carriage.glb"
 var horse: Node3D
 var carriage: Node3D
-var wheels: Array[MeshInstance3D] = []
 var rig: Node3D
 var elapsed := 0.0
 var traveled := 0.0
 const SPEED := 0.8
-const WHEEL_RADIUS := 0.48
+const WHEEL_RADIUS := 0.30
 
 func _ready() -> void:
 	# Copy the two GLBs beside this script before launching the scene from an
@@ -21,8 +20,10 @@ func _ready() -> void:
 	add_child(rig)
 	horse = load(HORSE).instantiate()
 	carriage = load(CARRIAGE).instantiate()
-	horse.position = Vector3(-1.8, 0, 0)
-	carriage.position = Vector3(1.4, 0.04, 0)
+	# The imported horse already faces +X. Keep the nose ahead of the tail and
+	# put the carriage behind it, so the rig's +X motion is physically coherent.
+	horse.position = Vector3(1.35, 0, 0)
+	carriage.position = Vector3(-1.35, 0.30, 0)
 	rig.add_child(horse)
 	rig.add_child(carriage)
 	make_harness()
@@ -37,44 +38,29 @@ func _ready() -> void:
 	light.light_energy = 1.0
 	add_child(light)
 	var camera := Camera3D.new()
-	camera.position = Vector3(-1.2, 3.0, 8.0)
+	camera.position = Vector3(0.0, 2.6, 8.0)
 	add_child(camera)
-	camera.look_at(Vector3(-1.2, 0.8, 0))
+	camera.look_at(Vector3(0.0, 0.8, 0))
 	var player := horse.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if player:
 		player.play("Walk")
 
 func make_harness() -> void:
-	for z in [-0.55, 0.55]:
+	for z in [-0.38, 0.38]:
 		var beam := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(2.8, 0.06, 0.06)
+		box.size = Vector3(2.2, 0.05, 0.05)
 		beam.mesh = box
-		beam.position = Vector3(-0.2, 0.9, z)
+		beam.position = Vector3(0.0, 0.78, z)
 		rig.add_child(beam)
 
 func make_wheels() -> void:
-	for x in [0.9, 1.8]:
-		for z in [-0.7, 0.7]:
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.48
-			cylinder.bottom_radius = 0.48
-			cylinder.height = 0.12
-			wheel.mesh = cylinder
-			wheel.position = Vector3(x, 0.5, z)
-			wheel.rotation_degrees.x = 90
-			var hub := Node3D.new()
-			hub.name = "WheelHub"
-			hub.position = wheel.position
-			rig.add_child(hub)
-			wheel.position = Vector3.ZERO
-			hub.add_child(wheel)
-			wheels.append(wheel)
+	# The downloaded GLB already contains the real wheel geometry. It is a
+	# single static mesh, so do not overlay fake cylinders or claim wheel-bone
+	# animation that the source does not provide.
+	pass
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	traveled += SPEED * delta
-	for wheel in wheels:
-		wheel.rotation.x = deg_to_rad(90.0) + traveled / WHEEL_RADIUS
 	rig.position.x = traveled

@@ -90,18 +90,26 @@ The render-only copy was normalized to height `1.6 m` and its bottom moved to
 The resulting factual Blender frames are `audit-evaluated-01.png` and
 `audit-evaluated-15.png` (SHA-256 values are recorded by the commit). They are
 renders from the actual evaluated GLB mesh, not generated illustrations. The
-Blender scene is now Z-up: the floor is XY at `z=0`, the source carriage is
+Blender scene is now Z-up and side-on: the floor is XY at `z=0`, and the
+measured carriage body bottom is raised to wheel-hub height `z=0.30`. The
+source carriage is upright and already contains its real wheel geometry; no
+proxy cylinders are overlaid.
 kept upright and rotated only to align its long axis with the horse, and one
-scaled axle pair is used instead of four oversized proxy wheels. The wheel
-disk normal remains along the same Y hub axis in both frames while the wheel
-spins around that local axis. The two shafts enter the front of the carriage
-body and are parented to the same moving rig. The camera is framed from the
+The horse faces +X and is ahead of the carriage, whose coupling is behind the
+horse. The two shafts are parented to the moving rig and extend from the
+carriage toward the horse. The camera is framed from the
 combined world-space AABB. Both inspected frames visibly contain the horse,
-carriage, harness beams and wheels; frame 15 also shows the Walk pose phase.
-This is a composition check, not a claim that the proxy harness is
-production-ready.
+carriage, real wheels, harness beams and level floor; frame 15 also shows the
+Walk pose phase. The source mesh has no separate wheel objects or wheel
+animation, so this does not claim independent rolling animation.
 
 The imported `AnimalArmature|Walk_AnimalArmature` action is assigned to the
 actual armature. The measured translation of `FrontLowerLeg.L` between frames
 1 and 15 is `0.002774 m`, confirming a pose change rather than only moving the
 container.
+
+The isolated Godot builder was rerun after the same direction fix. It places
+the horse at `x=1.35`, the carriage at `x=-1.35`, uses the source wheels
+without overlays, and moves the shared rig along `+X`. The headless run still
+emits the environment's pre-existing read-only Godot config-cache warnings,
+but completes without a scene or script failure.
