@@ -46,10 +46,21 @@ def brush_tram():
         a += [cyl('Brush_wheel',(x,-.95,.45),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_wheel',(x,.95,.45),.48,.18,dark,16,(math.pi/2,0,0))]
     for x in (-1.8,-.9,0,.9,1.8):
         a += [cube('Brush_window',(x,-1.02,1.6),(.3,.05,.45),glass), cube('Brush_window',(x,1.02,1.6),(.3,.05,.45),glass)]
-    a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), cube('Brush_front',(3.05,0,1.4),(.08,.85,.7),dark)]
+    a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), cube('Brush_front',(3.05,0,1.4),(.08,.85,.7),dark), cube('Brush_front_platform',(3.25,0,.95),(.35,1.05,.12),wood), cube('Brush_rear_platform',(-3.25,0,.95),(.35,1.05,.12),wood)]
     export('brush_two_axle_tram_blockout',a)
+
+def winter_palace():
+    red=mat('historical_red_brick',(0.42,0.075,0.045)); white=mat('winter_stone_trim',(0.82,0.72,0.55))
+    a=[cube('Winter_main',(0,0,5),(10,2.2,5),red,.08), cube('Winter_central',(0,0,8),(3.0,2.5,3),red), cube('Winter_pediment',(0,-2.5,10),(3.6,.25,1.1),white)]
+    for x in range(-9,10,2):
+        a.append(cube('Winter_window',(x,-2.28,5),(0.42,.06,1.0),white))
+        a.append(cube('Winter_window_back',(x,2.28,5),(0.42,.06,1.0),white))
+    for x in (-2.0,2.0): a.append(cube('Winter_column',(x,-2.55,7),(.22,.22,2.1),white))
+    export('winter_palace_redbrick_blockout',a)
 
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 bourse(); bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 admiralty(); bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 brush_tram()
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+winter_palace()
