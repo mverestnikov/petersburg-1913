@@ -27,6 +27,13 @@ source = Path(sys.argv[2]) if len(sys.argv)>2 else base / "district.osm.gz"
 root = ET.parse(gzip.open(source) if source.suffix == ".gz" else source)
 output = Path(sys.argv[3]) if len(sys.argv)>3 else base / "demo"
 output.mkdir(parents=True, exist_ok=True)
+journey = "--strelka" in sys.argv
+if journey:
+    import itinerary
+    frame = itinerary.extend(root.getroot(), base/"route.osm.gz", frame, output)
+    # Retain the Kazan coordinate origin for the contact and water maps.
+    width, depth = 2340., 2400.
+    river_edges, route_solids = [], []
 nodes = {
     n.get("id"): ((float(n.get("lon")) - lon) * dx, (lat - float(n.get("lat"))) * dz)
     for n in root.findall("node")
@@ -127,6 +134,14 @@ for rel in root.findall("relation"):
     outer = rings["outer"]
     holes = sh.union_all(list(polygonize(rings["inner"])))
     area = sh.union_all(list(polygonize(outer))).difference(holes)
+    if journey and (t.get("landuse") in ("grass","flowerbed") or t.get("leisure") in ("park","garden")):
+        green.append(area)
+    if journey and rel.get("id") in itinerary.MONUMENTS:
+        route_solids.append(area)
+        continue
+    if journey and rel.get("id") in itinerary.RIVERS:
+        river_edges.extend(outer)
+        continue
     if t.get("building"):
         houses.append((area, t))
     if t.get("man_made") == "bridge":
@@ -136,7 +151,7 @@ for rel in root.findall("relation"):
         waters.append(area)
         network = sh.union_all([frame.boundary, *outer])
         for face in polygonize(network):
-            if face.area < frame.area * 0.45 and any(
+            if face.area < (112500 if journey else frame.area * 0.45) and any(
                 face.intersection(a).length > 5 for a in axes
             ):
                 waters.append(face.difference(holes))
@@ -368,7 +383,15 @@ def frontage(p, h, floors, style, seed, vault):
     return sh.union_all([r[0] for r in runs]).buffer(0.05)
 
 
-built = sh.union_all([a for a, t in houses])
+if journey:
+    river = itinerary.neva(river_edges, frame)
+    waters.append(river)
+    houses = [(a,t) for a,t in houses if a.intersects(frame) and not a.is_empty]
+    # The paved area and barriers should stop exactly at the wooden deck.
+    bridges = [a for a in bridges if not a.intersects(itinerary.WORKS)]
+    built = sh.union_all([a for a,t in houses]+route_solids)
+else:
+    built = sh.union_all([a for a, t in houses])
 for link in courtyard_links(built, routes, services, frame):
     print("Inferred courtyard gate", link.osm)
     routes.append(link)
@@ -386,10 +409,14 @@ road = (
     .simplify(0.09)
 )
 dry = land.union(deck)
+if journey:
+    walks.append(itinerary.LANDING)
 walk = crop(walks).intersection(dry).difference(road)
 parks = crop(green).intersection(land).difference(road.union(walk))
-slab(land, 0, None, -2, 0x9927673)
-slab(water, -1.6, 0x22C626F)
+if journey:
+    assert parks.intersection(itinerary.PATH).length < .05, "Walking guide crosses a lawn"
+slab(land, 0, None, -3.55 if journey else -2, 0x9927673)
+slab(water.difference(river) if journey else water, -1.6, 0x22C626F)
 slab(deck, 0.023, None, -0.55, 0x9927673)
 # One shared edge for the flags, cap, granite face, gutter and carriageway.
 # Adjacent pieces meet flush instead of overlapping the road at corners.
@@ -446,7 +473,7 @@ landmarks = {
     "Дом Зингера": (2, 30.325535, 59.9356595, 65),
 }
 anchors = bytearray()
-obstacles = []
+obstacles = route_solids.copy() if journey else []
 monuments = []
 passages = []
 probes = bytearray()
@@ -532,6 +559,8 @@ print("Passage segments",len(passages),"service",sum(r[1]=="road" for r in passa
 bank = water.boundary.difference(deck.buffer(0.5)).difference(
     frame.boundary.buffer(0.2)
 )
+if journey:
+    bank = bank.difference(itinerary.FOOTWAY.buffer(.10)).difference(itinerary.WORKS)
 slab(bank.buffer(0.38), 0.37, 0x9AC8C80, 0, 0x99A8580)
 slab(bank.buffer(0.05), 1.22, 0x303632, 1.15, 0x303632)
 for segment in sh.get_parts(bank):
@@ -741,6 +770,10 @@ for tr in fronts:
         if place(k, q, a, r):
             break
 # Street objects placed from OSM or from regular intervals must also clear the mouth.
+if journey:
+    # Also keep the established promenade by the canal clear of new lamp posts.
+    canal = sh.LineString([(112,-142),(105,-144)])
+    clearance = sh.union_all([clearance, itinerary.PATH.buffer(1.18), canal.buffer(.35)])
 for kind in ("lamp","tree","linden","bench","poster","kiosk","pot","shrub","sign"):
     def clear(record):
         x,_,z,_,_=struct.unpack("<5f",record)
@@ -751,7 +784,7 @@ print(
     f"{len(props['bench'])} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(props['lamp'])} lamps, "
     f"{water.area:.0f} m² water, {deck.area:.0f} m² bridges, {len(buf)//108} triangles"
 )
-if bounds == default:
+if bounds == default and not journey:
     assert set(struct.unpack("<5f4I", record)[6] for record in fronts) == set(range(7))
     assert count == 98 and water.area > 5000 and deck.area > 1000
     assert water.contains(sh.Point(97, 55)) and deck.contains(sh.Point(134, -123))
@@ -809,7 +842,10 @@ def outline(shape):
 
 
 edges = bytearray()
-for edge_type, shape in enumerate((sh.union_all(obstacles), water.difference(deck), frame, sh.union_all(monuments), road)):
+open_water = water.difference(deck)
+if journey:
+    open_water = open_water.difference(itinerary.FOOTWAY)
+for edge_type, shape in enumerate((sh.union_all(obstacles), open_water, frame, sh.union_all(monuments), road)):
     for (x,z), (u,v) in outline(shape.simplify(.06)):
         if math.hypot(u-x,v-z) > .001:
             edges.extend(struct.pack("<I4f", edge_type, x,z,u,v))

@@ -5,6 +5,8 @@ render_mode unshaded, depth_draw_always, shadows_disabled;
 uniform sampler2D scene_depth : hint_depth_texture, repeat_disable, filter_nearest;
 uniform sampler2D foreground : hint_screen_texture, repeat_disable, filter_nearest;
 uniform vec3 feet;
+// Low bridge rails should occlude shoes naturally.
+uniform float min_height = .03;
 uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_disable;
 void fragment() {
 	float depth = textureLod(scene_depth, SCREEN_UV, 0.).r;
@@ -16,7 +18,7 @@ void fragment() {
 	// The opaque walker also writes depth. Ignore his near side when drawing
 	// the far arm or legs, and reject the pavement in contact with his shoes.
 	vec3 local = (INV_VIEW_MATRIX * vec4(front,1.)).xyz - feet;
-	if (local.y < .03) discard;
+	if (local.y < min_height) discard;
 	float outside = max(length(local.xz)-.51, local.y-1.82);
 	if (outside <= 0.) discard;
 	// Keep the actual colours and modelling of the suit. Use the same

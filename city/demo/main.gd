@@ -48,6 +48,8 @@ func _ready() -> void:
 	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
+	# Bound the R8 contact atlas even on long, asymmetric districts.
+	lamps.texels = minf(4.,4095./span)
 	var contact := lamps.populate(file,Vector2(width,depth))
 	street_solids=lamps.solids
 	fade_batches=lamps.fade_batches
@@ -70,7 +72,7 @@ func _ready() -> void:
 	paving.set_shader_parameter("paving",preload("res://paving.png"))
 	paving.set_shader_parameter("bed",preload("res://bed.png"))
 	paving.set_shader_parameter("contact",contact)
-	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.TEXELS/Vector2(contact.get_size()))
+	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.texels/Vector2(contact.get_size()))
 	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -107,6 +109,26 @@ func _ready() -> void:
 		grille.commit(district.mesh)
 	add_child(district)
 	backdrop(Vector2(width,depth)*.5)
+	install_camera()
+	if prefix.is_empty() or prefix=="route_":
+		var landmarks := preload("res://landmarks.gd").new()
+		add_child(landmarks)
+		landmarks.populate(prefix)
+		fade_batches.merge(landmarks.column_batches)
+		wing_solids=landmarks.wing_solids
+	if playable:
+		set_process(false)
+		set_process_input(false)
+		return
+	view(14 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
+	var label := Label.new()
+	label.text = "  Z/X/B  Зингер   C/V/N  Собор   M  Балконы  0–9 P K T     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
+	label.add_theme_stylebox_override("normal", panel())
+	label.position = Vector2(16,666)
+	add_child(label)
+	print("City ready")
+
+func install_camera() -> void:
 	lighting()
 	var outline := MeshInstance3D.new()
 	var screen := QuadMesh.new()
@@ -121,23 +143,6 @@ func _ready() -> void:
 	outline.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	camera.add_child(outline)
 	add_child(camera)
-	if prefix.is_empty():
-		var landmarks := preload("res://landmarks.gd").new()
-		add_child(landmarks)
-		landmarks.populate()
-		fade_batches.merge(landmarks.column_batches)
-		wing_solids=landmarks.wing_solids
-	if playable:
-		set_process(false)
-		set_process_input(false)
-		return
-	view(14 if street_eye.is_equal_approx(Vector3(140,1.8,-108)) else 1)
-	var label := Label.new()
-	label.text = "  Z/X/B  Зингер   C/V/N  Собор   M  Балконы  0–9 P K T     WASD   Полёт     Q/E   Высота     Мышь   Обзор      © OpenStreetMap contributors · ODbL  "
-	label.add_theme_stylebox_override("normal", panel())
-	label.position = Vector2(16,666)
-	add_child(label)
-	print("City ready")
 
 func panel() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

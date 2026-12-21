@@ -16,12 +16,12 @@ const CONTACT := {
 	"pot": Vector2(.64,.64), "lamp": Vector2(.61,.61),
 	"shrub": Vector2(1.52,.88), "flowers": Vector2(1.55,1.55),
 }
-const TEXELS := 4.
+var texels := 4.
 func stamp(image: Image,tr: Transform3D,radius: Vector2) -> void:
-	var center := Vector2(tr.origin.x,tr.origin.z)*TEXELS+Vector2(image.get_size())*.5-Vector2(.5,.5)
+	var center := Vector2(tr.origin.x,tr.origin.z)*texels+Vector2(image.get_size())*.5-Vector2(.5,.5)
 	var along := Vector2(tr.basis.x.x,tr.basis.x.z)
 	var across := Vector2(tr.basis.z.x,tr.basis.z.z)
-	var size := radius*Vector2(along.length(),across.length())*TEXELS
+	var size := radius*Vector2(along.length(),across.length())*texels
 	var r := ceili(size.length())
 	var du := along.normalized()/size.x
 	var dv := across.normalized()/size.y
@@ -34,7 +34,7 @@ func stamp(image: Image,tr: Transform3D,radius: Vector2) -> void:
 				image.set_pixel(x,y,Color(maxf(image.get_pixel(x,y).r,falloff),0,0))
 
 func populate(file: FileAccess,extent: Vector2) -> ImageTexture:
-	var contact := Image.create(ceili(extent.x*TEXELS),ceili(extent.y*TEXELS),false,Image.FORMAT_R8)
+	var contact := Image.create(ceili(extent.x*texels),ceili(extent.y*texels),false,Image.FORMAT_R8)
 	ball.radial_segments = 6
 	ball.rings = 2
 	var material := ShaderMaterial.new()
