@@ -1,83 +1,73 @@
-"""Small functional smoke for the exported game over localhost.
-
-This deliberately observes canvas pixels before and after real keyboard input;
-it is not a substitute for Safari on physical iPhone/iPad hardware.
-"""
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from threading import Thread
-import os
-import sys
+"""Exercise the exported Godot game on localhost with Chromium WebGL 2."""
+import base64
 import io
+from pathlib import Path
+import sys
 
 from PIL import Image, ImageChops, ImageStat
 
-from playwright.sync_api import sync_playwright
+from web_game import web_game
 
 
-def main() -> int:
+def difference(a, b):
+    return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
+
+
+def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else "build").resolve()
     if not (root / "index.html").is_file():
-        raise SystemExit(f"missing Web export: {root / 'index.html'}")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(root)))
-    Thread(target=server.serve_forever, daemon=True).start()
-    errors = []
-    try:
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(
-                executable_path=os.getenv("CHROMIUM"),
-                args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
-            )
-            page = browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=1)
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.on("console", lambda msg: errors.append(msg.text) if "ERROR" in msg.text.upper() else None)
-            with page.expect_console_message(predicate=lambda m: "District playable" in m.text, timeout=120000):
-                page.goto(f"http://127.0.0.1:{server.server_port}/#nevsky/1", wait_until="domcontentloaded")
-            page.wait_for_function("() => document.querySelectorAll('canvas').length > 0 && document.querySelector('canvas').width > 0", timeout=120000)
-            print("title=", page.title(), "url=", page.url, "canvas_count=", page.locator("canvas").count(), flush=True)
-            canvas = page.locator("canvas").first
-            canvas.focus()
+        raise SystemExit(f"missing Web export in {root}")
+    with web_game(640, 360, str(root)) as (page, url):
+        page.set_default_timeout(240000)
+        errors = []
+        page.on("console", lambda msg: errors.append(msg.text) if "ERROR" in msg.text.upper() else None)
 
-            def frame():
-                return Image.open(io.BytesIO(canvas.screenshot())).convert("RGB")
+        def frame():
+            # Read back WebGL itself, after new frames even on a software GPU.
+            data = page.evaluate("""async () => {
+                for (let i=0; i<3; ++i) await new Promise(requestAnimationFrame);
+                return document.querySelector('canvas').toDataURL().split(',')[1];
+            }""")
+            image = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
+            if max(ImageStat.Stat(image).stddev) < 10:
+                raise AssertionError(f"blank canvas at {page.url}")
+            return image
 
-            def difference(a, b):
-                return ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
+        def load(fragment):
+            # A change of district reloads the document from on_hash_change.
+            # A canvas or a different loading screen alone is not success.
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable"):
+                page.goto(url + fragment, wait_until="domcontentloaded")
+            if not page.url.endswith(fragment):
+                raise AssertionError(page.url)
+            page.locator("canvas").focus()
+            return frame()
 
-            before = frame()
-            page.wait_for_timeout(500)
-            control = frame()
-            page.keyboard.down("w")
-            page.wait_for_timeout(1200)
-            page.keyboard.up("w")
-            moved = frame()
-            if difference(before, control) > 3:
-                raise AssertionError("control frames unstable before input")
-            if difference(control, moved) < 8:
-                raise AssertionError("canvas did not change after W movement")
-            print("PASS W movement changed stable canvas (control=%.2f input=%.2f)" % (difference(before, control), difference(control, moved)), flush=True)
-            page.keyboard.down("q")
-            page.wait_for_timeout(700)
-            page.keyboard.up("q")
-            turned = frame()
-            if difference(moved, turned) < 8:
-                raise AssertionError("canvas did not change after Q camera turn")
-            print("PASS Q camera turn changed canvas", flush=True)
-            page.goto(f"http://127.0.0.1:{server.server_port}/#vo/1", wait_until="domcontentloaded")
-            page.wait_for_timeout(2500)
-            vo = frame()
-            if difference(turned, vo) < 8:
-                raise AssertionError("route transition to #vo did not change canvas")
-            print("PASS #nevsky -> #vo route changed canvas", flush=True)
-            if errors:
-                raise AssertionError("browser errors: " + repr(errors))
-            browser.close()
-    finally:
-        server.shutdown()
-        server.server_close()
-    return 0
+        before = load("#start/2")
+        control = frame()
+        idle = difference(before, control)
+        if idle > 3:
+            raise AssertionError(f"control frames unstable ({idle:.2f})")
+        for key, delay in [("w", 1200), ("q", 700)]:
+            page.keyboard.down(key)
+            page.wait_for_timeout(delay)
+            changed = frame()
+            page.keyboard.up(key)
+            delta = difference(control, changed)
+            if delta < 8:
+                raise AssertionError(f"no response to {key} ({delta:.2f})")
+            print(f"PASS {key} input (idle={idle:.2f}, change={delta:.2f})", flush=True)
+            control = changed
+
+        for fragment in ["#vo/1", "#route/4"]:
+            changed = load(fragment)
+            if difference(control, changed) < 8:
+                raise AssertionError(f"district unchanged at {fragment}")
+            print(f"PASS loaded {fragment}", flush=True)
+            control = changed
+        if errors:
+            raise AssertionError(f"browser errors: {errors}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
