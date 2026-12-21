@@ -162,8 +162,10 @@ The Godot runner now rotates the wheel hubs on local Z and logs `basis.z` as
 `(0,0,1)` at both phase 1 and phase 15, so the wheel is not tilted. It also
 computes world-space minima for the wheel meshes and horse mesh without moving
 the horse per frame. The surface-vertex diagnostic reports
-`horse_min_y=-0.00312` at both phases, while wheel surface minima are `0.03010`
-and `0.04022`; across 24 phases the worst wheel minimum is `0.02983` at phase
-19. Wheel vertices therefore stay above the floor; the earlier negative AABB
-result was a false positive from rotated box corners. The exact log is stored
-in `alt-chaise-godot-check.txt`; the working prototype is untouched.
+`horse_min_y=-0.00312` at both phases, while wheel surface minima are
+`0.000174` and `0.000240`; across 24 phases the worst wheel minimum is
+`0.000000` at phase 0. The runner fails if `abs(minY)>0.005 m`. The wheel now
+uses `outer_radius=WHEEL_RADIUS=0.43`, with shorter spokes inside the rim. The
+horse value is bind-mesh data, not a skinned Walk-foot contact measurement.
+The exact log is stored in `alt-chaise-godot-check.txt`; the working prototype
+is untouched.

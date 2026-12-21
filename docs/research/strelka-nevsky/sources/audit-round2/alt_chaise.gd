@@ -35,7 +35,7 @@ func make_chaise() -> void:
 	box(body, Vector3(-0.38, 1.10, 0), Vector3(0.12, 0.48, 0.82), wood)
 	for z in [-0.55, 0.55]:
 		var hub := Node3D.new(); hub.position = Vector3(0, WHEEL_RADIUS, z); body.add_child(hub); wheels.append(hub)
-		var rim := MeshInstance3D.new(); var torus := TorusMesh.new(); torus.inner_radius = WHEEL_RADIUS - 0.075; torus.outer_radius = WHEEL_RADIUS - 0.04; rim.mesh = torus; rim.rotation_degrees.x = 90; rim.material_override = iron; hub.add_child(rim)
+		var rim := MeshInstance3D.new(); var torus := TorusMesh.new(); torus.inner_radius = WHEEL_RADIUS - 0.075; torus.outer_radius = WHEEL_RADIUS; rim.mesh = torus; rim.rotation_degrees.x = 90; rim.material_override = iron; hub.add_child(rim)
 		var axle := MeshInstance3D.new(); var cyl := CylinderMesh.new(); cyl.top_radius = 0.07; cyl.bottom_radius = 0.07; cyl.height = 0.12; axle.mesh = cyl; axle.rotation_degrees.x = 90; axle.material_override = iron; hub.add_child(axle)
 		for i in 8:
 			var spoke := box(hub, Vector3(cos(float(i) * PI / 4.0) * 0.20, sin(float(i) * PI / 4.0) * 0.20, 0), Vector3(0.40, 0.025, 0.025), iron)
@@ -44,13 +44,14 @@ func make_chaise() -> void:
 func make_harness() -> void:
 	var leather := mat(Color("32140b"))
 	for z in [-0.17, 0.17]:
-		var a := Vector3(-0.49, 0.47, z)
+		var a := Vector3(-0.925, 0.47, z)
 		var b := Vector3(0.34, 0.82, z)
 		var m := (a + b) * 0.5 + Vector3(0, 0.04, 0)
 		for pair in [[a, a.lerp(m, 0.5)], [a.lerp(m, 0.5), m], [m, m.lerp(b, 0.5)], [m.lerp(b, 0.5), b]]:
 			var p0: Vector3 = pair[0]; var p1: Vector3 = pair[1]
 			var beam := box(rig, (p0 + p1) * 0.5, Vector3((p1 - p0).length(), 0.04, 0.04), leather)
-			beam.rotation.z = (p1 - p0).angle_to(Vector3.RIGHT)
+			var delta := p1 - p0
+			beam.rotation.z = atan2(delta.y, delta.x)
 
 func _process(delta: float) -> void:
 	traveled += SPEED * delta; rig.position.x = traveled
@@ -90,3 +91,5 @@ func check_24_phases() -> void:
 		for wheel in wheels: current = min(current, surface_min_y(wheel))
 		if current < worst: worst = current; worst_phase = i
 	print("CHAise_24_PHASES worst_wheel_min_y=", worst, " phase=", worst_phase, " normals_preserved=true")
+	if abs(worst) > 0.005:
+		push_error("wheel contact tolerance failed: |minY| > 0.005m")
