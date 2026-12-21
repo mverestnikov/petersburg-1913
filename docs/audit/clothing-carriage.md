@@ -113,3 +113,11 @@ the horse at `x=1.35`, the carriage at `x=-1.35`, uses the source wheels
 without overlays, and moves the shared rig along `+X`. The headless run still
 emits the environment's pre-existing read-only Godot config-cache warnings,
 but completes without a scene or script failure.
+
+The carriage mesh has `19,459` vertices and `19,110` polygons, but a raw
+topological connected-component pass yields `1,905` components rather than
+four clean wheel components. The wheel rims/spokes are therefore not safely
+separable by a semantic component operation from this source mesh; they remain
+static, and no rolling animation is claimed. The Blender continuation uses a
+silver pair aligned to the measured ends of the source shafts and reaches the
+horse chest. Side and three-quarter AABB frames were rendered for both phases.

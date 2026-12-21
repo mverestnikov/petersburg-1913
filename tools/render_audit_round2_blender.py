@@ -65,10 +65,12 @@ print('CARRIAGE_EVALUATED_BOUNDS',tuple(cmin),tuple(cmax),'BODY_BOTTOM_TO_HUB',c
 rig=bpy.data.objects.new('MovingRig',None); bpy.context.collection.objects.link(rig)
 root.rotation_euler.z=math.pi/2
 root.parent=rig; carroot.parent=rig
-wood=bpy.data.materials.new('Harness'); wood.diffuse_color=(.2,.05,.02,1)
-# Two shafts meet the carriage body; their rear ends sit inside its front face.
+# The source mesh contains the silver shafts but they stop short of the horse;
+# add only a matching silver continuation, not a second brown pair.
+wood=bpy.data.materials.new('HarnessContinuation'); wood.diffuse_color=(.65,.68,.72,1)
+# Two continuations meet the measured shaft ends and reach the chest harness.
 for y in (-.38,.38):
-    bpy.ops.mesh.primitive_cube_add(location=(0.0,y,.78),scale=(.95,.025,.025)); o=bpy.context.object; o.data.materials.append(wood); o.parent=rig
+    bpy.ops.mesh.primitive_cube_add(location=(0.18,y,.78),scale=(.38,.018,.018)); o=bpy.context.object; o.data.materials.append(wood); o.parent=rig
 # The carriage GLB already contains its real wheel geometry. It is one static
 # mesh, so do not overlay proxy cylinders or falsely claim independently
 # rotating wheel components.
@@ -91,6 +93,10 @@ bpy.ops.object.light_add(type='AREA',location=(0,5,6)); bpy.context.object.data.
 bpy.context.view_layer.update()
 all_mesh=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.name!='floor']
 bmin,bmax=world_bounds(all_mesh); center=(bmin+bmax)*.5
+# Visible diagnostic AABB, reused for both phases and both camera views.
+bpy.ops.mesh.primitive_cube_add(location=center); aabb=bpy.context.object; aabb.name='CombinedAABB'; aabb.dimensions=bmax-bmin; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+wf=aabb.modifiers.new('AABB wire','WIREFRAME'); wf.thickness=.012
+aabb.display_type='WIRE'
 bpy.ops.object.camera_add(location=center+Vector((0,-10,2.8))); cam=bpy.context.object; bpy.context.scene.camera=cam; cam.data.type='ORTHO'; cam.data.ortho_scale=max((bmax.x-bmin.x)*1.15,(bmax.z-bmin.z)*1.25)
 def aim(): cam.rotation_euler=(center+Vector((0,0,0.25))-cam.location).to_track_quat('-Z','Y').to_euler()
 aim()
@@ -101,3 +107,9 @@ for n in (1,15):
     rig.location.x=traveled
     scene.frame_set(n); bpy.context.view_layer.update()
     scene.render.filepath=str(SRC/f'audit-evaluated-{n:02d}.png'); bpy.ops.render.render(write_still=True)
+
+# A separate three-quarter check, retaining the same AABB and two phases.
+cam.location=center+Vector((6,-8,3.2)); aim()
+for n in (1,15):
+    traveled=n*.03; rig.location.x=traveled; scene.frame_set(n); bpy.context.view_layer.update()
+    scene.render.filepath=str(SRC/f'audit-evaluated-3q-{n:02d}.png'); bpy.ops.render.render(write_still=True)

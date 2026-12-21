@@ -51,6 +51,9 @@ func make_harness() -> void:
 		var box := BoxMesh.new()
 		box.size = Vector3(2.2, 0.05, 0.05)
 		beam.mesh = box
+		var metal := StandardMaterial3D.new()
+		metal.albedo_color = Color(0.65, 0.68, 0.72)
+		beam.material_override = metal
 		beam.position = Vector3(0.0, 0.78, z)
 		rig.add_child(beam)
 
