@@ -33,7 +33,7 @@ leather=bpy.data.materials.new('HarnessLeather'); leather.diffuse_color=(.06,.01
 def cube(name,loc,scale,mat):
     bpy.ops.mesh.primitive_cube_add(location=loc,scale=scale); o=bpy.context.object; o.name=name; o.data.materials.append(mat); o.parent=rig; return o
 cube('OpenBody',(-1.55,0,.58),(.52,.55,.06),wood); cube('Seat',(-1.55,0,.88),(.42,.48,.06),wood); cube('Back',(-1.92,0,1.10),(.06,.48,.28),wood)
-radius=.34; hubs=[]
+radius=.43; hubs=[]
 for y in (-.58,.58):
     h=bpy.data.objects.new('IndependentWheelHub',None); bpy.context.collection.objects.link(h); h.location=(-1.55,y,radius); h.parent=rig; hubs.append(h)
     bpy.ops.mesh.primitive_torus_add(major_radius=radius,minor_radius=.035,major_segments=24,minor_segments=8,location=h.location,rotation=(math.pi/2,0,0)); r=bpy.context.object; r.data.materials.append(iron); r.parent=h; r.location=(0,0,0)

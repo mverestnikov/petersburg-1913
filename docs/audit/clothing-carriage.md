@@ -144,8 +144,8 @@ An isolated alternative is available in `tools/render_alt_open_chaise.py`.
 It is an authored lightweight two-wheel open-chaise test prototype, not a
 historically authenticated asset. It reuses the normalized horse and Walk
 action, uses independent torus rims, hubs and eight spokes per wheel, and
-rotates each wheel hub around the Y axle from `traveled / 0.34`. The contact
-check is `wheel_radius=0.34`, `contact_z=0.34`, axle axis `Y`; the two rendered
+rotates each wheel hub around the Y axle from `traveled / 0.43`. The contact
+check is `wheel_radius=0.43`, `contact_z=0.43`, axle axis `Y`; the two rendered
 phases show the spoke pattern changing while the wheel remains upright. The
 working Mint/carriage prototype is untouched.
 
@@ -157,3 +157,12 @@ known read-only Godot config/cache warnings. The body is intentionally simple:
 floor, seat with back, side rails/shafts and two separate wheel assemblies,
 without decorative noise. The Blender camera AABB includes both travelled
 phases with margin, so neither horse nor wheel is cropped.
+
+The Godot runner now rotates the wheel hubs on local Z and logs `basis.z` as
+`(0,0,1)` at both phase 1 and phase 15, so the wheel is not tilted. It also
+computes world-space minima for the wheel meshes and horse mesh without moving
+the horse per frame. The current diagnostic reports `horse_min_y=-0.00312` at
+both phases, while the wheel minimum becomes slightly negative at phase 15
+because transformed spoke-box corners extend below the nominal rim. This is
+recorded as a remaining contact blocker rather than falsely calling the Godot
+floor check clean; the working prototype is untouched.
