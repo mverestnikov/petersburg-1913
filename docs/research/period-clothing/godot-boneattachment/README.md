@@ -18,6 +18,12 @@ The environment has Chromium and Playwright but no `Xvfb`; this run therefore
 uses Godot headless and records transforms, not visual screenshots. Browser or
 Compatibility screenshots remain an open verification step.
 
+The visual capture now uses the stable pelvis-only GLB with only the lower skirt
+rings extended downward; the waist and upper ring are unchanged. Full-body
+captures contain no diagnostic boot cylinders. The skirt material is muted
+blue-gray with high roughness, and ambient/directional light is reduced so seams
+and lower-leg defects remain visible.
+
 The narrow GitHub Actions workflow `.github/workflows/period-clothing-visual.yml`
 is prepared to run this capture under `xvfb-run`, Mesa software rendering and
 the repository's Godot version. The local environment has no X11/Wayland
