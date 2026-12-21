@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 python3 city/generate.py
 python3 city/playable.py
+python3 tests/visibility_policy.py
 godot --version | grep -F "$(cat .godot-version).stable"
 run_godot() {
   godot --headless --path game "$@" 2>&1 | tee /tmp/petersburg-godot.log

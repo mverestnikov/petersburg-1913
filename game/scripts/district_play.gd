@@ -102,7 +102,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(frame_view)
 	frame_view()
 	camera.near = .14
-	camera.far = 1250 if neva else (540 if island else 155)
+	camera.far = VISIBILITY.FAR
 	add_child(camera)
 	camera.make_current()
 	hud.district_mode = true
