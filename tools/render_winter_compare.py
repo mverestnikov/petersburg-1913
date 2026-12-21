@@ -2,7 +2,8 @@ import bpy, os
 from mathutils import Vector
 root=os.path.abspath(os.path.join(os.path.dirname(__file__),'..')); out=os.path.join(root,'docs/research/landmarks-brush/renders'); mint='/tmp/winter-palace-mint.glb'
 if not os.path.exists(mint): raise SystemExit('missing /tmp/winter-palace-mint.glb')
-for label,path in [('current',os.path.join(root,'game/assets/audit/landmarks_brush/winter_palace_redbrick_blockout.glb')),('mint',mint)]:
+derived=os.path.join(root,'game/assets/audit/landmarks_brush/winter_palace_1913_derived.glb')
+for label,path in [('current',os.path.join(root,'game/assets/audit/landmarks_brush/winter_palace_redbrick_blockout.glb')),('mint',mint),('derived_1913',derived)]:
     bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
     pts=[o.matrix_world @ Vector(c) for o in bpy.context.scene.objects if o.type=='MESH' for c in o.bound_box]
     lo=Vector((min(p.x for p in pts),min(p.y for p in pts),min(p.z for p in pts))); hi=Vector((max(p.x for p in pts),max(p.y for p in pts),max(p.z for p in pts))); center=(lo+hi)/2; span=max(hi.x-lo.x,hi.y-lo.y,hi.z-lo.z)

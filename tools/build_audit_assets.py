@@ -58,14 +58,14 @@ def bourse():
 
 def admiralty():
     gold=mat('Admiralty_gold',(0.72,0.42,0.08))
-    a=[cube('Admiralty_wing_left',(-6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_wing_right',(6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_gate_left',(-1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_right',(1.8,0,5),(1.2,2.7,5),pale), arch_ring('Admiralty_semicircular_tunnel',0,4.2,2.0,1.35,2.8,pale), cube('Admiralty_tower_shaft',(0,0,11.1),(2.2,2.4,1.7),pale), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale)]
+    a=[cube('Admiralty_wing_left',(-7,0,4),(5,2.3,4),pale,0.1), cube('Admiralty_wing_right',(7,0,4),(5,2.3,4),pale,0.1), cube('Admiralty_gate_left',(-1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_right',(1.8,0,5),(1.2,2.7,5),pale), arch_ring('Admiralty_semicircular_tunnel',0,4.2,2.0,1.35,2.8,pale), cube('Admiralty_tower_shaft',(0,0,11.1),(2.2,2.4,1.7),pale), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale)]
     bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=.75, radius2=.18, depth=5.2, location=(0,0,19.0)); sp=bpy.context.object; sp.name='Admiralty_faceted_golden_spire'; sp.data.materials.append(gold); a += [sp, sphere('Admiralty_spire_finial',(0,0,21.7),(.25,.25,.35),gold)]
     for x in range(-11,12,2):
         a.append(cube('Admiralty_window',(x,-2.35,4),(0.42,.06,1.1),dark)); a.append(cube('Admiralty_window',(x,2.35,4),(0.42,.06,1.1),dark))
-    for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.79,z),(0.65,.06,.8),dark))
+    # The central axis stays empty: no facade panel is allowed to seal the vehicle passage.
     for z in (2,4,6):
         for x in (-8,-6,-4,4,6,8): a.append(cube('Admiralty_upper_window',(x,-2.4,z),(0.30,.06,.72),dark))
-    a += [cube('Admiralty_entablature_left',(-6,0,8.3),(5.8,2.6,.35),stone), cube('Admiralty_entablature_right',(6,0,8.3),(5.8,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
+    a += [cube('Admiralty_entablature_left',(-7,0,8.3),(4.8,2.6,.35),stone), cube('Admiralty_entablature_right',(7,0,8.3),(4.8,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
     export('admiralty_blockout',a)
 
 def brush_tram():
