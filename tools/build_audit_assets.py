@@ -27,6 +27,18 @@ def roof_profile(n, length, material):
     verts=[(-length/2,y,z) for y,z in yz]+[(length/2,y,z) for y,z in yz]
     faces=[tuple(range(7)),tuple(range(7,14))]+[(i,i+1,7+i+1,7+i) for i in range(6)]
     me=bpy.data.meshes.new(n); me.from_pydata(verts,[],faces); me.materials.append(material); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); return o
+def arch_ring(n, y, base, outer, inner, depth, material, steps=12):
+    verts=[]
+    for yy in (-depth/2,depth/2):
+        for r in (outer,inner):
+            for i in range(steps+1):
+                a=math.pi*i/steps; verts.append((r*math.cos(a), y+yy, base+r*math.sin(a)))
+    faces=[]; nside=2*(steps+1)
+    for side in (0,1):
+        off=side*nside; faces.append(tuple(off+i for i in range(steps+1))); faces.append(tuple(off+steps+1+i for i in range(steps,-1,-1)))
+    for i in range(steps):
+        faces.append((i,i+1,nside+i+1,nside+i)); faces.append((steps+1+i,steps+1+i+1,nside+steps+1+i+1,nside+steps+1+i))
+    me=bpy.data.meshes.new(n); me.from_pydata(verts,[],faces); me.materials.append(material); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); return o
 def export(name, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects: o.select_set(True)
@@ -45,11 +57,15 @@ def bourse():
     export('bourse_blockout',a)
 
 def admiralty():
-    a=[cube('Admiralty_wing_left',(-6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_wing_right',(6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_gate_left',(-1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_right',(1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_arch',(0,0,8.8),(2.9,2.7,1.2),pale), cube('Admiralty_tower_shaft',(0,0,11.1),(2.2,2.4,1.7),pale), cube('Admiralty_gate_opening',(0,-2.78,3.0),(1.25,.08,2.0),dark), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale), cube('Admiralty_spire',(0,0,20),(0.28,0.28,4.8),copper)]
+    gold=mat('Admiralty_gold',(0.72,0.42,0.08))
+    a=[cube('Admiralty_wing_left',(-6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_wing_right',(6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_gate_left',(-1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_right',(1.8,0,5),(1.2,2.7,5),pale), arch_ring('Admiralty_semicircular_tunnel',0,4.2,2.0,1.35,2.8,pale), cube('Admiralty_tower_shaft',(0,0,11.1),(2.2,2.4,1.7),pale), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale)]
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=.75, radius2=.18, depth=5.2, location=(0,0,19.0)); sp=bpy.context.object; sp.name='Admiralty_faceted_golden_spire'; sp.data.materials.append(gold); a += [sp, sphere('Admiralty_spire_finial',(0,0,21.7),(.25,.25,.35),gold)]
     for x in range(-11,12,2):
         a.append(cube('Admiralty_window',(x,-2.35,4),(0.42,.06,1.1),dark)); a.append(cube('Admiralty_window',(x,2.35,4),(0.42,.06,1.1),dark))
     for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.79,z),(0.65,.06,.8),dark))
-    a += [cube('Admiralty_entablature',(0,0,8.3),(8.4,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
+    for z in (2,4,6):
+        for x in (-8,-6,-4,4,6,8): a.append(cube('Admiralty_upper_window',(x,-2.4,z),(0.30,.06,.72),dark))
+    a += [cube('Admiralty_entablature_left',(-6,0,8.3),(5.8,2.6,.35),stone), cube('Admiralty_entablature_right',(6,0,8.3),(5.8,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
     export('admiralty_blockout',a)
 
 def brush_tram():
