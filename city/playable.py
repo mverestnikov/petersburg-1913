@@ -48,3 +48,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     tmp, base / "horizon.json.gz", "--strelka"], check=True)
     for data in Path(tmp).glob("*.bin"):
         shutil.copyfile(data, out / ("route_" + data.name))
+
+from island_walk import bake
+
+bake(base, out)

@@ -75,17 +75,20 @@ def extend(root, source, original, output):
         if e.get("id") in {"150189485","150189486","362796524","362796525","3283437"}:
             root.remove(e)
 
-    frame = sh.union_all([
+    record = dict(origin=ORIGIN, angle=AZIMUTH, offset=OFFSET,
+                  points=list(PATH.coords), stops={key:[i, STOPS[key][0]]
+                      for i,key in enumerate(POINTS) if isinstance(key,str)})
+    (output/"walk.bin").write_text(json.dumps(record,ensure_ascii=False),encoding="utf-8")
+    return route_frame(original)
+
+
+def route_frame(original):
+    return sh.union_all([
         original,
         sh.Polygon([(-1155,-1184),(-875,-1184),(-512,-812),(-411,-546),
                     (-392,-380),(-655,-193),(-856,-399),(-1155,-766)]),
         sh.LineString([(-660,-310),(-245,-211)]).buffer(68,quad_segs=3),
     ])
-    record = dict(origin=ORIGIN, angle=AZIMUTH, offset=OFFSET,
-                  points=list(PATH.coords), stops={key:[i, STOPS[key][0]]
-                      for i,key in enumerate(POINTS) if isinstance(key,str)})
-    (output/"walk.bin").write_text(json.dumps(record,ensure_ascii=False),encoding="utf-8")
-    return frame
 
 
 def neva(outer, frame):

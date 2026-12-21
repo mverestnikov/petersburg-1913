@@ -8,10 +8,13 @@ var guide := Guide.new()
 var points := PackedVector2Array()
 var labels := {}
 var stops := {}
+var island_walk := preload("res://scripts/island_walk.gd").new()
 
 func _ready() -> void:
 	prefix = "route_"
 	super._ready()
+	add_child(island_walk)
+	fade_batches.merge(island_walk.island.fade_batches)
 	var record: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://district/route_walk.bin"))
 	for pair: Array in record.points:
 		points.append(Vector2(pair[0],pair[1]))
@@ -58,6 +61,12 @@ func _ready() -> void:
 	add_child(river)
 
 func viewpoint(stop: String, full_walk: bool) -> Vector4:
+	if full_walk and stop in ["bolshoy","kadetskaya","university"]:
+		guide.configure(island_walk.points,island_walk.labels)
+		var index: int = island_walk.stops[stop]
+		var point: Vector2 = island_walk.points[index]
+		var forward := point.direction_to(island_walk.points[index+1])
+		return Vector4(point.x,.146,point.y,rad_to_deg(atan2(-forward.x,-forward.y)))
 	guide.configure(points,labels)
 	if full_walk:
 		var index: int = stops.get(stop,0)

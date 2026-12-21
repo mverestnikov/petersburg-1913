@@ -11,6 +11,7 @@ var sun := DirectionalLight3D.new()
 const SHOP_CENTER := Vector2(-80.,66.)
 const SHOP_RADIUS := 60.
 var playable := false
+var attached_crop := false
 var prefix := ""
 var wing_solids: Array[Transform3D] = []
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
@@ -57,7 +58,7 @@ func _ready() -> void:
 	var nx := file.get_32()
 	var nz := file.get_32()
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
-	var material := preload("res://facade.tres")
+	var material := preload("res://facade.tres").duplicate() as ShaderMaterial
 	material.set_shader_parameter("masonry",preload("res://masonry.png"))
 	material.set_shader_parameter("relief",library.relief.texture())
 	material.set_shader_parameter("shore",ImageTexture.create_from_image(bank))
@@ -109,6 +110,12 @@ func _ready() -> void:
 	if have_grille:
 		grille.commit(district.mesh)
 	add_child(district)
+	if attached_crop:
+		camera.free()
+		sun.free()
+		set_process(false)
+		set_process_input(false)
+		return
 	backdrop(Vector2(width,depth)*.5)
 	install_camera()
 	if prefix.is_empty() or prefix=="route_":
