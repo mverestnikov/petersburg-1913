@@ -175,7 +175,13 @@ func tree(close: bool) -> void:
 func linden(close: bool) -> void:
 	crown(close,true)
 
-func balcony(_close: bool) -> void:
+func balcony(close: bool) -> void:
+	if not close:
+		piece(0,0,-.47,2.42,.19,1.06,STONE)
+		for s in [-1,1]:
+			piece(s*1.12,.95,-.47,.07,.07,.96,IRON)
+			piece(s*1.12,.18,-.47,.07,.07,.96,IRON)
+		return
 	piece(0,0,-.47,2.42,.19,1.06,STONE)
 	for y: float in [.18,.95]:
 		piece(0,y,-.95,2.32,.062,.07,IRON)
@@ -212,12 +218,20 @@ func chimney(close: bool) -> void:
 		piece(0,1.86,0,.87,.19,.78,STONE)
 		band(0,0,2.1,.19,2.48,.15,IRON,7)
 
-func awning(_close: bool) -> void:
+func awning(close: bool) -> void:
+	if not close:
+		piece(0,-.3,-.62,2.78,.14,1.16,"344455",0,.45,Vector3.RIGHT)
+		return
 	piece(0,-.22,-.46,2.78,.11,1.16,"344455",0,.45,Vector3.RIGHT)
 	piece(0,-.46,-.98,2.78,.23,.09,"344455")
 	piece(0,-.56,-.99,2.78,.036,.1,GOLD)
 
-func bench(_close: bool) -> void:
+func bench(close: bool) -> void:
+	if not close:
+		piece(0,.5,0,1.94,.16,.58,"96533b")
+		for s in [-1,1]:
+			piece(s*.78,.29,0,.10,.55,.49,IRON)
+		return
 	for s in [-1,1]:
 		piece(s*.78,.29,0,.10,.55,.49,IRON)
 		beam(Vector3(s*.78,.38,-.16),Vector3(s*.78,1.1,-.34),.07,IRON)
@@ -229,12 +243,21 @@ func bench(_close: bool) -> void:
 		piece(0,.5,i*.14-.19,1.94,.075,.123,"96533b")
 		piece(0,.68+i*.119,-.21-i*.031,1.94,.10,.045,"ad6743")
 
-func shrub(_close: bool) -> void:
+func shrub(close: bool) -> void:
+	if not close:
+		spray(Vector3(0,.48,0),1.05,0,1,"819b4f")
+		spray(Vector3(.42,.52,0),.82,1.7,0,"6e8945")
+		return
 	for i in 5:
 		var p:=Vector3((i-2)*.34,.41,.19*sin(i*2.4))
 		spray(p,.54+.12*sin(i*1.7),i*2.4,i%2,"96a851" if i%2 else "6e8945")
 
-func flowers(_close: bool) -> void:
+func flowers(close: bool) -> void:
+	if not close:
+		band(0,0,0,1.14,.14,1.08,"a88771",12)
+		for i in 4:
+			spray(Vector3(cos(i*TAU/4)*.42,.48,sin(i*TAU/4)*.42),.38,i*TAU/4,3,"d9bea1")
+		return
 	band(0,0,0,1.14,.135,1.11,"a88771",24)
 	band(0,0,.135,1.11,.151,1.02,"d9bea1",24)
 	band(0,0,.15,1.02,.16,0,"504039",24)
@@ -245,7 +268,12 @@ func flowers(_close: bool) -> void:
 			var p := Vector3(cos(a)*ring*.41,.47-.059*ring,sin(a)*ring*.41)
 			spray(p,.38-.04*ring,a,3-ring%2,"ffffff")
 
-func pot(_close: bool) -> void:
+func pot(close: bool) -> void:
+	if not close:
+		band(0,0,0,.30,.12,.25,IRON,8)
+		band(0,0,.12,.25,.52,.40,"425451",8)
+		spray(Vector3.UP*.78,.30,.21,2,"fff2de")
+		return
 	# Cast-iron garden urn with a fluted bowl above a stepped foot.
 	band(0,0,0,.305,.078,.297,IRON,12)
 	band(0,0,.078,.297,.12,.17,"425451",12)
@@ -277,7 +305,15 @@ func panel(a: Vector3,b: Vector3,h: float,uv: Rect2) -> void:
 		brush.set_uv(uv.position+uv.size*point)
 		brush.add_vertex(a.lerp(b,point.x)+Vector3.UP*(1.-point.y)*h)
 
-func poster(_close: bool) -> void:
+func poster(close: bool) -> void:
+	if not close:
+		band(0,0,0,.77,.31,.67,IRON,8)
+		for i in 8:
+			var a := i*TAU/8.
+			var b := (i+1)*TAU/8.
+			panel(Vector3(sin(a)*.632,.29,cos(a)*.632),Vector3(sin(b)*.632,.29,cos(b)*.632),2.02,Rect2(i/8.,.002,.125,.494))
+		band(0,0,2.29,.68,2.5,.78,IRON,8)
+		return
 	band(0,0,0,.77,.31,.67,IRON,16)
 	for i in 16:
 		var a := i*TAU/16.
@@ -288,13 +324,22 @@ func poster(_close: bool) -> void:
 	band(0,0,2.5,.79,2.83,.18,"41695d",16)
 	band(0,0,2.83,.2,3.13,.02,IRON,8)
 
-func sign(_close: bool) -> void:
+func sign(close: bool) -> void:
+	if not close:
+		band(0,0,0,.075,2.94,.054,IRON,6)
+		panel(Vector3(-.72,2.42,.09),Vector3(.72,2.42,.09),.42,Rect2(.001,.751,.998,.248))
+		return
 	band(0,0,0,.075,2.94,.054,IRON,8)
 	band(0,0,2.94,.11,3.14,.02,GOLD,6)
 	for s in [-1,1]:
 		panel(Vector3(-.72*s,2.42,.09*s),Vector3(.72*s,2.42,.09*s),.42,Rect2(.001,.751,.998,.248))
 
-func kiosk(_close: bool) -> void:
+func kiosk(close: bool) -> void:
+	if not close:
+		piece(0,1.25,0,2.4,2.5,2.4,"37594f")
+		band(0,0,2.72,2.11,3.68,.64,"42675f",6)
+		band(0,0,3.68,.64,3.85,.64,IRON,6)
+		return
 	piece(0,1.25,0,2.4,2.5,2.4,"37594f")
 	for side in 4:
 		var a := side*PI*.5
