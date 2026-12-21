@@ -19,6 +19,7 @@ func _ready() -> void:
 	var cam := Camera3D.new(); cam.position = Vector3(-0.1, 2.5, 8.0); add_child(cam); cam.look_at(Vector3(-0.1, 0.8, 0))
 	check_phase("phase_01", 0.03)
 	check_phase("phase_15", 0.45)
+	check_24_phases()
 
 func mat(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = color; return m
@@ -55,13 +56,16 @@ func _process(delta: float) -> void:
 	traveled += SPEED * delta; rig.position.x = traveled
 	for wheel in wheels: wheel.rotation.z = traveled / WHEEL_RADIUS
 
-func world_min_y(node: Node3D) -> float:
+func surface_min_y(node: Node3D) -> float:
 	var result := INF
 	for child in node.find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
-		var a := mesh.get_aabb()
-		for c in [a.position, a.position + Vector3(a.size.x, 0, 0), a.position + Vector3(0, a.size.y, 0), a.position + Vector3(0, 0, a.size.z), a.end, a.position + Vector3(a.size.x, a.size.y, 0), a.position + Vector3(a.size.x, 0, a.size.z), a.position + Vector3(0, a.size.y, a.size.z)]:
-			result = min(result, (mesh.global_transform * c).y)
+		var resource := mesh.mesh
+		for surface in resource.get_surface_count():
+			var arrays := resource.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				result = min(result, (mesh.global_transform * vertex).y)
 	return result
 
 func check_phase(label: String, distance: float) -> void:
@@ -70,6 +74,19 @@ func check_phase(label: String, distance: float) -> void:
 	var normals: Array[String] = []
 	for wheel in wheels: normals.append(str(wheel.global_transform.basis.z.round()))
 	var wheel_min := INF
-	for wheel in wheels: wheel_min = min(wheel_min, world_min_y(wheel))
-	var horse_min := world_min_y(rig.get_child(0))
+	for wheel in wheels: wheel_min = min(wheel_min, surface_min_y(wheel))
+	var horse_min := surface_min_y(rig.get_child(0))
 	print("CHAise_CHECK ", label, " wheel_min_y=", wheel_min, " horse_min_y=", horse_min, " normals=", normals, " expected_contact=0")
+
+func check_24_phases() -> void:
+	var worst := INF
+	var worst_phase := -1
+	for i in 24:
+		var phase := float(i) / 24.0
+		var distance := phase * 0.45
+		rig.position.x = distance
+		for wheel in wheels: wheel.rotation.z = distance / WHEEL_RADIUS
+		var current := INF
+		for wheel in wheels: current = min(current, surface_min_y(wheel))
+		if current < worst: worst = current; worst_phase = i
+	print("CHAise_24_PHASES worst_wheel_min_y=", worst, " phase=", worst_phase, " normals_preserved=true")

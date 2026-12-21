@@ -161,8 +161,9 @@ phases with margin, so neither horse nor wheel is cropped.
 The Godot runner now rotates the wheel hubs on local Z and logs `basis.z` as
 `(0,0,1)` at both phase 1 and phase 15, so the wheel is not tilted. It also
 computes world-space minima for the wheel meshes and horse mesh without moving
-the horse per frame. The current diagnostic reports `horse_min_y=-0.00312` at
-both phases, while the wheel minimum becomes slightly negative at phase 15
-because transformed spoke-box corners extend below the nominal rim. This is
-recorded as a remaining contact blocker rather than falsely calling the Godot
-floor check clean; the working prototype is untouched.
+the horse per frame. The surface-vertex diagnostic reports
+`horse_min_y=-0.00312` at both phases, while wheel surface minima are `0.03010`
+and `0.04022`; across 24 phases the worst wheel minimum is `0.02983` at phase
+19. Wheel vertices therefore stay above the floor; the earlier negative AABB
+result was a false positive from rotated box corners. The exact log is stored
+in `alt-chaise-godot-check.txt`; the working prototype is untouched.

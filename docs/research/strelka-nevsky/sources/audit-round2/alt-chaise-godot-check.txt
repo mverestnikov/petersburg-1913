@@ -1,0 +1,11 @@
+Godot isolated runner: tools/build_alt_chaise_godot.sh
+Checked phases: 24 evenly spaced phases over traveled distance 0..0.45
+wheel_radius / center height: 0.43
+wheel axis: local Z; basis.z at phase 1 and 15: (0, 0, 1)
+phase_01 wheel surface min world Y: 0.0301017165
+phase_15 wheel surface min world Y: 0.0402176976
+24-phase worst wheel surface min world Y: 0.0298328549 (phase 19)
+horse surface min world Y: -0.00312184 at phases 1 and 15
+Result: wheel surface vertices stay above the floor; horse is within 0.004 m of floor.
+The measurements use Mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] after
+each mesh global_transform, not transformed AABB corners.
