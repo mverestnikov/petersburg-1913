@@ -46,16 +46,23 @@ func _ready() -> void:
 		player.play("Walk")
 
 func make_harness() -> void:
-	for z in [-0.38, 0.38]:
-		var beam := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(2.2, 0.05, 0.05)
-		beam.mesh = box
-		var metal := StandardMaterial3D.new()
-		metal.albedo_color = Color(0.65, 0.68, 0.72)
-		beam.material_override = metal
-		beam.position = Vector3(0.0, 0.78, z)
-		rig.add_child(beam)
+	for z in [-0.17, 0.17]:
+		var a := Vector3(-0.49, 0.47, z)
+		var b := Vector3(0.34, 0.82, z)
+		var m := (a + b) * 0.5 + Vector3(0, 0.07, 0)
+		for pair in [[a, a.lerp(m, 0.5)], [a.lerp(m, 0.5), m], [m, m.lerp(b, 0.5)], [m.lerp(b, 0.5), b]]:
+			var beam := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			var p0: Vector3 = pair[0]
+			var p1: Vector3 = pair[1]
+			box.size = Vector3((p1 - p0).length(), 0.05, 0.05)
+			beam.mesh = box
+			var metal := StandardMaterial3D.new()
+			metal.albedo_color = Color(0.65, 0.68, 0.72)
+			beam.material_override = metal
+			beam.position = (p0 + p1) * 0.5
+			beam.rotation.y = -(p1 - p0).angle_to(Vector3.RIGHT)
+			rig.add_child(beam)
 
 func make_wheels() -> void:
 	# The downloaded GLB already contains the real wheel geometry. It is a

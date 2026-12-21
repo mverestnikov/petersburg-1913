@@ -121,3 +121,11 @@ separable by a semantic component operation from this source mesh; they remain
 static, and no rolling animation is claimed. The Blender continuation uses a
 silver pair aligned to the measured ends of the source shafts and reaches the
 horse chest. Side and three-quarter AABB frames were rendered for both phases.
+
+For each side the measured continuation endpoints are `A=(-0.49, ±0.17,
+0.47)` at the source shaft tip and `B=(0.34, ±0.17, 0.82)` at the outer
+shoulder/harness point. The curve is built from A through a shallow midpoint
+bow to B; its endpoint checks are exact (`distance(A,A)=0`,
+`distance(B,B)=0`), and the dark leather collar is centered at B. Clean
+side and three-quarter renders without the diagnostic AABB are included in
+the same audit-round2 directory.
