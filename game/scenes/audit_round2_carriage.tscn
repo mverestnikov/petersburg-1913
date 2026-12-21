@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource path="res://../docs/research/strelka-nevsky/sources/audit-round2/audit_round2_carriage.gd" type="Script" id="1"]
+
+[node name="AuditRound2Carriage" type="Node3D"]
+script = ExtResource("1")
