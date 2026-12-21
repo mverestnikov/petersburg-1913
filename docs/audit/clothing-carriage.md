@@ -90,9 +90,18 @@ The render-only copy was normalized to height `1.6 m` and its bottom moved to
 The resulting factual Blender frames are `audit-evaluated-01.png` and
 `audit-evaluated-15.png` (SHA-256 values are recorded by the commit). They are
 renders from the actual evaluated GLB mesh, not generated illustrations. The
-Blender scene is now Z-up: the floor is XY at `z=0`, wheels use their Y axis,
-the harness is attached to the moving rig, and the camera is framed from the
+Blender scene is now Z-up: the floor is XY at `z=0`, the source carriage is
+kept upright and rotated only to align its long axis with the horse, and one
+scaled axle pair is used instead of four oversized proxy wheels. The wheel
+disk normal remains along the same Y hub axis in both frames while the wheel
+spins around that local axis. The two shafts enter the front of the carriage
+body and are parented to the same moving rig. The camera is framed from the
 combined world-space AABB. Both inspected frames visibly contain the horse,
-carriage, harness beams and wheels. Frame 15 shows the translated phase and
-wheel rotation. This is a composition check, not a claim that the proxy
-harness is production-ready.
+carriage, harness beams and wheels; frame 15 also shows the Walk pose phase.
+This is a composition check, not a claim that the proxy harness is
+production-ready.
+
+The imported `AnimalArmature|Walk_AnimalArmature` action is assigned to the
+actual armature. The measured translation of `FrontLowerLeg.L` between frames
+1 and 15 is `0.002774 m`, confirming a pose change rather than only moving the
+container.
