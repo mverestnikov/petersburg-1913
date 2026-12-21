@@ -57,6 +57,15 @@ environment: Godot's dummy renderer has no viewport texture, and `--write-movie`
 crashed with `Parameter "t" is null`. Therefore no preview frame or video is
 claimed as delivered. The source meshes themselves were not modified.
 
+Blender Workbench was then used as a fallback renderer on the exact fetched
+GLBs and the extracted long-skirt OBJ. The resulting image is
+`docs/research/strelka-nevsky/sources/audit-round2/audit-blender-frame.png`
+(SHA-256 `f04411ab3e776ec888a43da87172a10852e5f15411bb435ac988a7f64ea4ada5`).
+It is a real render of the local files plus explicit harness beams and wheel
+proxies. The horse is not visible in the chosen camera framing, so this is
+evidence of file loading only, not visual acceptance of the composition or
+the harness fit.
+
 No external download or login was performed. The fetched files are the
 authoritative branch inputs; their SHA values are recorded in the source
 catalogue.
