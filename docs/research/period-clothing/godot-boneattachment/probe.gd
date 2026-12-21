@@ -26,14 +26,27 @@ func _init():
         attachment.name = "BootAttachment_" + bone
         attachment.bone_name = bone
         skeleton.add_child(attachment)
-        var boot := MeshInstance3D.new()
-        var mesh := BoxMesh.new()
-        mesh.size = Vector3(0.22, 0.34, 0.11)
-        boot.mesh = mesh
-        boot.position = Vector3(0.0, -0.04, -0.04)
-        attachment.add_child(boot)
+        var shaft := MeshInstance3D.new()
+        var shaft_mesh := CylinderMesh.new()
+        shaft_mesh.top_radius = 0.085
+        shaft_mesh.bottom_radius = 0.105
+        shaft_mesh.height = 0.34
+        shaft_mesh.radial_segments = 16
+        shaft.mesh = shaft_mesh
+        shaft.position = Vector3(0.0, 0.0, 0.17)
+        attachment.add_child(shaft)
+        var toe := MeshInstance3D.new()
+        var toe_mesh := SphereMesh.new()
+        toe_mesh.radius = 0.12
+        toe_mesh.height = 0.16
+        toe_mesh.radial_segments = 16
+        toe_mesh.rings = 8
+        toe.mesh = toe_mesh
+        toe.scale = Vector3(1.0, 1.35, 0.7)
+        toe.position = Vector3(0.0, -0.16, 0.02)
+        attachment.add_child(toe)
         created += 1
-        print("ATTACH ", bone, " index=", idx, " local_offset=", boot.position)
+        print("ATTACH ", bone, " index=", idx, " shaft_offset=", shaft.position, " toe_offset=", toe.position)
     await process_frame
     var anim := player.get_animation("Walk") if player else null
     if anim == null:
@@ -52,5 +65,5 @@ func _init():
     for i in 2:
         var node = actor.find_child(["BootAttachment_foot_l", "BootAttachment_foot_r"][i], true, false)
         print("SAMPLE phase=0.583333 bone=", ["foot_l", "foot_r"][i], " rest=", rest_pos[i], " walk=", node.global_position, " delta=", node.global_position-rest_pos[i])
-    print("RESULT attachments=", created, " walk_length=", anim.length)
+    print("RESULT attachments=", created, " closed_boot_parts_per_foot=2 walk_length=", anim.length)
     quit(0 if created == 2 else 5)
