@@ -7,6 +7,7 @@ const SLATE := "45485e"
 const TILE := 64.0
 
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
+const VISIBILITY = preload("res://visibility.gd")
 var solids: Array[Transform3D] = []
 
 # One static single-channel map for ground contact. Store only the strongest
@@ -66,7 +67,7 @@ func populate(file: FileAccess,extent: Vector2) -> ImageTexture:
 			if CONTACT.has(kind):
 				stamp(contact,tr,CONTACT[kind])
 		for close: bool in [true,false]:
-			if tiles.is_empty() or (not close and kind in ["balcony","awning","bench","drain","pot","flowers","shrub","sign","poster","kiosk"]):
+			if tiles.is_empty():
 				continue
 			begin(self)
 			brush.set_uv(Vector2.ZERO)
@@ -92,17 +93,16 @@ func populate(file: FileAccess,extent: Vector2) -> ImageTexture:
 				node.multimesh = batch
 				if individual:
 					fade_batches[node] = transforms
+				var switch_distance := 84 if kind=="lamp" else (89 if kind in ["tree","linden"] else (58 if kind in ["shrub","flowers","pot","drain"] else (190 if kind in ["poster","kiosk"] else 122)))
 				if close:
-					node.visibility_range_end = 84 if kind=="lamp" else (89 if kind in ["tree","linden"] else 122)
+					node.visibility_range_end = switch_distance
 				else:
-					node.visibility_range_begin = 84 if kind=="lamp" else (89 if kind in ["tree","linden"] else 122)
+					node.visibility_range_begin = switch_distance
+					node.visibility_range_end = VISIBILITY.FAR
 					if kind not in ["tree","linden"]:
 						node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if kind in ["shrub","flowers","pot","drain"]:
-					node.visibility_range_end=58
-					if kind=="drain":
-						node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				if kind in ["poster","kiosk"]: node.visibility_range_end=190
+				if kind=="drain":
+					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
 	contact.generate_mipmaps()
 	return ImageTexture.create_from_image(contact)

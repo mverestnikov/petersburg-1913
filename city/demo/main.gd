@@ -14,6 +14,7 @@ var playable := false
 var prefix := ""
 var wing_solids: Array[Transform3D] = []
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
+const VISIBILITY = preload("res://visibility.gd")
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
 
@@ -284,7 +285,7 @@ func lighting() -> void:
 	env.fog_light_color = Color("d4c7c9")
 	camera.environment = env
 	camera.near = 0.30
-	camera.far = maxf(1800.,span * 4)
+	camera.far = maxf(VISIBILITY.FAR,span * 4)
 
 func backdrop(edge: Vector2) -> void:
 	var file := FileAccess.open("res://"+prefix+"horizon.bin",FileAccess.READ)

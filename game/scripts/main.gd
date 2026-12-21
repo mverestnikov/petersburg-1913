@@ -1,5 +1,7 @@
 extends "res://scripts/city.gd"
 
+const VISIBILITY = preload("res://district/visibility.gd")
+
 @export_group("Camera")
 @export var perspective: bool = true
 @export_range(10,75) var pitch: float = 14
@@ -41,7 +43,7 @@ func _ready() -> void:
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE if perspective else Camera3D.PROJECTION_ORTHOGONAL
 	camera.fov = horizontal_fov
 	camera.near = .25
-	camera.far = 370
+	camera.far = VISIBILITY.FAR
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
 	add_child(camera)
