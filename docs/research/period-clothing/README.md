@@ -52,3 +52,9 @@ waist cylinder vertex groups replaced by a single 100% `pelvis` group. This
 removed the side/back drift seen in `df564fb`; Godot still imports and plays
 `Walk` at 0.5833 s. The remaining lower-leg raggedness is retained from the
 earlier Tailored cleanup and is not claimed as visually accepted.
+
+An attempted source-component transplant from `game/assets/citizens/2.glb` was
+rejected: the lower connected regions include old fabric faces, so spatial
+extraction also damaged the silhouette. The committed asset remains the stable
+94f1d82 pelvis-only control; clean shin/boot replacement requires a manually
+separated source mesh rather than another broad face filter.
