@@ -2,6 +2,10 @@
 
 Branch: `audit/clothing-carriage`
 
+The audit-round2 inputs were fetched from `origin/docs/strelka-nevsky-handoff`
+and copied unchanged into this branch. Their recorded SHA-256 values match
+`docs/research/strelka-nevsky/sources/audit-round2/SHA256SUMS`.
+
 ## Clothing
 
 The existing female character assets are `game/assets/citizens/2.glb` and
@@ -33,19 +37,33 @@ the headless renderer cannot process the project's `#define` include path.
 
 ## Carriage and horse
 
-No Quaternius horse or downloadable carriage file exists in this checkout.
-The only horse asset is `game/assets/library/shop/horse_statue_01`, a static
-Polyhaven statue with no skeleton or animation. `game/assets/nevsky/car.glb`
-is the existing procedural tram, not a carriage. Therefore a combined horse +
-carriage Godot scene, harness geometry, wheel motion, foot contact, and a
-rendered frame cannot honestly be claimed as completed.
+The fetched files are now present at:
 
-No external download was performed: without a verified source file in the
-environment, there is no SHA, format inspection, or license payload to record.
+- `docs/research/strelka-nevsky/sources/audit-round2/horse.glb`
+- `docs/research/strelka-nevsky/sources/audit-round2/carriage.glb`
+- `docs/research/strelka-nevsky/sources/audit-round2/makehuman-dress-skirt-1k.zip`
+
+The GLB inspection found 1 mesh, 1 skin and 26 animation clips on the horse,
+including `Walk`; the carriage has 1 static mesh and no skeleton or clips. The
+clothing archive contains the long skirt and camisole/full-skirt OBJ, MHCLO,
+MHMAT and texture files. License and source notes are in
+`docs/research/strelka-nevsky/audit-round2.md`.
+
+A temporary Godot scene was assembled outside the repository with the fetched
+horse and carriage, procedural harness beams, four wheel meshes and a moving
+camera. The scene loaded both GLBs after Godot import and the horse `Walk`
+clip was selected. A rendered frame could not be produced in this headless
+environment: Godot's dummy renderer has no viewport texture, and `--write-movie`
+crashed with `Parameter "t" is null`. Therefore no preview frame or video is
+claimed as delivered. The source meshes themselves were not modified.
+
+No external download or login was performed. The fetched files are the
+authoritative branch inputs; their SHA values are recorded in the source
+catalogue.
 
 ## Scope and remaining blocker
 
-No main scene, district, or existing PR was changed. The clothing result is
-verified and reusable from the existing assets. The carriage experiment is
-blocked at the first required input: a legal, downloadable animated horse and
-carriage mesh. The static horse statue cannot be substituted for that test.
+No main scene, district, or existing PR was changed. The clothing result and
+the horse/carriage file structure are verified. Remaining blockers are the
+historical fit of the clothing, actual skinned dressing of the current female
+character, and visual frame capture in a renderer with a working viewport.
