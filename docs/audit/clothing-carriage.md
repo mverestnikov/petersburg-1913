@@ -139,3 +139,12 @@ connected components. This is not a safe wheel-only split: rotating the
 selected vertices would cut or rotate body/decorative geometry. The source
 GLB is therefore left unchanged and the prototype continues to document
 static wheels rather than claiming a false wheel animation.
+
+An isolated alternative is available in `tools/render_alt_open_chaise.py`.
+It is an authored lightweight two-wheel open-chaise test prototype, not a
+historically authenticated asset. It reuses the normalized horse and Walk
+action, uses independent torus rims, hubs and eight spokes per wheel, and
+rotates each wheel hub around the Y axle from `traveled / 0.34`. The contact
+check is `wheel_radius=0.34`, `contact_z=0.34`, axle axis `Y`; the two rendered
+phases show the spoke pattern changing while the wheel remains upright. The
+working Mint/carriage prototype is untouched.
