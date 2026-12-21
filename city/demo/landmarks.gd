@@ -14,9 +14,9 @@ var column_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 var wing_solids: Array[Transform3D] = []
 var finish_material := ShaderMaterial.new()
 
-func populate() -> void:
+func populate(prefix: String = "") -> void:
 	finish_material.shader = preload("res://landmarks.gdshader")
-	var file := FileAccess.open("res://landmarks.bin",FileAccess.READ)
+	var file := FileAccess.open("res://"+prefix+"landmarks.bin",FileAccess.READ)
 	while file.get_position() < file.get_length():
 		var kind := file.get_32()
 		finish_material = finish_material.duplicate() as ShaderMaterial

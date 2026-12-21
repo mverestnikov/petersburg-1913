@@ -66,8 +66,8 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		var route := str(JavaScriptBridge.get_interface("location").hash).get_slice("/",0)
 		island = route=="#vo"
-		neva = route=="#neva"
-	elif "--neva" in OS.get_cmdline_user_args():
+		neva = route in ["#neva","#route"]
+	elif "--neva" in OS.get_cmdline_user_args() or "--route" in OS.get_cmdline_user_args():
 		neva = true
 	district = Neva.new() if neva else District.new()
 	if island: district.prefix="vo_"
@@ -80,18 +80,17 @@ func _ready() -> void:
 	district.camera.environment.ambient_light_energy = .59
 	install_collision()
 	add_child(promenade)
-	if neva:
-		(district as Neva).populate(promenade)
-		hud.neva = true
-	elif island:
+	if island:
 		promenade.populate_island()
 		hud.island=true
 	else:
 		promenade.populate(singer_frame)
-	if not neva: read_passages()
-	spawn_player()
 	if neva:
-		actor.occluded.set_shader_parameter("min_height",1.20)
+		(district as Neva).populate(promenade)
+		hud.neva = true
+		hud.path = (district as Neva).points
+	read_passages()
+	spawn_player()
 	player.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	# A round footprint slides along angled facades without catching on seams.
 	var capsule := CapsuleShape3D.new()
@@ -111,13 +110,18 @@ func _ready() -> void:
 	hud.destination = Vector2(kazan_frame.origin.x,kazan_frame.origin.z)
 	hud.touch = force_touch or DisplayServer.is_touchscreen_available()
 	add_child(hud)
+	if neva:
+		var guide := (district as Neva).guide
+		hud.canvas.add_child(guide)
+		guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var window := JavaScriptBridge.get_interface("window") if OS.has_feature("web") else null
 	if window:
 		hash_change=JavaScriptBridge.create_callback(on_hash_change)
 		window.addEventListener("hashchange",hash_change)
 		open_view(str(window.location.hash))
 	else:
-		open_view("#neva" if neva else ("#vo" if island else ""))
+		var walk_start := "#neva" if "--neva" in OS.get_cmdline_user_args() else "#route"
+		open_view(walk_start if neva else ("#vo" if island else ""))
 	print("District playable")
 
 var hash_change: JavaScriptObject
@@ -126,7 +130,7 @@ func on_hash_change(_args: Array) -> void:
 	var location := JavaScriptBridge.get_interface("location")
 	var fragment := str(location.hash)
 	var route := fragment.get_slice("/",0)
-	if (route=="#vo")!=island or (route=="#neva")!=neva:
+	if (route=="#vo")!=island or (route in ["#neva","#route"])!=neva:
 		location.reload()
 	else:
 		open_view(fragment)
@@ -162,8 +166,8 @@ func open_view(fragment: String) -> void:
 	var route := fragment.trim_prefix("#").get_slice("/",0)
 	var view := fragment.get_slice("/",1).to_int()
 	match route:
-		"neva":
-			var start := (district as Neva).viewpoint(fragment.get_slice("/",2))
+		"neva","route":
+			var start := (district as Neva).viewpoint(fragment.get_slice("/",2),route=="route")
 			player.position = Vector3(start.x,start.y,start.z)
 			camera_heading = start.w
 			if view == 0: view = SHOULDER+1
@@ -229,6 +233,8 @@ func open_view(fragment: String) -> void:
 	if preset==SHOULDER or neva: hero.rotation.y=deg_to_rad(yaw)+PI
 	width = zoom
 	boom = width*.95
+	if route=="route" and fragment.get_slice("/",2)=="kazan" and preset==SHOULDER:
+		boom = 1.75
 	camera.fov=view_fov()
 	underpass = 0. if preset==ROOFTOP else vault_weight(Basis(Vector3.UP,deg_to_rad(yaw)).z)
 	pitch = lerpf(VIEWS[preset].x,10.,underpass)
@@ -244,7 +250,6 @@ func install_collision() -> void:
 	add_child(footing)
 	if neva:
 		(district as Neva).deck.install_collision(walls,footing,hud.outlines)
-		return
 	var surface := CollisionShape3D.new()
 	surface.shape = district.surface_mesh.create_trimesh_shape()
 	footing.add_child(surface)
@@ -327,6 +332,12 @@ func sync_focus() -> void:
 	actor.occluded.set_shader_parameter("feet",player.global_position)
 	hud.pos = Vector2(centre.x,centre.z)
 	hud.map_yaw = yaw
+	if neva:
+		(district as Neva).guide.update_walk(hud.pos,yaw)
+		var deck := (district as Neva).deck
+		var local := deck.to_local(centre)
+		var crossing := absf(local.x)<deck.BANK+2. and absf(local.z-deck.AXIS)<deck.RAIL+.5
+		actor.occluded.set_shader_parameter("min_height",1.20 if crossing else .03)
 	hud.show_ring = preset==ROOFTOP and not camera.is_position_behind(centre)
 	if hud.show_ring:
 		hud.ring_center = camera.unproject_position(centre)
