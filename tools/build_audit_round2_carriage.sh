@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -eu
 repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
-out_dir="${1:-/tmp/petersburg-audit-round2}"
-rm -rf "$out_dir"
-mkdir -p "$out_dir"
+if [ "$#" -gt 0 ]; then
+  out_dir="$1"
+  if [ -e "$out_dir" ] && [ "$(find "$out_dir" -mindepth 1 -print -quit 2>/dev/null)" ]; then
+    echo "refusing to write into non-empty directory: $out_dir" >&2
+    exit 2
+  fi
+  mkdir -p "$out_dir"
+else
+  out_dir="$(mktemp -d "${TMPDIR:-/tmp}/petersburg-audit-round2.XXXXXX")"
+fi
 cp "$repo_dir/docs/research/strelka-nevsky/sources/audit-round2/horse.glb" "$out_dir/horse.glb"
 cp "$repo_dir/docs/research/strelka-nevsky/sources/audit-round2/carriage.glb" "$out_dir/carriage.glb"
 cp "$repo_dir/docs/research/strelka-nevsky/sources/audit-round2/audit_round2_carriage.gd" "$out_dir/audit_round2_carriage.gd"

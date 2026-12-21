@@ -7,6 +7,7 @@ const CARRIAGE = "res://carriage.glb"
 var horse: Node3D
 var carriage: Node3D
 var wheels: Array[MeshInstance3D] = []
+var rig: Node3D
 var elapsed := 0.0
 var traveled := 0.0
 const SPEED := 0.8
@@ -15,12 +16,15 @@ const WHEEL_RADIUS := 0.48
 func _ready() -> void:
 	# Copy the two GLBs beside this script before launching the scene from an
 	# isolated Godot project; the repository keeps the source files unchanged.
+	rig = Node3D.new()
+	rig.name = "MovingRig"
+	add_child(rig)
 	horse = load(HORSE).instantiate()
 	carriage = load(CARRIAGE).instantiate()
 	horse.position = Vector3(-1.8, 0, 0)
 	carriage.position = Vector3(1.4, 0.04, 0)
-	add_child(horse)
-	add_child(carriage)
+	rig.add_child(horse)
+	rig.add_child(carriage)
 	make_harness()
 	make_wheels()
 	var floor := MeshInstance3D.new()
@@ -47,7 +51,7 @@ func make_harness() -> void:
 		box.size = Vector3(2.8, 0.06, 0.06)
 		beam.mesh = box
 		beam.position = Vector3(-0.2, 0.9, z)
-		add_child(beam)
+		rig.add_child(beam)
 
 func make_wheels() -> void:
 	for x in [0.9, 1.8]:
@@ -60,13 +64,17 @@ func make_wheels() -> void:
 			wheel.mesh = cylinder
 			wheel.position = Vector3(x, 0.5, z)
 			wheel.rotation_degrees.x = 90
-			add_child(wheel)
+			var hub := Node3D.new()
+			hub.name = "WheelHub"
+			hub.position = wheel.position
+			rig.add_child(hub)
+			wheel.position = Vector3.ZERO
+			hub.add_child(wheel)
 			wheels.append(wheel)
 
 func _process(delta: float) -> void:
 	elapsed += delta
 	traveled += SPEED * delta
 	for wheel in wheels:
-		wheel.rotation.x = traveled / WHEEL_RADIUS
-	horse.position.x = -1.8 + traveled
-	carriage.position.x = 1.4 + traveled
+		wheel.rotation.x = deg_to_rad(90.0) + traveled / WHEEL_RADIUS
+	rig.position.x = traveled
