@@ -38,10 +38,10 @@ def bourse():
     export('bourse_blockout',a)
 
 def admiralty():
-    a=[cube('Admiralty_wing',(0,0,4),(12,2.3,4),pale,0.1), cube('Admiralty_central',(0,0,7),(3.0,2.7,7),pale), cube('Admiralty_gate',(0,-2.78,3.0),(1.25,.08,2.0),dark), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale), cube('Admiralty_spire',(0,0,20),(0.28,0.28,4.8),copper)]
+    a=[cube('Admiralty_wing_left',(-6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_wing_right',(6,0,4),(6,2.3,4),pale,0.1), cube('Admiralty_gate_left',(-1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_right',(1.8,0,5),(1.2,2.7,5),pale), cube('Admiralty_gate_arch',(0,0,8.8),(2.9,2.7,1.2),pale), cube('Admiralty_tower_shaft',(0,0,11.1),(2.2,2.4,1.7),pale), cube('Admiralty_gate_opening',(0,-2.78,3.0),(1.25,.08,2.0),dark), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale), cube('Admiralty_spire',(0,0,20),(0.28,0.28,4.8),copper)]
     for x in range(-11,12,2):
         a.append(cube('Admiralty_window',(x,-2.35,4),(0.42,.06,1.1),dark)); a.append(cube('Admiralty_window',(x,2.35,4),(0.42,.06,1.1),dark))
-    for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.75,z),(0.65,.06,.8),dark))
+    for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.79,z),(0.65,.06,.8),dark))
     a += [cube('Admiralty_entablature',(0,0,8.3),(8.4,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
     export('admiralty_blockout',a)
 
@@ -57,11 +57,14 @@ def brush_tram():
 
 def winter_palace():
     red=mat('historical_red_brick',(0.42,0.075,0.045)); white=mat('winter_stone_trim',(0.82,0.72,0.55))
-    a=[cube('Winter_main',(0,0,5),(10,2.2,5),red,.08), cube('Winter_central',(0,0,8),(3.0,2.5,3),red), cube('Winter_pediment',(0,-2.5,10),(3.6,.25,1.1),white)]
-    for x in range(-9,10,2):
-        a.append(cube('Winter_window',(x,-2.28,5),(0.42,.06,1.0),white))
-        a.append(cube('Winter_window_back',(x,2.28,5),(0.42,.06,1.0),white))
-    for x in (-2.0,2.0): a.append(cube('Winter_column',(x,-2.55,7),(.22,.22,2.1),white))
+    a=[cube('Winter_main',(0,0,5),(10,2.2,5),red,.08), cube('Winter_central',(0,0,8),(3.0,2.5,3),red), cube('Winter_portico',(0,-2.7,5.2),(3.4,.45,2.7),red), cube('Winter_pediment',(0,-3.2,10),(3.6,.25,1.1),white), cube('Winter_cornice',(0,0,10.3),(10.5,2.5,.3),white), cube('Winter_balustrade',(0,-2.45,10.9),(9.5,.18,.35),white)]
+    for level,z in enumerate((2.2,5.0,7.7)):
+        for x in range(-9,10,2):
+            w=.36 if level<2 else .30
+            a.append(cube('Winter_window_level%d'%level,(x,-2.28,z),(w,.06,.72),white)); a.append(cube('Winter_window_back_level%d'%level,(x,2.28,z),(w,.06,.72),white))
+    for x in (-8,-6,-4,-2,2,4,6,8):
+        a.append(cube('Winter_pilaster',(x,-2.48,5),(.12,.12,4.8),white))
+    for x in (-1.4,1.4): a.append(cube('Winter_portico_column',(x,-3.25,6),(.22,.22,2.4),white))
     export('winter_palace_redbrick_blockout',a)
 
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
