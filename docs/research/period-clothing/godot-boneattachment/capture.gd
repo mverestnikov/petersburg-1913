@@ -16,10 +16,10 @@ func _init():
     for phase in [0.0,0.5833333]:
         if ap: ap.play("Walk"); ap.seek(phase,true)
         await RenderingServer.frame_post_draw
-        get_viewport().get_texture().get_image().save_png("res://captures/front-%s.png" % str(phase).replace(".","_"))
+        cam.get_viewport().get_texture().get_image().save_png("res://captures/front-%s.png" % str(phase).replace(".","_"))
     cam.position=Vector3(4.8,-.3,1.1); cam.look_at_from_position(cam.position,Vector3(0,0,.8))
     if ap: ap.seek(0.5833333,true)
     await RenderingServer.frame_post_draw
-    get_viewport().get_texture().get_image().save_png("res://captures/side-0_5833333.png")
+    cam.get_viewport().get_texture().get_image().save_png("res://captures/side-0_5833333.png")
     print("CAPTURE_RESULT front_rest front_walk side_walk")
     quit()
