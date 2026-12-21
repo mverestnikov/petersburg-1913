@@ -5,6 +5,7 @@ signal camera_requested
 var district_mode := false
 var island := false
 var neva := false
+var path := PackedVector2Array()
 var destination: Vector2
 var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 var chart: Control
@@ -43,7 +44,7 @@ func enable_places() -> void:
 	trigger.flat = true
 	trigger.focus_mode = Control.FOCUS_NONE
 	trigger.position = Vector2(22,22)
-	trigger.size = Vector2(368,160)
+	trigger.size = Vector2(408,160)
 	trigger.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	trigger.pressed.connect(toggle_places)
 	canvas.add_child(trigger)
@@ -51,9 +52,9 @@ func enable_places() -> void:
 	places.position = Vector2(22,216)
 	places.hide()
 	canvas.add_child(places)
-	for route: String in ["#start/4","#vo/4","#neva/4"]:
+	for route: String in ["#start/4","#vo/4","#route/4","#neva/4"]:
 		var button := Button.new()
-		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О.","#neva/4":"Дворцовый мост"}[route]
+		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О.","#neva/4":"Дворцовый мост","#route/4":"Стрелка · Казанский"}[route]
 		button.custom_minimum_size = Vector2(356,68)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -123,10 +124,10 @@ func draw_map() -> void:
 			canvas.draw_arc(ring_center,radius,0,TAU,64,ink,5.,true)
 			canvas.draw_arc(ring_center,radius,0,TAU,64,gold,2.6,true)
 		canvas.draw_rect(Rect2(22,22,160,160),gold)
-		canvas.draw_rect(Rect2(182,22,208,37),ink)
-		canvas.draw_string(font,Vector2(196,47),"Дворцовый мостъ" if neva else ("Большой пр. В.О." if island else "Петербургъ  ·  1913"),0,-1,18,gold)
+		canvas.draw_rect(Rect2(182,22,248,37),ink)
+		canvas.draw_string(font,Vector2(196,47),"Стрелка · Казанский" if neva else ("Большой пр. В.О." if island else "Петербургъ  ·  1913"),0,-1,18,gold)
 		if places:
-			canvas.draw_polyline(PackedVector2Array([Vector2(365,38),Vector2(372,45),Vector2(379,38)]),gold,2.,true)
+			canvas.draw_polyline(PackedVector2Array([Vector2(405,38),Vector2(412,45),Vector2(419,38)]),gold,2.,true)
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
 		if not touch:
 			canvas.draw_rect(Rect2(22,canvas.size.y-53,710,34),ink)
@@ -177,6 +178,10 @@ func draw_frame() -> void:
 	for i: int in [2,0,1]:
 		if not outlines[i].is_empty():
 			chart.draw_multiline(outlines[i],[Color("eadbc4"),Color("72cbed"),Color("766f68")][i],1.45)
+	if neva and path.size()>1:
+		chart.draw_polyline(path,Color("d89e4a"),2.6,true)
+		chart.draw_circle(path[0],4.,Color("ffcc83"))
+		chart.draw_circle(path[-1],4.,Color("ffcc83"))
 	if not island and not neva: chart.draw_circle(destination,5,Color("e4d7ae"))
 	chart.draw_set_transform(Vector2.ZERO)
 	chart.draw_circle(chart.size*.5,7,Color("211d1d"))

@@ -48,6 +48,8 @@ func _ready() -> void:
 	library.flush()
 	var lamps := preload("res://lamps.gd").new()
 	add_child(lamps)
+	# Bound the R8 contact atlas even on long, asymmetric districts.
+	lamps.texels = minf(4.,4095./span)
 	var contact := lamps.populate(file,Vector2(width,depth))
 	street_solids=lamps.solids
 	fade_batches=lamps.fade_batches
@@ -70,7 +72,7 @@ func _ready() -> void:
 	paving.set_shader_parameter("paving",preload("res://paving.png"))
 	paving.set_shader_parameter("bed",preload("res://bed.png"))
 	paving.set_shader_parameter("contact",contact)
-	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.TEXELS/Vector2(contact.get_size()))
+	paving.set_shader_parameter("contact_scale",Vector2.ONE*lamps.texels/Vector2(contact.get_size()))
 	ground.set_material(paving)
 	var grille := SurfaceTool.new()
 	grille.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -108,10 +110,10 @@ func _ready() -> void:
 	add_child(district)
 	backdrop(Vector2(width,depth)*.5)
 	install_camera()
-	if prefix.is_empty():
+	if prefix.is_empty() or prefix=="route_":
 		var landmarks := preload("res://landmarks.gd").new()
 		add_child(landmarks)
-		landmarks.populate()
+		landmarks.populate(prefix)
 		fade_batches.merge(landmarks.column_batches)
 		wing_solids=landmarks.wing_solids
 	if playable:
