@@ -84,12 +84,15 @@ Blender dependency graph and calls `to_mesh()` on the evaluated objects before
 measuring world-space vertices. The measured source bounds were
 `(-0.9511,-3.4725,-1.0)` to `(0.9511,2.2324,4.7508)`, height `5.7508`.
 The render-only copy was normalized to height `1.6 m` and its bottom moved to
-`z=0`; the post-normalization bounds were
-`(-0.7608,-0.8,0)` to `(0.7608,0.8,1.6)`.
+`z=0`; the measured post-normalization bounds were
+`(-0.264607,-0.966132,0)` to `(0.264607,0.621120,1.600000)`.
 
 The resulting factual Blender frames are `audit-evaluated-01.png` and
 `audit-evaluated-15.png` (SHA-256 values are recorded by the commit). They are
 renders from the actual evaluated GLB mesh, not generated illustrations. The
-diagnostic confirms the geometry exists and can be normalized, but the current
-camera still does not provide a valid visible horse+carriage composition; the
-frames are therefore diagnostic evidence, not acceptance frames.
+Blender scene is now Z-up: the floor is XY at `z=0`, wheels use their Y axis,
+the harness is attached to the moving rig, and the camera is framed from the
+combined world-space AABB. Both inspected frames visibly contain the horse,
+carriage, harness beams and wheels. Frame 15 shows the translated phase and
+wheel rotation. This is a composition check, not a claim that the proxy
+harness is production-ready.
