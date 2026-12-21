@@ -54,3 +54,9 @@ removed the side/back drift seen in `df564fb`; Godot still imports and plays
 earlier Tailored cleanup and is not claimed as visually accepted.
 
 Bone-parent boot diagnostic: separate calf/foot objects were created with applied scale and explicit bone parenting, then exported and re-imported through Blender GLB. The local Blender bind was stable, but the exported GLB applied an incorrect scale/offset to the boot shaft and toe. This variant was rejected and is not included; the committed asset remains the stable pelvis-only control.
+
+Comparison of the alternative female source `game/assets/citizens/5.glb` did not
+provide a cleaner lower body: both `2.glb` and `5.glb` import the same-shaped
+`Tailored` mesh and the same unparented 42-vertex `Icosphere`; their Tailored
+world height bounds are 1.824 and 1.810 respectively. No transfer to `5.glb`
+was committed because it was not an evidenced improvement.
