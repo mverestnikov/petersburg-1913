@@ -2,6 +2,10 @@ extends CanvasLayer
 
 const Plan = preload("res://scripts/plan.gd")
 signal camera_requested
+signal car_requested
+var car_mode := false
+var can_board := false
+var car_touches := {}
 var district_mode := false
 var island := false
 var neva := false
@@ -92,6 +96,23 @@ func _input(e: InputEvent) -> void:
 	var center: Vector2 = Vector2(148,size.y-144)
 	if e is InputEventScreenTouch:
 		touch = true
+		if not e.pressed:
+			car_touches.erase(e.index)
+		elif (can_board or car_mode) and car_button(4).has_point(e.position):
+			car_touches.clear()
+			pad=-1
+			sprint=-1
+			stick=Vector2.ZERO
+			running=false
+			car_requested.emit()
+			get_viewport().set_input_as_handled()
+			return
+		if car_mode:
+			if e.pressed:
+				for i in 4:
+					if car_button(i).has_point(e.position):
+						car_touches[e.index]=i
+			return
 		if e.pressed:
 			if e.position.distance_to(center)<116:
 				pad = e.index
@@ -113,6 +134,19 @@ func _input(e: InputEvent) -> void:
 				running = false
 	if e is InputEventScreenDrag and e.index==pad:
 		stick = ((e.position-center)/78).limit_length()
+
+func car_button(index: int) -> Rect2:
+	var x := canvas.size.x
+	var y := canvas.size.y
+	var positions := [Vector2(16,y-70),Vector2(94,y-70),Vector2(x-170,y-70),
+		Vector2(x-92,y-70),Vector2(x*.5-56,y-70)]
+	return Rect2(positions[index],Vector2(112 if index==4 else 74,54))
+
+func car_drive() -> Vector2:
+	if not car_mode:
+		return Vector2.ZERO
+	var actions := car_touches.values()
+	return Vector2(float(1 in actions)-float(0 in actions),float(2 in actions)-float(3 in actions))
 
 func draw_map() -> void:
 	var ink: Color = Color("101b2cda")
@@ -162,6 +196,21 @@ func draw_map() -> void:
 	draw_controls(ink,gold,font)
 
 func draw_controls(ink: Color,gold: Color,font: Font) -> void:
+	if car_mode or can_board:
+		if touch:
+			for i in range(0 if car_mode else 4,5):
+				var rect := car_button(i)
+				var text: String = ["←","→","Газ","Назад","Выйти" if car_mode else "Сесть"][i]
+				canvas.draw_rect(rect,gold if i in car_touches.values() else ink)
+				canvas.draw_string(font,rect.position+Vector2(0,34),text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,17,Color.WHITE)
+		else:
+			var text := "W/S · газ/назад   A/D · руль   пробел · тормоз   F · выйти" if car_mode else "F · сесть в автомобиль"
+			var width := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+24.
+			var origin := Vector2((canvas.size.x-width)*.5,canvas.size.y-48.)
+			canvas.draw_rect(Rect2(origin,Vector2(width,32)),ink)
+			canvas.draw_string(font,origin+Vector2(12,22),text,0,-1,16,gold)
+	if car_mode:
+		return
 	if touch:
 		var center: Vector2 = Vector2(148,canvas.size.y-144)
 		canvas.draw_circle(center,96,ink)

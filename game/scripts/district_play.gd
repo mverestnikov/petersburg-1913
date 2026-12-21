@@ -3,6 +3,7 @@ extends "res://scripts/main.gd"
 const District = preload("res://district/main.gd")
 const Neva = preload("res://scripts/neva.gd")
 var district: District
+var parking: Node3D
 @export var neva := false
 @export var island := false
 
@@ -114,6 +115,11 @@ func _ready() -> void:
 		var guide := (district as Neva).guide
 		hud.canvas.add_child(guide)
 		guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		parking = preload("res://scripts/car_parking.gd").new()
+		add_child(parking)
+		parking.start(player,camera,(district as Neva).deck)
+		player.collision_mask |= 8
+		hud.car_requested.connect(func(): parking.action=true)
 	var window := JavaScriptBridge.get_interface("window") if OS.has_feature("web") else null
 	if window:
 		hash_change=JavaScriptBridge.create_callback(on_hash_change)
@@ -163,11 +169,20 @@ func set_light(study: String) -> void:
 
 # Stable, shareable camera links. Routes are independent of input and physics.
 func open_view(fragment: String) -> void:
+	if parking and parking.active:
+		parking.active.speed=0.
+		parking.active=null
+		player.collision_mask=2|8
+		player.show()
 	var route := fragment.trim_prefix("#").get_slice("/",0)
 	var view := fragment.get_slice("/",1).to_int()
 	match route:
 		"neva","route":
-			var start := (district as Neva).viewpoint(fragment.get_slice("/",2),route=="route")
+			var stop := fragment.get_slice("/",2)
+			var motor := route=="route" and stop=="motor"
+			var start := (district as Neva).viewpoint("bolshoy" if motor else stop,route=="route")
+			if motor:
+				start=Vector4(-2659.18,.03,-319.58,69.)
 			player.position = Vector3(start.x,start.y,start.z)
 			camera_heading = start.w
 			if view == 0: view = SHOULDER+1
@@ -381,8 +396,23 @@ func walk(v: Vector2,run: bool,dt: float,accelerate := false) -> void:
 
 func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
+	var driving := false
+	if parking:
+		parking.tick(Vector2(v.x,-v.y)+hud.car_drive(),Input.is_key_pressed(KEY_SPACE),dt)
+		driving=parking.active!=null
+		if driving!=hud.car_mode:
+			hud.car_touches.clear()
+			hud.stick=Vector2.ZERO
+			hud.running=false
+			hud.pad=-1
+			hud.sprint=-1
+		hud.car_mode=driving
+		hud.can_board=parking.nearby!=null
+		if driving:
+			var forward: Vector3 = parking.active.global_basis.x
+			camera_heading=rad_to_deg(atan2(-forward.x,-forward.z))
 	camera_heading += (float(Input.is_key_pressed(KEY_Q))-float(Input.is_key_pressed(KEY_E)))*dt*86.
-	yaw = lerpf(yaw,camera_heading,1.-exp(-12.*dt))
+	yaw = rad_to_deg(lerp_angle(deg_to_rad(yaw),deg_to_rad(camera_heading),1.-exp(-12.*dt))) if driving else lerpf(yaw,camera_heading,1.-exp(-12.*dt))
 	var limits := Vector2(7,29)
 	if preset==SHOULDER: limits=Vector2(3.6,8.)
 	if preset==ROOFTOP: limits=Vector2(35.,60.)
@@ -422,7 +452,8 @@ func _physics_process(dt: float) -> void:
 	target_pitch=lerpf(target_pitch,10.,tunnel)
 	pitch=lerpf(pitch,target_pitch,1.-exp(-5.*dt))
 	camera.rotation_degrees = Vector3(-pitch,yaw,0)
-	walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt,true)
+	if not driving:
+		walk(v+hud.stick,Input.is_key_pressed(KEY_SHIFT) or hud.running,dt,true)
 	# Smooth translation only. Orbit around the player even on rapid turns.
 	follow=follow.lerp(player.position,1.-exp(-9.*dt))
 	camera.position=camera_target()+follow-player.position
@@ -445,6 +476,8 @@ func choose_view(index: int) -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed:
+		if parking and e.keycode==KEY_F and not e.echo:
+			parking.action=true
 		var number: int = e.keycode-KEY_0
 		if number>=1 and number<=VIEWS.size(): choose_view(number-1)
 	if e is InputEventMagnifyGesture:
@@ -454,5 +487,5 @@ func _input(e: InputEvent) -> void:
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom+=1.4
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		camera_heading -= e.relative.x*.24
-	if e is InputEventScreenDrag and e.position.x>get_viewport().get_visible_rect().size.x*.5 and e.index!=hud.sprint:
+	if e is InputEventScreenDrag and not hud.car_mode and e.position.x>get_viewport().get_visible_rect().size.x*.5 and e.index!=hud.sprint:
 		camera_heading -= e.relative.x*.21
