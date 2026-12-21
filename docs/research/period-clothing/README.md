@@ -37,9 +37,10 @@ Attribution: MakeHuman Skirts 01, contributor MRT (Margaret Toigo), CC0;
 
 The duplicate `Icosphere` debug mesh from the imported source GLB was identified
 as an unparented 42-vertex object and excluded from the final export. A second
-render audit then identified the broad legacy skirt panels inside `Tailored`;
-only those panels (faces below the waist with broad radial extent) were removed,
-while torso, legs and shoes were retained. The final GLB contains one visible
-skirt mesh, `LongSkirt_Rigged`, plus the retained body geometry.
+render audit identified the broad legacy skirt as a separate connected component
+inside `Tailored`; that component was removed while torso, legs and shoes were
+retained. The top ring was then raised and centered on the pelvis rather than
+matched only by overall AABB. The final GLB contains one visible skirt mesh,
+`LongSkirt_Rigged`, plus the retained body geometry.
 The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
