@@ -7,13 +7,17 @@ os.makedirs(OUT, exist_ok=True)
 
 def mat(name, color):
     m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); return m
-stone=mat('warm_stone',(0.55,0.43,0.28)); pale=mat('pale_stucco',(0.72,0.61,0.43)); dark=mat('tram_iron',(0.06,0.07,0.065)); wood=mat('tram_wood',(0.28,0.12,0.045)); glass=mat('tram_windows',(0.12,0.24,0.27)); copper=mat('oxidized_copper',(0.12,0.28,0.22))
+stone=mat('warm_stone',(0.55,0.43,0.28)); pale=mat('pale_stucco',(0.72,0.61,0.43)); dark=mat('tram_iron',(0.06,0.07,0.065)); wood=mat('tram_wood',(0.28,0.12,0.045)); glass=mat('tram_windows',(0.12,0.24,0.27)); copper=mat('oxidized_copper',(0.22,0.10,0.045))
 
 def cube(n, loc, scale, material, bevel=0):
     bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=n; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(material)
     if bevel:
         mod=o.modifiers.new('small_soft_edges','BEVEL'); mod.width=bevel; mod.segments=2
     return o
+def prism(n, loc, width, depth, height, material):
+    verts=[(-width/2,-depth/2,0),(width/2,-depth/2,0),(width/2,depth/2,0),(-width/2,depth/2,0),(0,-depth/2,height),(0,depth/2,height)]
+    faces=[(0,1,2,3),(0,4,5,3),(1,2,5,4),(0,1,4),(3,2,5)]
+    me=bpy.data.meshes.new(n); me.from_pydata(verts,[],faces); me.materials.append(material); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); o.location=loc; return o
 def cyl(n, loc, r, depth, material, verts=12, rot=None):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot or (0,0,0)); o=bpy.context.object; o.name=n; o.data.materials.append(material); return o
 def export(name, objects):
@@ -27,25 +31,27 @@ def bourse():
     a += [cube('Bourse_main',(0,0,4),(7,5,4),stone,0.15), cube('Bourse_podium',(0,0,0.7),(8,6,0.7),pale)]
     for x in range(-6,7,2):
         a.append(cyl('Bourse_column',(x,-5.2,4),.38,7.2,pale,16)); a.append(cyl('Bourse_column',(x,5.2,4),.38,7.2,pale,16))
-    a += [cube('Bourse_entablature',(0,0,8.5),(7.5,5.5,.45),pale), cube('Bourse_roof',(0,0,9.5),(6.6,4.7,.6),copper)]
+    a += [cube('Bourse_entablature',(0,0,8.5),(7.5,5.5,.45),pale), prism('Bourse_fronton',(0,-5.65,8.9),6.4,.35,2.2,pale), cube('Bourse_roof',(0,0,9.5),(6.6,4.7,.6),copper), cube('Bourse_roof_ridge',(0,0,10.25),(5.6,.22,.18),copper), prism('Bourse_roof_end',(0,0,10.0),5.8,8.0,.75,copper)]
+    for z in (0.15,0.45,0.75): a.append(cube('Bourse_stair',(0,-6.0,z),(4.0,0.35,0.12),pale))
     for x in (-4,-2,0,2,4):
         a.append(cube('Bourse_window',(x,-5.12,4),(0.45,.08,1.3),dark)); a.append(cube('Bourse_window',(x,5.12,4),(0.45,.08,1.3),dark))
     export('bourse_blockout',a)
 
 def admiralty():
-    a=[cube('Admiralty_wing',(0,0,4),(8,2.3,4),pale,0.1), cube('Admiralty_central',(0,0,7),(2.5,2.7,7),pale), cube('Admiralty_spire',(0,0,17),(0.35,0.35,4),copper)]
-    for x in range(-7,8,2):
+    a=[cube('Admiralty_wing',(0,0,4),(12,2.3,4),pale,0.1), cube('Admiralty_central',(0,0,7),(3.0,2.7,7),pale), cube('Admiralty_gate',(0,-2.78,3.0),(1.25,.08,2.0),dark), cube('Admiralty_tier1',(0,0,13.5),(3.7,3.2,.8),pale), cube('Admiralty_tier2',(0,0,15.2),(2.7,2.5,.75),pale), cube('Admiralty_spire',(0,0,20),(0.28,0.28,4.8),copper)]
+    for x in range(-11,12,2):
         a.append(cube('Admiralty_window',(x,-2.35,4),(0.42,.06,1.1),dark)); a.append(cube('Admiralty_window',(x,2.35,4),(0.42,.06,1.1),dark))
     for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.75,z),(0.65,.06,.8),dark))
     a += [cube('Admiralty_entablature',(0,0,8.3),(8.4,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
     export('admiralty_blockout',a)
 
 def brush_tram():
-    a=[cube('Brush_body',(0,0,1.4),(3.0,1.0,.85),wood,.12), cube('Brush_lower',(0,0,.7),(2.8,.95,.35),dark), cube('Brush_roof',(0,0,2.45),(2.8,1.05,.18),dark)]
+    a=[cube('Brush_body',(0,0,1.4),(3.0,1.0,.85),wood,.12), cube('Brush_lower',(0,0,.7),(2.8,.95,.35),dark), cube('Brush_roof',(0,0,2.45),(2.8,1.05,.18),dark), cube('Brush_roof_crown',(0,0,2.62),(2.35,.92,.10),wood,.08)]
     for x in (-1.9,1.9):
         a += [cyl('Brush_wheel',(x,-.95,.45),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_wheel',(x,.95,.45),.48,.18,dark,16,(math.pi/2,0,0))]
     for x in (-1.8,-.9,0,.9,1.8):
         a += [cube('Brush_window',(x,-1.02,1.6),(.3,.05,.45),glass), cube('Brush_window',(x,1.02,1.6),(.3,.05,.45),glass)]
+        a += [cube('Brush_window_frame_top',(x,-1.08,2.12),(.34,.04,.04),dark), cube('Brush_window_frame_bottom',(x,-1.08,1.08),(.34,.04,.04),dark)]
     a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), cube('Brush_front',(3.05,0,1.4),(.08,.85,.7),dark), cube('Brush_front_platform',(3.25,0,.95),(.35,1.05,.12),wood), cube('Brush_rear_platform',(-3.25,0,.95),(.35,1.05,.12),wood)]
     export('brush_two_axle_tram_blockout',a)
 
