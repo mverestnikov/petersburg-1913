@@ -70,6 +70,20 @@ def main():
         load("#vo/1")
         load("#route/4/bolshoy")
         print("PASS loaded #route/4/bolshoy", flush=True)
+        load("#vo/1")
+        load("#route/4/motor")
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=25000):
+            page.keyboard.press("f")
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=25000):
+            page.keyboard.down("w")
+        page.keyboard.up("w")
+        page.keyboard.down("Space")
+        page.wait_for_timeout(1600)
+        page.keyboard.up("Space")
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=25000):
+            page.keyboard.press("f")
+        frame()
+        print("PASS Model T board, drive and exit with keyboard", flush=True)
         if errors:
             raise AssertionError(f"browser errors: {errors}")
 

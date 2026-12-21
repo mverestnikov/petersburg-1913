@@ -21,6 +21,7 @@ run_godot --script ../tests/promenade.gd -- route
 run_godot --fixed-fps 60 --script ../tests/island.gd
 run_godot --fixed-fps 60 --script ../tests/neva.gd
 run_godot --fixed-fps 60 --script ../tests/neva.gd -- island-walk
+run_godot --fixed-fps 60 --script ../tests/motoring.gd
 run_godot --script ../tests/walk.gd
 run_godot --fixed-fps 60 --script ../tests/district.gd
 grep -q "PASS walk from Singer to landing" /tmp/petersburg-godot.log
@@ -33,3 +34,4 @@ grep -q "PASS ortho shadows" /tmp/petersburg-godot.log
 run_godot --export-release Web ../build/index.html
 for ext in wasm js pck html; do test -s "build/index.$ext"; done
 cp docs/citizens/SOURCES.md docs/citizens/*license.txt build/
+cp game/assets/transport/modelt.LICENSE.md build/
