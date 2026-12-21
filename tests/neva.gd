@@ -29,8 +29,11 @@ func through(points: PackedVector2Array) -> bool:
 				check(false,"Stopped at segment %d towards %s" % [i,points[i]])
 				return false
 		game.district.guide.update_walk(points[i],game.yaw)
-		if game.district.labels.has(game.district.points.find(points[i])):
-			print("Walk ",i," ",game.player.position)
+		var label: String = game.district.labels.get(game.district.points.find(points[i]),"")
+		var extension: Node3D = game.district.island_walk
+		label = extension.labels.get(extension.points.find(points[i]),label)
+		if not label.is_empty():
+			print("Walk ",label," ",game.player.position)
 	return true
 
 func run() -> void:
@@ -40,6 +43,20 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	game.set_physics_process(false)
+	if "island-walk" in OS.get_cmdline_user_args():
+		game.open_view("#route/4/bolshoy")
+		var extension: Node3D = game.district.island_walk
+		var itinerary: PackedVector2Array = extension.points.duplicate()
+		var start: Vector3 = game.player.position
+		check(Vector2(start.x,start.z).distance_to(itinerary[0])<.05, "Combined route opens on Bolshoy")
+		if await through(itinerary):
+			var finish: Vector3 = game.kazan_frame.affine_inverse()*game.player.position
+			check(absf(finish.x)<.15 and finish.y>.98 and absf(finish.z-28.)<.25,"Bolshoy to Kazan on foot")
+			itinerary.reverse()
+			if await through(itinerary):
+				check(game.player.position.distance_to(start)<.2,"Kazan to Bolshoy on foot")
+		quit(failures)
+		return
 	var points: PackedVector2Array = game.district.points.duplicate()
 	check(game.hud.neva and game.promenade.routes.size()>=14, "Connected district and pedestrians")
 	check(points.size()>20 and game.player.position.distance_to(Vector3(-1031.,.146,-1054.))<.2, "Start at Exchange")

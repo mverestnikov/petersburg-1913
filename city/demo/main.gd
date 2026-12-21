@@ -11,12 +11,14 @@ var sun := DirectionalLight3D.new()
 const SHOP_CENTER := Vector2(-80.,66.)
 const SHOP_RADIUS := 60.
 var playable := false
+var attached_crop := false
 var prefix := ""
 var wing_solids: Array[Transform3D] = []
 var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 const VISIBILITY = preload("res://visibility.gd")
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
+var facade_mesh: MeshInstance3D
 
 func _ready() -> void:
 	var file := FileAccess.open("res://"+prefix+"district.bin", FileAccess.READ)
@@ -57,7 +59,7 @@ func _ready() -> void:
 	var nx := file.get_32()
 	var nz := file.get_32()
 	var bank := Image.create_from_data(nx,nz,false,Image.FORMAT_RGBA8,file.get_buffer(nx*nz*4))
-	var material := preload("res://facade.tres")
+	var material := preload("res://facade.tres").duplicate() as ShaderMaterial
 	material.set_shader_parameter("masonry",preload("res://masonry.png"))
 	material.set_shader_parameter("relief",library.relief.texture())
 	material.set_shader_parameter("shore",ImageTexture.create_from_image(bank))
@@ -104,11 +106,17 @@ func _ready() -> void:
 	pavement.mesh=surface_mesh
 	pavement.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pavement)
-	var district := MeshInstance3D.new()
-	district.mesh = mesh.commit()
+	facade_mesh = MeshInstance3D.new()
+	facade_mesh.mesh = mesh.commit()
 	if have_grille:
-		grille.commit(district.mesh)
-	add_child(district)
+		grille.commit(facade_mesh.mesh)
+	add_child(facade_mesh)
+	if attached_crop:
+		camera.free()
+		sun.free()
+		set_process(false)
+		set_process_input(false)
+		return
 	backdrop(Vector2(width,depth)*.5)
 	install_camera()
 	if prefix.is_empty() or prefix=="route_":

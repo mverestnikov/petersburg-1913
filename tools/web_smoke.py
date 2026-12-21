@@ -65,6 +65,11 @@ def main():
                 raise AssertionError(f"district unchanged at {fragment}")
             print(f"PASS loaded {fragment}", flush=True)
             control = changed
+        # This is a direct entry into the combined world. Reload from a
+        # different district so the same ready-frame signal is expected.
+        load("#vo/1")
+        load("#route/4/bolshoy")
+        print("PASS loaded #route/4/bolshoy", flush=True)
         if errors:
             raise AssertionError(f"browser errors: {errors}")
 

@@ -253,32 +253,18 @@ func install_collision() -> void:
 	var surface := CollisionShape3D.new()
 	surface.shape = district.surface_mesh.create_trimesh_shape()
 	footing.add_child(surface)
-	var file := FileAccess.open(data_path("barriers.bin"),FileAccess.READ)
 	for tr: Transform3D in district.street_solids:
 		block(tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
-	var faces := PackedVector3Array()
-	while file.get_position()<file.get_length():
-		var kind := file.get_32()
-		var a := Vector3(file.get_float(),-.5,file.get_float())
-		var b := Vector3(file.get_float(),-.5,file.get_float())
-		var up := Vector3.UP*5
-		if kind>2:
-			var layer := 0 if kind==3 else 2
-			hud.outlines[layer].append(Vector2(a.x,a.z))
-			hud.outlines[layer].append(Vector2(b.x,b.z))
-			continue
-		faces.append_array(PackedVector3Array([a,b,a+up,b,b+up,a+up]))
-		if kind<2:
-			hud.outlines[kind].append(Vector2(a.x,a.z))
-			hud.outlines[kind].append(Vector2(b.x,b.z))
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	var barrier := CollisionShape3D.new()
-	barrier.shape = shape
-	walls.add_child(barrier)
+	if neva:
+		var extension := (district as Neva).island_walk
+		extension.install_surfaces(walls,footing)
+		var shift: Vector3 = extension.island.position
+		for tr: Transform3D in extension.island.street_solids:
+			block(tr.orthonormalized().translated(shift),Vector3.ZERO,tr.basis.get_scale())
+		install_barriers("res://district/walk_vo_barriers.bin",shift)
+	install_barriers("res://district/walk_route_barriers.bin" if neva else data_path("barriers.bin"))
 	if island: return
-	file = FileAccess.open(data_path("landmarks.bin"),FileAccess.READ)
+	var file := FileAccess.open(data_path("landmarks.bin"),FileAccess.READ)
 	while file.get_position()<file.get_length():
 		var kind := file.get_32()
 		var origin := Vector3(file.get_float(),0,file.get_float())
@@ -296,6 +282,30 @@ func install_collision() -> void:
 			corner.shape=cylinder
 			corner.position=singer_frame*Vector3(24.5,1,-4.65)
 			walls.add_child(corner)
+
+func install_barriers(path: String, shift: Vector3 = Vector3.ZERO) -> void:
+	var file := FileAccess.open(path,FileAccess.READ)
+	var faces := PackedVector3Array()
+	while file.get_position()<file.get_length():
+		var kind := file.get_32()
+		var a := Vector3(file.get_float(),-.5,file.get_float())+shift
+		var b := Vector3(file.get_float(),-.5,file.get_float())+shift
+		var up := Vector3.UP*5
+		if kind>2:
+			var layer := 0 if kind==3 else 2
+			hud.outlines[layer].append(Vector2(a.x,a.z))
+			hud.outlines[layer].append(Vector2(b.x,b.z))
+			continue
+		faces.append_array(PackedVector3Array([a,b,a+up,b,b+up,a+up]))
+		if kind<2:
+			hud.outlines[kind].append(Vector2(a.x,a.z))
+			hud.outlines[kind].append(Vector2(b.x,b.z))
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	var barrier := CollisionShape3D.new()
+	barrier.shape = shape
+	walls.add_child(barrier)
 
 func block(frame: Transform3D, centre: Vector3, size: Vector3, floor_body: bool=false) -> void:
 	var body := footing if floor_body else walls
