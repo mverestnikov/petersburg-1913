@@ -1,0 +1,55 @@
+import bpy, math, os
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+OUT = os.path.join(ROOT, 'game/assets/audit/landmarks_brush')
+os.makedirs(OUT, exist_ok=True)
+
+def mat(name, color):
+    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); return m
+stone=mat('warm_stone',(0.55,0.43,0.28)); pale=mat('pale_stucco',(0.72,0.61,0.43)); dark=mat('tram_iron',(0.06,0.07,0.065)); wood=mat('tram_wood',(0.28,0.12,0.045)); glass=mat('tram_windows',(0.12,0.24,0.27)); copper=mat('oxidized_copper',(0.12,0.28,0.22))
+
+def cube(n, loc, scale, material, bevel=0):
+    bpy.ops.mesh.primitive_cube_add(location=loc); o=bpy.context.object; o.name=n; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(material)
+    if bevel:
+        mod=o.modifiers.new('small_soft_edges','BEVEL'); mod.width=bevel; mod.segments=2
+    return o
+def cyl(n, loc, r, depth, material, verts=12, rot=None):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot or (0,0,0)); o=bpy.context.object; o.name=n; o.data.materials.append(material); return o
+def export(name, objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects: o.select_set(True)
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,name+'.glb'), export_format='GLB', use_selection=True)
+
+def bourse():
+    a=[]
+    a += [cube('Bourse_main',(0,0,4),(7,5,4),stone,0.15), cube('Bourse_podium',(0,0,0.7),(8,6,0.7),pale)]
+    for x in range(-6,7,2):
+        a.append(cyl('Bourse_column',(x,-5.2,4),.38,7.2,pale,16)); a.append(cyl('Bourse_column',(x,5.2,4),.38,7.2,pale,16))
+    a += [cube('Bourse_entablature',(0,0,8.5),(7.5,5.5,.45),pale), cube('Bourse_roof',(0,0,9.5),(6.6,4.7,.6),copper)]
+    for x in (-4,-2,0,2,4):
+        a.append(cube('Bourse_window',(x,-5.12,4),(0.45,.08,1.3),dark)); a.append(cube('Bourse_window',(x,5.12,4),(0.45,.08,1.3),dark))
+    export('bourse_blockout',a)
+
+def admiralty():
+    a=[cube('Admiralty_wing',(0,0,4),(8,2.3,4),pale,0.1), cube('Admiralty_central',(0,0,7),(2.5,2.7,7),pale), cube('Admiralty_spire',(0,0,17),(0.35,0.35,4),copper)]
+    for x in range(-7,8,2):
+        a.append(cube('Admiralty_window',(x,-2.35,4),(0.42,.06,1.1),dark)); a.append(cube('Admiralty_window',(x,2.35,4),(0.42,.06,1.1),dark))
+    for z in (2,4,6): a.append(cube('Admiralty_central_window',(0,-2.75,z),(0.65,.06,.8),dark))
+    a += [cube('Admiralty_entablature',(0,0,8.3),(8.4,2.6,.35),stone), cube('Admiralty_dome',(0,0,14),(1.5,1.5,1.0),copper)]
+    export('admiralty_blockout',a)
+
+def brush_tram():
+    a=[cube('Brush_body',(0,0,1.4),(3.0,1.0,.85),wood,.12), cube('Brush_lower',(0,0,.7),(2.8,.95,.35),dark), cube('Brush_roof',(0,0,2.45),(2.8,1.05,.18),dark)]
+    for x in (-1.9,1.9):
+        a += [cyl('Brush_wheel',(x,-.95,.45),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_wheel',(x,.95,.45),.48,.18,dark,16,(math.pi/2,0,0))]
+    for x in (-1.8,-.9,0,.9,1.8):
+        a += [cube('Brush_window',(x,-1.02,1.6),(.3,.05,.45),glass), cube('Brush_window',(x,1.02,1.6),(.3,.05,.45),glass)]
+    a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), cube('Brush_front',(3.05,0,1.4),(.08,.85,.7),dark)]
+    export('brush_two_axle_tram_blockout',a)
+
+bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+bourse(); bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+admiralty(); bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
+brush_tram()
