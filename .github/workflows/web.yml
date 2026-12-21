@@ -24,6 +24,12 @@ jobs:
       - run: pip install shapely==2.2.0
       - run: tools/verify.sh
       - run: cp city/SOURCE build/
+      - name: Install Chromium smoke dependencies
+        run: |
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - name: Chromium functional smoke over localhost
+        run: python tools/web_smoke.py build
       - uses: actions/upload-artifact@v4
         with:
           name: petersburg-web
