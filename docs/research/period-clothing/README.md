@@ -17,6 +17,8 @@ The GLB SHA-256 is
 The source archive was fetched from `docs/strelka-nevsky-handoff` at the
 requested path; archive SHA-256:
 `71b55c83fa049797045e61ce2f56b3510135b8ad6b7d86268e96bf55786b443e`.
+Attribution: MakeHuman Skirts 01, contributor MRT (Margaret Toigo), CC0;
+[source/asset attribution](https://github.com/ffunch/vrm-avatar-maker/blob/1435345c66da7520e7a3b6cbae2c09bb1766c98/ASSETS.md).
 
 ## Checks performed
 
@@ -33,5 +35,8 @@ requested path; archive SHA-256:
 
 ## Limitations
 
+The duplicate `Icosphere` debug mesh from the imported source GLB was identified
+as an unparented 42-vertex object and excluded from the final export. The final
+GLB contains only the armature, `Tailored`, and `LongSkirt_Rigged` meshes.
 The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
