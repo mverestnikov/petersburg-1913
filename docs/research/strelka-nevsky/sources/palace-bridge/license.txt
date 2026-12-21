@@ -1,0 +1,11 @@
+Model Information:
+* title:	Palace Bridge (Дворцовый мост)
+* source:	https://sketchfab.com/3d-models/palace-bridge-828d4d9c6a294b019b452c6694212033
+* author:	YuriSnitko (https://sketchfab.com/YuriSnitko)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Palace Bridge (Дворцовый мост)" (https://sketchfab.com/3d-models/palace-bridge-828d4d9c6a294b019b452c6694212033) by YuriSnitko (https://sketchfab.com/YuriSnitko) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
