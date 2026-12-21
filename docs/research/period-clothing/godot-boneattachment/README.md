@@ -17,3 +17,10 @@ godot --headless --path docs/research/period-clothing/godot-boneattachment --scr
 The environment has Chromium and Playwright but no `Xvfb`; this run therefore
 uses Godot headless and records transforms, not visual screenshots. Browser or
 Compatibility screenshots remain an open verification step.
+
+The narrow GitHub Actions workflow `.github/workflows/period-clothing-visual.yml`
+is prepared to run this capture under `xvfb-run`, Mesa software rendering and
+the repository's Godot version. The local environment has no X11/Wayland
+display (`X11 Display is not available`, `Can't connect to a Wayland display`),
+so local visual capture was not claimed; only a completed Actions run can close
+that verification.
