@@ -22,6 +22,11 @@ def cyl(n, loc, r, depth, material, verts=12, rot=None):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=depth, location=loc, rotation=rot or (0,0,0)); o=bpy.context.object; o.name=n; o.data.materials.append(material); return o
 def sphere(n, loc, scale, material):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=loc); o=bpy.context.object; o.name=n; o.scale=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); o.data.materials.append(material); return o
+def roof_profile(n, length, material):
+    yz=[(-1.02,2.25),(-.92,2.48),(-.55,2.68),(0,2.78),(.55,2.68),(.92,2.48),(1.02,2.25)]
+    verts=[(-length/2,y,z) for y,z in yz]+[(length/2,y,z) for y,z in yz]
+    faces=[tuple(range(7)),tuple(range(7,14))]+[(i,i+1,7+i+1,7+i) for i in range(6)]
+    me=bpy.data.meshes.new(n); me.from_pydata(verts,[],faces); me.materials.append(material); o=bpy.data.objects.new(n,me); bpy.context.collection.objects.link(o); return o
 def export(name, objects):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects: o.select_set(True)
@@ -49,17 +54,17 @@ def admiralty():
 
 def brush_tram():
     steel=mat('Brush_steel',(0.16,0.15,0.13)); wood_light=mat('Brush_oiled_wood',(0.30,0.20,0.12)); lamp=mat('Brush_lamp_glass',(0.70,0.62,0.42))
-    a=[cube('Brush_body',(0,0,1.4),(3.0,1.0,.85),wood_light,.12), cube('Brush_lower',(0,0,.7),(2.8,.95,.35),steel), sphere('Brush_rounded_roof',(0,0,2.43),(3.0,1.06,.42),steel)]
+    a=[cube('Brush_body',(0,0,1.4),(3.0,1.0,.85),wood_light,.12), cube('Brush_lower',(0,0,.7),(2.8,.95,.35),steel), roof_profile('Brush_barrel_roof',6.0,steel), cube('Brush_roof_cornice_front',(0,-1.02,2.28),(3.05,.055,.08),steel), cube('Brush_roof_cornice_back',(0,1.02,2.28),(3.05,.055,.08),steel)]
     for x in (-1.9,1.9):
-        a += [cyl('Brush_wheel',(x,-.95,.45),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_wheel',(x,.95,.45),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_axle',(x,0,.45),.10,2.0,steel,12,(math.pi/2,0,0)), cube('Brush_truck_frame',(x,0,.67),(.48,.82,.10),steel)]
+        a += [cyl('Brush_wheel',(x,-.95,.40),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_wheel',(x,.95,.40),.48,.18,dark,16,(math.pi/2,0,0)), cyl('Brush_axle',(x,0,.40),.10,2.0,steel,12,(math.pi/2,0,0)), cube('Brush_truck_frame',(x,0,.62),(.48,.82,.10),steel)]
     for x in (-1.8,-.9,0,.9,1.8):
         a += [cube('Brush_window',(x,-1.02,1.6),(.3,.05,.45),glass), cube('Brush_window',(x,1.02,1.6),(.3,.05,.45),glass)]
         a += [cube('Brush_window_frame_top',(x,-1.08,2.12),(.34,.04,.04),dark), cube('Brush_window_frame_bottom',(x,-1.08,1.08),(.34,.04,.04),dark)]
     for x in (-3.05,3.05):
-        a += [cube('Brush_end_window',(x,0,1.62),(.05,.42,.34),glass), cube('Brush_end_door',(x,0,1.05),(.06,.52,.52),wood_light)]
+        a += [cube('Brush_end_window',(x,0,1.62),(.05,.42,.34),glass), cube('Brush_end_door',(x,0,1.05),(.06,.52,.52),wood_light), cube('Brush_end_panel_left',(x,-.72,1.25),(.06,.18,.65),wood_light), cube('Brush_end_panel_right',(x,.72,1.25),(.06,.18,.65),wood_light)]
         for y in (-.82,.82): a.append(cyl('Brush_platform_post',(x,y,1.35),.045,.8,steel,10))
         a.append(cyl('Brush_platform_rail',(x,0,1.72),.045,2.0,steel,10,(math.pi/2,0,0)))
-    a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), sphere('Brush_front_lantern',(3.12,0,2.18),(.18,.18,.24),lamp), cube('Brush_front',(3.05,0,1.4),(.08,.85,.7),dark), cube('Brush_front_platform',(3.25,0,.95),(.35,1.05,.12),wood_light), cube('Brush_rear_platform',(-3.25,0,.95),(.35,1.05,.12),wood_light)]
+    a += [cyl('Brush_trolley_pole',(0,0,4.0),.06,3.2,dark,10,(0.35,0,0)), sphere('Brush_front_lantern',(3.18,0,2.18),(.18,.18,.24),lamp), cube('Brush_front_platform',(3.25,0,.95),(.35,1.05,.12),wood_light), cube('Brush_rear_platform',(-3.25,0,.95),(.35,1.05,.12),wood_light)]
     export('brush_two_axle_tram_blockout',a)
 
 def winter_palace():

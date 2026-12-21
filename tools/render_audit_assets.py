@@ -23,3 +23,7 @@ for f in glob.glob(os.path.join(root,'game/assets/audit/landmarks_brush/*.glb'))
     cam.location=center+Vector((span*0.75,-span*0.8,span*1.5)); direction=target-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
     s.render.filepath=os.path.join(out,os.path.basename(f).replace('.glb','_top.png'))
     bpy.ops.render.render(write_still=True)
+    if close:
+        cam.location=center+Vector((span*1.6,0,span*.35)); direction=target-cam.location; cam.rotation_euler=direction.to_track_quat('-Z','Y').to_euler()
+        s.render.filepath=os.path.join(out,os.path.basename(f).replace('.glb','_front.png'))
+        bpy.ops.render.render(write_still=True)
