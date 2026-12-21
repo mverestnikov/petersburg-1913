@@ -3,7 +3,8 @@
 This directory contains a checked, provisional long-skirt asset fitted to the
 female rig in `game/assets/citizens/2.glb` on main
 (`e980c2c0b65bfe53e2c10a4c2f97f54aed9328bb`). It is an original controlled
-mesh, not a historically validated 1913 garment.
+fit of the supplied MakeHuman clothing mesh, not a historically validated
+1913 garment.
 
 ## Deliverables
 
@@ -11,13 +12,18 @@ mesh, not a historically validated 1913 garment.
 - `frames/front-01.png`, `frames/side-01.png` — early walk phase.
 - `frames/front-15.png`, `frames/side-15.png` — later walk phase.
 
-The GLB SHA-256 is `a3001e2b745be3bb7ca53bdca65b2615d2bc607373181c239878f1ca1f065c56`.
+The GLB SHA-256 is
+`c9445bbfb0bcb961ddc42cef27b83a84e632ec136b7316e803f1732875ebc9f0`.
+The source archive was fetched from `docs/strelka-nevsky-handoff` at the
+requested path; archive SHA-256:
+`71b55c83fa049797045e61ce2f56b3510135b8ad6b7d86268e96bf55786b443e`.
 
 ## Checks performed
 
-- Blender 4.3.2 exported the skinned GLB with the existing armature and two
-  animation clips. The skirt has manual ring weights distributed over pelvis,
-  thighs and calves; the exporter retained the four strongest influences.
+- Blender 4.3.2 imported `skirt_full_long.obj` from that archive, fitted it to
+  the existing armature, and exported the skinned GLB with two animation clips.
+  Manual ring weights distribute motion over pelvis, thighs and calves; the
+  exporter retained the four strongest influences.
 - Godot 4.7.2 headless imported the GLB successfully. The imported scene
   contains `LongSkirt_Rigged`, `Skeleton3D`, `AnimationPlayer`, and `Walk`
   (1.1666666 seconds). The probe played `Walk` and sampled it at 0.5833333 s.
@@ -27,8 +33,5 @@ The GLB SHA-256 is `a3001e2b745be3bb7ca53bdca65b2615d2bc607373181c239878f1ca1f06
 
 ## Limitations
 
-The specifically requested `makehuman-dress-skirt-1k.zip` was not present in
-the fetched `docs/strelka-nevsky-handoff` history. The available archive was a
-double-breasted suit candidate, so it was not misrepresented as a dress source.
-The asset therefore remains a technical fitting prototype: no cloth simulation,
+The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
