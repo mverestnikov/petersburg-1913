@@ -39,3 +39,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     "30.27445,59.93635,30.27925,59.93835", source, tmp, horizon, "--avenue-trees"], check=True)
     for data in Path(tmp).glob("*.bin"):
         shutil.copyfile(data, out / ("vo_" + data.name))
+
+# Bake one connected district for the long walk. The small areas keep
+# their original data and can still be loaded independently on mobile.
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run([sys.executable, base / "generate.py",
+                    "30.31952,59.932005,30.32848,59.936495", base / "district.osm.gz",
+                    tmp, base / "horizon.json.gz", "--strelka"], check=True)
+    for data in Path(tmp).glob("*.bin"):
+        shutil.copyfile(data, out / ("route_" + data.name))
