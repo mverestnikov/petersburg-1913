@@ -8,6 +8,9 @@ var horse: Node3D
 var carriage: Node3D
 var wheels: Array[MeshInstance3D] = []
 var elapsed := 0.0
+var traveled := 0.0
+const SPEED := 0.8
+const WHEEL_RADIUS := 0.48
 
 func _ready() -> void:
 	# Copy the two GLBs beside this script before launching the scene from an
@@ -20,6 +23,19 @@ func _ready() -> void:
 	add_child(carriage)
 	make_harness()
 	make_wheels()
+	var floor := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(16, 8)
+	floor.mesh = plane
+	add_child(floor)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-55, -30, 0)
+	light.light_energy = 1.0
+	add_child(light)
+	var camera := Camera3D.new()
+	camera.position = Vector3(-1.2, 3.0, 8.0)
+	add_child(camera)
+	camera.look_at(Vector3(-1.2, 0.8, 0))
 	var player := horse.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if player:
 		player.play("Walk")
@@ -49,7 +65,8 @@ func make_wheels() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	traveled += SPEED * delta
 	for wheel in wheels:
-		wheel.rotation.x += delta * 2.0
-	horse.position.x = -1.8 + sin(elapsed * 0.55) * 0.35
-	carriage.position.x = 1.4 + sin(elapsed * 0.55) * 0.35
+		wheel.rotation.x = traveled / WHEEL_RADIUS
+	horse.position.x = -1.8 + traveled
+	carriage.position.x = 1.4 + traveled
