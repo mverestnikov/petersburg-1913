@@ -1,0 +1,18 @@
+name: OSM Neva route extract
+on:
+  push:
+    branches: [osm-neva-route]
+permissions:
+  contents: write
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python city/download.py 30.3020,59.9341,30.3214,59.9455
+          gzip -n district.osm
+          mv district.osm.gz city/route.osm.gz
+          git add -f city/route.osm.gz
+          git -c user.name=github-actions -c user.email=github-actions[bot]@users.noreply.github.com commit -m 'OSM reference extract for Strelka to Nevsky, see city/SOURCE'
+          git push origin HEAD:osm-neva-route
