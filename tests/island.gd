@@ -47,7 +47,7 @@ func run() -> void:
 		colours[game.district.sun.light_color] = true
 		check(game.camera.transform.is_equal_approx(frame) and game.player.position.is_equal_approx(walk), look+" keeps framing")
 	check(colours.size()==3 and game.district.sun.light_color==daylight,"Three light studies, gouache by default")
-	var facade := load("res://district/facade.tres") as ShaderMaterial
+	var facade := game.district.facade_mesh.get_active_material(0) as ShaderMaterial
 	var relief := facade.get_shader_parameter("relief") as Texture2D
 	check(relief!=null and relief.get_width()>64 and relief.get_width()<=2048, "Facade contact atlas")
 	for i in 6:

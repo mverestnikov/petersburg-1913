@@ -18,6 +18,7 @@ var fade_batches: Dictionary[MultiMeshInstance3D, Array] = {}
 const VISIBILITY = preload("res://visibility.gd")
 var street_solids: Array[Transform3D] = []
 var surface_mesh: ArrayMesh
+var facade_mesh: MeshInstance3D
 
 func _ready() -> void:
 	var file := FileAccess.open("res://"+prefix+"district.bin", FileAccess.READ)
@@ -105,11 +106,11 @@ func _ready() -> void:
 	pavement.mesh=surface_mesh
 	pavement.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pavement)
-	var district := MeshInstance3D.new()
-	district.mesh = mesh.commit()
+	facade_mesh = MeshInstance3D.new()
+	facade_mesh.mesh = mesh.commit()
 	if have_grille:
-		grille.commit(district.mesh)
-	add_child(district)
+		grille.commit(facade_mesh.mesh)
+	add_child(facade_mesh)
 	if attached_crop:
 		camera.free()
 		sun.free()
