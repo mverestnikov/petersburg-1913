@@ -46,18 +46,20 @@ func _init():
     var foot_l=sk.global_transform*sk.get_bone_global_pose(sk.find_bone("foot_l")).origin
     var foot_r=sk.global_transform*sk.get_bone_global_pose(sk.find_bone("foot_r")).origin
     print("AXIS head=",head," pelvis=",pelvis," foot_l=",foot_l," foot_r=",foot_r," WORLD_AABB=",bounds)
-    var env=WorldEnvironment.new(); env.environment=Environment.new(); env.environment.background_mode=Environment.BG_COLOR; env.environment.background_color=Color("#d9dde2"); env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color=Color.WHITE; env.environment.ambient_light_energy=.8; get_root().add_child(env)
-    var light=DirectionalLight3D.new(); light.rotation_degrees=Vector3(-35,-25,0); light.light_energy=.65; get_root().add_child(light)
+    var skirt_mesh:MeshInstance3D=actor.find_child("LongSkirt_Rigged",true,false)
+    if skirt_mesh and skirt_mesh.get_surface_override_material_count()>0: print("SKIRT_IMPORTED_MATERIAL ",skirt_mesh.get_active_material(0))
+    var env=WorldEnvironment.new(); env.environment=Environment.new(); env.environment.background_mode=Environment.BG_COLOR; env.environment.background_color=Color("#9da6b0"); env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR; env.environment.ambient_light_color=Color.WHITE; env.environment.ambient_light_energy=.42; get_root().add_child(env)
+    var light=DirectionalLight3D.new(); light.rotation_degrees=Vector3(-35,-25,0); light.light_energy=.38; get_root().add_child(light)
     var cam=Camera3D.new(); cam.projection=Camera3D.PROJECTION_ORTHOGONAL; cam.size=h*1.25; get_root().add_child(cam); cam.current=true
     cam.position=center+Vector3(0,0,distance); cam.look_at_from_position(cam.position,Vector3(center.x,center.y,center.z))
     if ap: ap.play("Walk"); ap.speed_scale=0.0; ap.seek(0.0,true)
-    await save_and_check(cam,"res://captures/front-rest.png",Color("#d9dde2"),250)
+    await save_and_check(cam,"res://captures/front-rest.png",Color("#9da6b0"),250)
     if ap: ap.seek(.5833333,true)
-    await save_and_check(cam,"res://captures/front-walk.png",Color("#d9dde2"),250)
+    await save_and_check(cam,"res://captures/front-walk.png",Color("#9da6b0"),250)
     cam.position=center+Vector3(distance,0,0); cam.look_at_from_position(cam.position,Vector3(center.x,center.y,center.z))
-    await save_and_check(cam,"res://captures/side-walk.png",Color("#d9dde2"),250)
+    await save_and_check(cam,"res://captures/side-walk.png",Color("#9da6b0"),250)
     var foot_center=(foot_l+foot_r)*.5
     cam.size=max(.65, h*.45); cam.position=foot_center+Vector3(0,.1,distance); cam.look_at_from_position(cam.position,foot_center+Vector3(0,.15,0))
-    await save_and_check(cam,"res://captures/footwear-front.png",Color("#d9dde2"),120)
+    await save_and_check(cam,"res://captures/footwear-front.png",Color("#9da6b0"),120)
     print("CAPTURE_RESULT clean_then_boots axis_Y_vertical")
     quit()
