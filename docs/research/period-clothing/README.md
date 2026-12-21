@@ -41,6 +41,8 @@ render audit identified the broad legacy skirt as a separate connected component
 inside `Tailored`; that component was removed while torso, legs and shoes were
 retained. The top ring was then raised and centered on the pelvis rather than
 matched only by overall AABB. The final GLB contains one visible skirt mesh,
-`LongSkirt_Rigged`, plus the retained body geometry.
+`LongSkirt_Rigged`, plus a pelvis-weighted high-waist belt overlapping the
+blouse hem and the retained body geometry. Remaining broad fabric fragments
+below the knees were removed by a narrow radial/height filter; legs were kept.
 The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
