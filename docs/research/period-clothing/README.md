@@ -46,3 +46,9 @@ blouse hem and the retained body geometry. Remaining broad fabric fragments
 below the knees were removed by a narrow radial/height filter; legs were kept.
 The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
+
+Control comparison: the `c40ac98` baseline was re-exported with the skirt and
+waist cylinder vertex groups replaced by a single 100% `pelvis` group. This
+removed the side/back drift seen in `df564fb`; Godot still imports and plays
+`Walk` at 0.5833 s. The remaining lower-leg raggedness is retained from the
+earlier Tailored cleanup and is not claimed as visually accepted.
