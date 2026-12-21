@@ -13,7 +13,7 @@ fit of the supplied MakeHuman clothing mesh, not a historically validated
 - `frames/front-15.png`, `frames/side-15.png` — later walk phase.
 
 The GLB SHA-256 is
-`c9445bbfb0bcb961ddc42cef27b83a84e632ec136b7316e803f1732875ebc9f0`.
+`aac4a85b960f20f1df3ae439eb374fec1f07345ea8546ac6373ee423b114bfd9`.
 The source archive was fetched from `docs/strelka-nevsky-handoff` at the
 requested path; archive SHA-256:
 `71b55c83fa049797045e61ce2f56b3510135b8ad6b7d86268e96bf55786b443e`.
@@ -36,7 +36,10 @@ Attribution: MakeHuman Skirts 01, contributor MRT (Margaret Toigo), CC0;
 ## Limitations
 
 The duplicate `Icosphere` debug mesh from the imported source GLB was identified
-as an unparented 42-vertex object and excluded from the final export. The final
-GLB contains only the armature, `Tailored`, and `LongSkirt_Rigged` meshes.
+as an unparented 42-vertex object and excluded from the final export. A second
+render audit then identified the broad legacy skirt panels inside `Tailored`;
+only those panels (faces below the waist with broad radial extent) were removed,
+while torso, legs and shoes were retained. The final GLB contains one visible
+skirt mesh, `LongSkirt_Rigged`, plus the retained body geometry.
 The asset remains a technical fitting prototype: no cloth simulation,
 no full self-collision test, and no claim of historical or tailoring accuracy.
