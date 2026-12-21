@@ -76,6 +76,10 @@ func full_fleet(parking: Node3D) -> void:
 	old.position += Vector3.LEFT*55.
 	old.slot=-1
 	parking.active=old
+	var retained: CharacterBody3D = parking.spawn_at(0)
+	retained.position=bay+Vector3.LEFT*64.
+	retained.slot=-1
+	parking.last_used=retained
 	while parking.fleet.size()<parking.CAP:
 		var extra: CharacterBody3D = parking.spawn_at(0)
 		extra.position=bay+Vector3.LEFT*(65.+parking.fleet.size()*5.)
@@ -87,9 +91,9 @@ func full_fleet(parking: Node3D) -> void:
 	await physics_frame
 	parking.refresh()
 	parking.refresh()
-	check(parking.fleet.size()==parking.CAP and parking.fleet.has(old)
+	check(parking.fleet.size()==parking.CAP and parking.fleet.has(old) and parking.fleet.has(retained)
 		and parking.fleet.filter(func(c): return c.position.distance_to(bay)<.1).size()==1,
-		"At fleet cap exactly one replacement appears and active car survives")
+		"At fleet cap one replacement appears and both player cars survive")
 	parking.active=null
 
 func run() -> void:

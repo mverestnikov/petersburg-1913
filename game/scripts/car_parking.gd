@@ -10,6 +10,7 @@ const LOTS := [
 ]
 var fleet: Array[Car] = []
 var active: Car
+var last_used: Car
 var nearby: Car
 var deck: Node3D
 var player: CharacterBody3D
@@ -97,7 +98,7 @@ func refresh() -> void:
 		if fleet.size()>=CAP:
 			var reclaim: Car
 			for car in fleet:
-				if car!=active and car.slot<0 and car.position.distance_to(player.position)>35. and not on_screen(car.position) and not at_parking(car.position):
+				if car!=active and car!=last_used and car.slot<0 and car.position.distance_to(player.position)>35. and not on_screen(car.position) and not at_parking(car.position):
 					reclaim=car
 					break
 			if reclaim==null:
@@ -126,6 +127,7 @@ func interact() -> void:
 	if not active:
 		active=closest()
 		if active:
+			last_used=active
 			boarded_at=active.position
 			drove=false
 			player.collision_mask=0
