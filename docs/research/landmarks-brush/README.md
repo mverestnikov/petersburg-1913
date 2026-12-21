@@ -48,6 +48,12 @@
 
 Проверка face-set до красной коррекции: `renders/winter_sector_delta_check.png`; итог: `renders/winter_sector_redwall_check.png`. В обоих кадрах сектор читается слева, а зеленая кровля и светлый декор не перекрашены. GLB проверен по JSON: **2 materials**, **4 embedded images** (исходные и дубликаты текстурных карт), **6 textures**. Это не полный фасад и не замена исходного Mint.
 
+### Production candidate
+
+`game/assets/audit/landmarks_brush/winter_palace_1913_redwall_production.glb` расширяет тот же двухматериальный face-set на все наружные вертикальные фасадные полигоны по ±Y и торцевым ±X ниже порога 65% измеренной высоты. Крыша, парапет, трубы и верхние орнаменты остаются на `Mint_original_CC0_untouched`; темные окна и светлый декор сохраняются исходной текстурой. Выбрано 5,759 из 18,656 полигонов.
+
+Контрольные кадры production candidate: `winter_production_front_minus_y.png`, `winter_production_front_plus_y.png`, `winter_production_threequarter_minus_y.png`, `winter_production_threequarter_plus_y.png`. Визуально фасадные стены красно-кирпичные с читаемыми окнами/наличниками, зеленая кровля не перекрашена. Godot обнаружил и reimport'нул production GLB; общий проект по-прежнему имеет отдельную старую ошибку `res://district/main.gd`.
+
 ### Проверка прохода Адмиралтейства
 
 Крылья заканчиваются на x=-2 и x=+2, центральная ось свободна; закрывающая панель у земли удалена. `tools/test_admiralty_passage.py` дал:
