@@ -26,11 +26,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri mesa-utils
       - name: Capture front and side phases
         run: |
-          mkdir -p docs/research/period-clothing/godot-boneattachment/captures
-          XDG_DATA_HOME="$RUNNER_TEMP/godot-data" XDG_CONFIG_HOME="$RUNNER_TEMP/godot-config" XDG_CACHE_HOME="$RUNNER_TEMP/godot-cache" godot --headless --editor --path docs/research/period-clothing/godot-boneattachment --quit
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --audio-driver Dummy --path docs/research/period-clothing/godot-boneattachment --script res://capture.gd
-          sha256sum docs/research/period-clothing/godot-boneattachment/captures/*
+          probe="$RUNNER_TEMP/period-clothing-probe"
+          mkdir -p "$probe/captures"
+          cp docs/research/period-clothing/godot-boneattachment/project.godot "$probe/"
+          cp docs/research/period-clothing/godot-boneattachment/capture.gd "$probe/"
+          cp docs/research/period-clothing/female-long-skirt-rigged.glb "$probe/female-long-skirt-rigged.glb"
+          source_sha=$(sha256sum docs/research/period-clothing/female-long-skirt-rigged.glb | cut -d' ' -f1)
+          probe_sha=$(sha256sum "$probe/female-long-skirt-rigged.glb" | cut -d' ' -f1)
+          echo "SOURCE_SHA=$source_sha"
+          echo "PROBE_SHA=$probe_sha"
+          test "$source_sha" = "$probe_sha"
+          XDG_DATA_HOME="$RUNNER_TEMP/godot-data" XDG_CONFIG_HOME="$RUNNER_TEMP/godot-config" XDG_CACHE_HOME="$RUNNER_TEMP/godot-cache" godot --headless --editor --path "$probe" --quit
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --audio-driver Dummy --path "$probe" --script res://capture.gd
+          sha256sum "$probe/captures"/*
       - uses: actions/upload-artifact@v4
         with:
           name: period-clothing-visual-${{ github.sha }}
-          path: docs/research/period-clothing/godot-boneattachment/captures/
+          path: ${{ runner.temp }}/period-clothing-probe/captures/
