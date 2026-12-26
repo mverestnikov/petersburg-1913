@@ -9,6 +9,7 @@ var car_touches := {}
 var district_mode := false
 var island := false
 var neva := false
+var from_bolshoy := false
 var path := PackedVector2Array()
 var destination: Vector2
 var outlines := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
@@ -56,9 +57,9 @@ func enable_places() -> void:
 	places.position = Vector2(22,216)
 	places.hide()
 	canvas.add_child(places)
-	for route: String in ["#start/4","#vo/4","#route/4","#neva/4","#route/4/bolshoy"]:
+	for route: String in ["#start/4","#vo/4","#route/4","#neva/4","#route/4/bolshoy","#route/4/motor"]:
 		var button := Button.new()
-		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О.","#neva/4":"Дворцовый мост","#route/4":"Стрелка · Казанский","#route/4/bolshoy":"Большой пр. → Казанский"}[route]
+		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О. · квартал","#neva/4":"Дворцовый мост","#route/4":"Стрелка · Казанский","#route/4/bolshoy":"Большой пр. → Казанский","#route/4/motor":"На авто до Казанского"}[route]
 		button.custom_minimum_size = Vector2(356,68)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -159,7 +160,8 @@ func draw_map() -> void:
 			canvas.draw_arc(ring_center,radius,0,TAU,64,gold,2.6,true)
 		canvas.draw_rect(Rect2(22,22,160,160),gold)
 		canvas.draw_rect(Rect2(182,22,248,37),ink)
-		canvas.draw_string(font,Vector2(196,47),"Стрелка · Казанский" if neva else ("Большой пр. В.О." if island else "Петербургъ  ·  1913"),0,-1,18,gold)
+		var trip := "Большой · Казанский" if from_bolshoy else "Стрелка · Казанский"
+		canvas.draw_string(font,Vector2(196,47),trip if neva else ("Большой пр. В.О." if island else "Петербургъ  ·  1913"),0,-1,18,gold)
 		if places:
 			canvas.draw_polyline(PackedVector2Array([Vector2(405,38),Vector2(412,45),Vector2(419,38)]),gold,2.,true)
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)

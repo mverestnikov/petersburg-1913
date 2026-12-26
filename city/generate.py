@@ -17,15 +17,18 @@ from passages import Route, Vault, courtyard_links, crossings, lines
 
 base = Path(__file__).parent
 default = "30.31952,59.932005,30.32848,59.936495"
-bounds = sys.argv[1] if len(sys.argv) > 1 else default
+connector = sys.argv[1:2] == ["--island-link"]
+bounds = sys.argv[1] if len(sys.argv) > 1 and not connector else default
 west, south, east, north = map(float, bounds.split(","))
 lat, lon = (south + north) / 2, (west + east) / 2
 dx, dz = 111320 * math.cos(math.radians(lat)), 111412
 width, depth = (east - west) * dx, (north - south) * dz
 frame = sh.box(-width / 2, -depth / 2, width / 2, depth / 2)
 source = Path(sys.argv[2]) if len(sys.argv)>2 else base / "district.osm.gz"
-root = ET.parse(gzip.open(source) if source.suffix == ".gz" else source)
+root = ET.ElementTree(ET.Element("osm")) if connector else ET.parse(gzip.open(source) if source.suffix == ".gz" else source)
 output = Path(sys.argv[3]) if len(sys.argv)>3 else base / "demo"
+if connector:
+    output = Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
 journey = "--strelka" in sys.argv
 if journey:
@@ -155,6 +158,13 @@ for rel in root.findall("relation"):
                 face.intersection(a).length > 5 for a in axes
             ):
                 waters.append(face.difference(holes))
+
+if connector:
+    from island_walk import district
+    frame, roads, walks, green, waters, houses, routes, reserved_walk = district()
+    width, depth = 1600., 700.
+    public = roads.copy()
+    boulevards = roads[:2]
 
 # little-endian float32 position, normal, UV, RGB and material code
 # Shared prop transforms: metres, rotation about Y, horizontal scale.
@@ -546,7 +556,7 @@ for area, t in visible:
 
     count += 1
 
-if bounds == default:
+if bounds == default and not connector:
     assert {row[0] for row in struct.iter_unpack("<Iff", anchors)} == {1, 2}
 (output / "landmarks.bin").write_bytes(anchors)
 # Reuse Blender exports without tracking a second copy in the Web project.
@@ -558,6 +568,8 @@ for part in ("dome", "pediment", "capital", "pavilion"):
 (output / "portals.bin").write_bytes(exclusions)
 (output / "probes.bin").write_bytes(probes)
 clearance = sh.union_all(cutouts)
+if connector:
+    clearance = clearance.union(reserved_walk)
 print("Passage segments",len(passages),"service",sum(r[1]=="road" for r in passages),
       "buildings with vaults",len(cutouts))
 # Stone coping and iron rail on exposed banks only.
@@ -687,14 +699,15 @@ def place(k, pt, angle, r, ground=0.146):
 
 # A second row on the road side of boulevard paths. Follow the outside
 # verge of the mapped carriageway, leaving junctions and crossings open.
-if "--avenue-trees" in sys.argv:
+if "--avenue-trees" in sys.argv or connector:
     verges = parks.buffer(-.38).difference(
         built.buffer(3.4).union(walk.buffer(.65)).union(road.buffer(1.75))
     )
     existing = [sh.Point(x, z) for kind in ("tree", "linden")
                 for x, _, z, _, _ in (struct.unpack("<5f", tr) for tr in props[kind])]
     boulevard = sh.union_all(boulevards).intersection(road)
-    edges = sh.union_all([boulevard.buffer(d).boundary for d in (2.35, 4.65)])
+    offsets = (2.75, 4.65, 9.) if connector else (2.35, 4.65)
+    edges = sh.union_all([boulevard.buffer(d).boundary for d in offsets])
     for line in lines(edges.intersection(verges)):
         if line.length < 6:
             continue
@@ -789,12 +802,12 @@ print(
     f"{len(props['bench'])} benches, {width:.1f} x {depth:.1f} m, {count} buildings, {trees} trees, {len(props['lamp'])} lamps, "
     f"{water.area:.0f} m² water, {deck.area:.0f} m² bridges, {len(buf)//108} triangles"
 )
-if bounds == default and not journey:
+if bounds == default and not journey and not connector:
     assert set(struct.unpack("<5f4I", record)[6] for record in fronts) == set(range(7))
     assert count == 98 and water.area > 5000 and deck.area > 1000
     assert water.contains(sh.Point(97, 55)) and deck.contains(sh.Point(134, -123))
 view = (140, -108, 70, -144)
-if bounds != default:
+if bounds != default or connector:
     view = (0, 0, 0, -1)
     if not road.is_empty:
         a = road.representative_point()
@@ -837,7 +850,8 @@ def reflection_map():
 
 print(len(decorated), "buildings with 3D modules", len(fronts), "fronts")
 
-bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412, output, Path(sys.argv[4]) if len(sys.argv)>4 else base / "horizon.json.gz")
+if not connector:
+    bake(base, frame, lon, lat, 111320 * math.cos(math.radians(lat)), 111412, output, Path(sys.argv[4]) if len(sys.argv)>4 else base / "horizon.json.gz")
 
 # Vertical collision curtains retain courtyard rings and bridge openings.
 def outline(shape):

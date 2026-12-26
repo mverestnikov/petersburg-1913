@@ -1,15 +1,14 @@
 """Bake the V.O. connector separately from the existing Neva shoreline."""
 
-import gzip
 import json
 import math
 import struct
-import xml.etree.ElementTree as ET
 
 import shapely as sh
 from shapely.affinity import translate
 
-from itinerary import POINTS, STOPS, bridge
+from itinerary import POINTS, STOPS, bridge, route_frame
+from passages import Route
 
 VO_BOUNDS = (30.27445, 59.93635, 30.27925, 59.93835)
 LAT, LON = 59.93425, 30.324
@@ -62,7 +61,11 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def bake(source, out):
+# Keep local coordinates small for the contact atlas and relief texture.
+CENTER = (-1810, -610)
+
+
+def geometry():
     west, south, east, north = VO_BOUNDS
     vo_lat = (south+north)/2
     offset = ((west+east-2*LON)*DX/2, (LAT-vo_lat)*DZ)
@@ -81,9 +84,112 @@ def bake(source, out):
     walk = sh.LineString(points[:len(APPROACH)])
     # Keep both lanes and the pre-existing footpath open at the crop.
     strip = axis.buffer(12, quad_segs=2).union(walk.buffer(10, quad_segs=2))
-    from itinerary import route_frame
     old = route_frame(sh.box(-.00448*DX,-.002245*DZ,.00448*DX,.002245*DZ))
     clip = vo.union(old)
+    return offset, stops, itinerary, points, motor, axis, walk, strip, clip
+
+
+def district():
+    """Feed the same road, house, roof and street furniture baker as V.O.
+
+    Modern OSM extracts cover the ends but omit most of the intervening
+    blocks. These are inferred plots along the measured axes, not surveyed
+    historical monuments. Clip each plot to the original walking corridor.
+    """
+    _, _, _, points, motor, axis, walk, strip, clip = geometry()
+    avenue = sh.LineString(motor[:2])
+    lines = sh.LineString(motor[1:7])
+    quay = sh.LineString(motor[6:15])
+    mainland = sh.LineString(points[:APPROACH.index("university")+1])
+    shoulder = mainland.buffer(41, quad_segs=2).union(quay.buffer(-32, single_sided=True))
+    # A narrow non-walkable band outside the granite edge gives the
+    # standard quay baker its water boundary, including the two landings.
+    edge = quay.offset_curve(11.7, join_style="mitre")
+    coast = list(edge.coords)
+    coast[0] = (coast[0][0]-55, coast[0][1]-5)
+    water = sh.Polygon(coast + [(coast[-1][0]+90, -250), (coast[0][0]-20, -250)]).buffer(0)
+    area = shoulder.union(strip).union(quay.buffer(14, single_sided=True))
+    frame = area.difference(clip.buffer(-.03))
+    roads, routes, lawns, paths, houses = [], [], [], [], []
+    def local(shape):
+        return translate(shape,-CENTER[0],-CENTER[1])
+
+    def street(line, width):
+        routes.append(Route(str(len(routes)), local(line), width, "road", ""))
+        roads.append(line.buffer(width/2,quad_segs=3))
+
+    # Match both six-and-a-half metre lanes at the existing crop edge.
+    # The divider ends before the first intersection.
+    street(avenue, 6.52)
+    street(avenue.offset_curve(-7.92), 6.52)
+    street(lines, 12.4)
+    street(quay, 13.6)
+    street(sh.LineString([avenue.interpolate(245),motor[1]]).offset_curve(-4), 8)
+    street(sh.LineString([motor[1], lines.interpolate(15)]), 16)
+    # Extend the quay through the junction into the street beyond view.
+    street(sh.LineString([(-1680,-442),motor[6]]), 11)
+    for line, stations in [(avenue,[296,449,604,759,938]),(lines,[145,290]),(quay,[118,278,441,555])]:
+        for d in stations:
+            a, b = line.interpolate(d-1), line.interpolate(d+1)
+            normal = complex(b.y-a.y,a.x-b.x)
+            normal /= abs(normal)
+            mid = complex(*line.interpolate(d).coords[0])
+            left = mid + normal*50
+            right = mid - normal*(1 if line is quay else 50)
+            street(sh.LineString([(left.real,left.imag),(right.real,right.imag)]), 7)
+    road = sh.union_all(roads)
+    # Keep a planted walk on the boulevard, and a broad promenade between
+    # the paved carriageway and the river parapet.
+    lawns.append(avenue.offset_curve(8.5).buffer(4.4).difference(road.buffer(1.2)))
+    paths.append(walk.buffer(1.65))
+    paths.extend([road.buffer(1.75).difference(road.buffer(.6)),quay.offset_curve(9).buffer(1.4)])
+    reserve = road.buffer(2.9, join_style="mitre").union(walk.buffer(2.3))
+    lots = frame.difference(water).difference(reserve).difference(clip.buffer(.3))
+    # Break the long frontages into adjoining houses. Leave cross streets
+    # and the sightline along the Neva open. The generic facade kit uses
+    # the same wall colours, shopfronts, cornices and roof profiles as V.O.
+    def row(line, side, setback, depth, start, end):
+        nonlocal lots
+        d, i = start, 0
+        while d < end-5:
+            following = min(end,d+(26,32,24,38,28,34,22)[i%7])
+            if end-following < 12:
+                following=end
+            a, b = line.interpolate(d), line.interpolate(following)
+            v = complex(b.x-a.x,b.y-a.y)
+            v /= abs(v)
+            n = v*1j*side
+            def vertex(p, offset):
+                z = complex(p.x,p.y)+n*offset
+                return (z.real,z.imag)
+            front = setback+(.0,.45,.2,.0,.8)[i%5]
+            plot = sh.Polygon([vertex(a,front),vertex(b,front),vertex(b,depth),vertex(a,depth)])
+            for part in polygons(plot.intersection(lots)):
+                if part.area<68 or part.buffer(-2).is_empty:
+                    continue
+                shape = part.simplify(.12)
+                levels = (4,5,4,3,4,4,5)[(i+side)%7]
+                houses.append((local(shape),{"building":"yes","building:levels":str(levels)}))
+                lots=lots.difference(shape.buffer(.04,join_style="mitre"))
+            i+=1
+            d=following
+    row(avenue,-1,16,32,156,avenue.length)
+    row(avenue,1,15,34,156,avenue.length-12)
+    # Close the vista across the T-junction with a return frontage.
+    back = sh.LineString([(-1869,-830), motor[1], motor[2]])
+    row(back,-1,13,29,0,back.length)
+    row(lines,-1,12.5,31,back.length-34,lines.length-12)
+    row(lines,1,12.5,31,12,lines.length-12)
+    row(quay,-1,13.2,31,14,quay.length)
+    # Clearance for the pedestrian line and turning envelopes, including
+    # where the two paths diverge around the old boulevard trees.
+    clearance = walk.buffer(1.35).union(axis.buffer(3.6))
+    return (local(frame), [local(x) for x in roads], [local(x) for x in paths],
+            [local(x) for x in lawns], [local(water)], houses, routes, local(clearance))
+
+
+def bake(source, out):
+    offset, stops, itinerary, points, motor, axis, walk, strip, clip = geometry()
     # Use the measured boundary segments from each baked scene. Open only
     # those pieces of the artificial crop wall that cross the connector.
     def open_boundary(prefix, shift, destination):
@@ -104,83 +210,18 @@ def bake(source, out):
 
     open_boundary("vo_", offset, out/"walk_vo_barriers.bin")
     open_boundary("route_", (0,0), out/"walk_route_barriers.bin")
-    # The connector is a simplified paved carriageway with wider margins
-    # at the two joins. A 3 cm overlap seals float-rounding at the seams.
-    quay = sh.LineString(points[APPROACH.index("university"):len(APPROACH)])
-    # Inland frontage near the quay. The wider shoulder on the other
-    # streets gives the simplified building blocks a continuous base.
-    mainland_streets = sh.LineString(points[:APPROACH.index("university")+1])
-    shoulder = mainland_streets.buffer(34,quad_segs=2).union(
-        quay.buffer(-32,single_sided=True))
-    pavement = strip.union(shoulder).difference(clip.buffer(-.03))
-    road = axis.buffer(5.5, quad_segs=3).intersection(pavement)
-    # The second lane at the east edge of the detailed crop merges into
-    # the connector. Keep its asphalt continuous through the join.
-    merge = sh.LineString([(-2510, -422), (-2495, -431), (-2410, -471)])
-    road = road.union(merge.buffer(4).intersection(pavement))
-    with (out/"walk_route_barriers.bin").open("ab") as f:
-        for part in sh.get_parts(road.boundary.difference(clip.buffer(.1))):
-            for a, b in zip(part.coords, part.coords[1:]):
-                f.write(struct.pack("<I4f", 4, *a, *b))
-    neighbourhood = axis.buffer(55, quad_segs=2).difference(clip)
-    buildings = []
-    seen = set()
-    bank_segments = []
-    for name in ("route", "bolshoy"):
-        with gzip.open(source / (name+".osm.gz")) as stream:
-            root = ET.parse(stream).getroot()
-        nodes = {n.get("id"): ((float(n.get("lon"))-LON)*DX, (LAT-float(n.get("lat")))*DZ)
-                 for n in root.findall("node")}
-        for way in root.findall("way"):
-            tags = {t.get("k"): t.get("v") for t in way.findall("tag")}
-            refs = [n.get("ref") for n in way.findall("nd")]
-            osm_id = way.get("id")
-            if name == "route" and osm_id in {"1172768016","1172768015","1172768013"}:
-                bank_segments.append(sh.LineString([nodes[ref] for ref in refs]))
-            if osm_id in seen or not tags.get("building") or len(refs)<4 or refs[0]!=refs[-1]:
-                continue
-            seen.add(osm_id)
-            footprint = sh.Polygon([nodes[ref] for ref in refs]).buffer(0)
-            if footprint.area < 18 or not footprint.intersects(neighbourhood):
-                continue
-            if footprint.intersects(clip) or footprint.intersects(strip):
-                continue
-            levels = tags.get("building:levels", "")
-            height = 3.6 * max(1, min(6, int(levels))) if levels.isdigit() else 12.
-            buildings.append((footprint,height))
-
-    ground, carriageway, fabric, walls = [], [], [], []
-
-    def faces(shape, height, dest):
-        for polygon in polygons(shape):
-            for face in sh.constrained_delaunay_triangles(polygon).geoms:
-                dest.extend((x,height,z) for x,z in sh.orient_polygons(face).exterior.coords[:3])
-
-    # Connect the surveyed stone edge to the quay carriageway where the
-    # cached river relation supplies its bank. Keep the existing bank east
-    # of the seam and leave the river surface outside the apron.
-    for segment in bank_segments:
-        coords = list(segment.coords)
-        projected = [quay.interpolate(quay.project(sh.Point(p))).coords[0] for p in coords]
-        apron = sh.Polygon(coords + projected[::-1]).buffer(0).difference(clip)
-        pavement = pavement.union(apron)
-    faces(pavement.difference(road), .146, ground)
-    faces(road, .035, carriageway)
-    for footprint,height in buildings:
-        faces(footprint,height,fabric)
-        for polygon in polygons(sh.orient_polygons(footprint)):
-            for ring in (polygon.exterior,*polygon.interiors):
-                for (x,z),(u,v) in zip(ring.coords,ring.coords[1:]):
-                    a,b,c,d = (x,0,z),(u,0,v),(x,height,z),(u,height,v)
-                    fabric.extend((a,b,c,b,d,c))
-                    walls.extend((a,b,c,b,d,c))
-
-    with (out/"island_walk.bin").open("wb") as f:
-        for batch in (ground,carriageway,fabric,walls):
-            f.write(struct.pack("<I",len(batch)))
-            for vertex in batch:
-                f.write(struct.pack("<3f",*vertex))
-    record = dict(offset=offset, points=points, stops={
+    # Remove only the artificial cut faces at the two connections.
+    # All building, water and street outlines come from the district bake.
+    seam = translate(clip.boundary, -CENTER[0], -CENTER[1]).buffer(.12)
+    with (out/"walk_link_barriers.bin").open("wb") as f:
+        for kind,x,z,u,v in struct.iter_unpack("<I4f",(out/"link_barriers.bin").read_bytes()):
+            line = sh.LineString([(x,z),(u,v)])
+            if kind in (2,4):
+                line = line.difference(seam)
+            for part in sh.get_parts(line):
+                if not part.is_empty:
+                    f.write(struct.pack("<I4f", kind, *part.coords[0], *part.coords[-1]))
+    record = dict(center=CENTER, offset=offset, points=points, stops={
         key: [i, stops[key][0]] for i,key in enumerate(itinerary) if isinstance(key,str)
     })
     record["motor"] = motor
@@ -188,4 +229,4 @@ def bake(source, out):
         p: [i, MOTOR_STOPS[p][0]] for i,p in enumerate(MOTOR) if isinstance(p,str)
     }
     (out/"island_walk.json.bin").write_text(json.dumps(record,ensure_ascii=False),encoding="utf-8")
-    print(f"Island connection: {axis.length:.0f} m, {len(buildings)} mapped buildings")
+    print(f"Island connection: {axis.length:.0f} m")

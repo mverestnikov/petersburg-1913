@@ -185,12 +185,23 @@ func open_view(fragment: String) -> void:
 			if motor:
 				var trip := area.island_walk
 				var exits := PackedVector2Array([trip.motor[trip.motor_stops.west],trip.motor[trip.motor_stops.park]])
-				area.guide.configure(trip.motor,trip.motor_labels,exits)
+				var stops := trip.motor_stops
+				var back := {
+					stops.park: "Автомобиль · Казанская пл.",
+					stops.nevsky: "Направо · Дворцовый проезд",
+					stops.east: "Дворцовая наб. · выйти",
+					stops.west: "Автомобиль · Стрелка",
+					stops.quay: "Направо · 1-я и Кадетская",
+					stops.lines: "Налево · Большой проспект",
+				}
+				var return_exits := PackedVector2Array([trip.motor[stops.east],trip.motor[0]])
+				area.guide.configure(trip.motor,trip.motor_labels,exits,back,return_exits)
 				var door: Vector3 = parking.lot_pose(0)*Vector3(0,0,1.64)
 				start=Vector4(door.x,.03,door.z,69.)
 			else:
 				start=area.viewpoint(stop,route=="route")
 			hud.path = area.guide.route
+			hud.from_bolshoy = motor or hud.path == area.island_walk.points
 			player.position = Vector3(start.x,start.y,start.z)
 			camera_heading = start.w
 			if view == 0: view = SHOULDER+1
@@ -280,11 +291,14 @@ func install_collision() -> void:
 		block(tr.orthonormalized(),Vector3.ZERO,tr.basis.get_scale())
 	if neva:
 		var extension := (district as Neva).island_walk
-		extension.install_surfaces(walls,footing)
-		var shift: Vector3 = extension.island.position
-		for tr: Transform3D in extension.island.street_solids:
-			block(tr.orthonormalized().translated(shift),Vector3.ZERO,tr.basis.get_scale())
-		install_barriers("res://district/walk_vo_barriers.bin",shift)
+		for crop: District in [extension.island,extension.link]:
+			var ground := CollisionShape3D.new()
+			ground.shape = crop.surface_mesh.create_trimesh_shape()
+			ground.position = crop.position
+			footing.add_child(ground)
+			for tr: Transform3D in crop.street_solids:
+				block(tr.orthonormalized().translated(crop.position),Vector3.ZERO,tr.basis.get_scale())
+			install_barriers("res://district/walk_"+crop.prefix+"barriers.bin",crop.position)
 	install_barriers("res://district/walk_route_barriers.bin" if neva else data_path("barriers.bin"))
 	if island: return
 	var file := FileAccess.open(data_path("landmarks.bin"),FileAccess.READ)

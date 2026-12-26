@@ -12,6 +12,9 @@ var _stops := PackedFloat32Array()
 var _names := PackedStringArray()
 var route := PackedVector2Array()
 var _exits := PackedVector2Array()
+var _return_names := PackedStringArray()
+var _return_exits := PackedVector2Array()
+var _arrived := false
 var _direction := 0
 var _furthest := 0.0
 var _bearing := Vector2.ZERO
@@ -21,9 +24,13 @@ var _detail := ""
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func configure(points: PackedVector2Array, labels: Dictionary, exits := PackedVector2Array()) -> void:
+func configure(points: PackedVector2Array, labels: Dictionary, exits := PackedVector2Array(),
+		return_labels := {}, return_exits := PackedVector2Array()) -> void:
 	route = points
 	_exits = exits
+	_return_exits = return_exits
+	_return_names.clear()
+	_arrived = false
 	_path.clear_points()
 	_stops.clear()
 	_names.clear()
@@ -38,6 +45,7 @@ func configure(points: PackedVector2Array, labels: Dictionary, exits := PackedVe
 		if labels.has(i) or i == 0 or i == points.size()-1:
 			_stops.append(distance)
 			_names.append(labels.get(i, "Старт" if i == 0 else "Финиш"))
+			_return_names.append(return_labels.get(i,_names[-1]))
 	queue_redraw()
 
 func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
@@ -50,6 +58,12 @@ func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
 	if _direction == 0:
 		_direction = -1 if along > length - ARRIVAL else 1
 		_furthest = along
+	elif _arrived and not _exits.is_empty() and offset <= DETOUR:
+		# Start the return trip only after visiting the destination.
+		var backtrack := length-along if _direction>0 else along
+		if backtrack>TURN_BACK:
+			_direction *= -1
+			_arrived = false
 	elif offset <= DETOUR and _exits.is_empty():
 		# The motor itinerary has a fixed destination. Reversing out of a
 		# turn or walking back to a car must not change it.
@@ -63,13 +77,15 @@ func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
 	if driving:
 		# Coasting from 8 m/s takes 10 m. Keep the prompt until the
 		# driver is on foot, including after passing the stop marker.
-		for stop in _exits:
+		var exits := _exits if _direction>0 else _return_exits
+		for stop in exits:
 			if pos.distance_to(stop)<14.:
 				_title = "Отпустите газ"
 				_detail = "Остановитесь и выйдите"
 				_bearing = Vector2.ZERO
 				queue_redraw()
 				return
+	var names := _names if _direction>0 else _return_names
 	var remaining := length-along if _direction > 0 else along
 	var finish := _names.size()-1 if _direction > 0 else 0
 	if offset > DETOUR:
@@ -77,7 +93,8 @@ func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
 		_detail = "До пути %d м" % ceili(offset)
 		_bearing = pos.direction_to(nearest)
 	elif remaining <= ARRIVAL and offset <= ARRIVAL:
-		_title = _names[finish]
+		_arrived = true
+		_title = names[finish]
 		_detail = "Вы на месте"
 		_bearing = Vector2.ZERO
 	else:
@@ -85,7 +102,7 @@ func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
 		var next := mini(_stops.bsearch(along+ARRIVAL,false),finish)
 		if _direction < 0:
 			next = maxi(_stops.bsearch(along-ARRIVAL)-1,0)
-		_title = _names[next]
+		_title = names[next]
 		var lookahead := 12. if driving else 6.
 		var ahead := _path.sample_baked(clampf(along+lookahead*_direction,0.,length))
 		_bearing = pos.direction_to(ahead)

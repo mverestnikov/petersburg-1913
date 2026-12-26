@@ -51,4 +51,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
 from island_walk import bake
 
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run([sys.executable, base / "generate.py", "--island-link", tmp], check=True)
+    for name in ("district", "portals", "barriers"):
+        shutil.copyfile(Path(tmp) / (name+".bin"), out / ("link_"+name+".bin"))
 bake(base, out)

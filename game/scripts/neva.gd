@@ -15,6 +15,7 @@ func _ready() -> void:
 	super._ready()
 	add_child(island_walk)
 	fade_batches.merge(island_walk.island.fade_batches)
+	fade_batches.merge(island_walk.link.fade_batches)
 	var record: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://district/route_walk.bin"))
 	for pair: Array in record.points:
 		points.append(Vector2(pair[0],pair[1]))

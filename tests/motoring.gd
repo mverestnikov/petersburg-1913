@@ -114,6 +114,16 @@ func check_carriageways(parking: Node3D) -> void:
 		check(not guide._bearing.is_zero_approx(),"Continue on foot from "+key)
 	guide.update_walk(route[0],0.)
 	check(guide._direction==1,"Backing up keeps the motor destination")
+	guide.update_walk(route[-1],0.)
+	guide.update_walk(route[stops.park],0.,true)
+	check(guide._direction==-1 and guide._title!="Отпустите газ","Return starts after arriving at Kazan")
+	guide.update_walk(route[stops.east],0.,true)
+	check(guide._title=="Отпустите газ","Return driver stops at the east landing")
+	guide.update_walk(route[stops.quay],0.,true)
+	check(guide._title.contains("Большой"),"Return directions on Kadetskaya")
+	guide.update_walk(route[0],0.)
+	guide.update_walk(route[0].move_toward(route[1],10.),0.,true)
+	check(guide._direction==1,"Second trip starts on Bolshoy")
 	# Probe the regular route and the other carriageway where both
 	# meet the island crop. No vehicles are relocated for these queries.
 	var opposite := PackedVector2Array([Vector2(-2519.63,-415.38),Vector2(-2485.21,-435.75)])
