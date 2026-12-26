@@ -76,9 +76,14 @@ def main():
             page.keyboard.press("f")
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=25000):
             page.keyboard.down("w")
-        page.keyboard.up("w")
-        page.keyboard.down("Space")
-        page.wait_for_timeout(1600)
+        # A software GPU can take seconds to draw one frame. Game time
+        # advances by at most eight physics ticks per frame, so 1.6 s on
+        # the wall clock can still leave the driver moving too fast to exit.
+        with page.expect_console_message(
+            predicate=lambda m: m.text.strip() == "Model T braked to rest", timeout=90000
+        ):
+            page.keyboard.down("Space")
+            page.keyboard.up("w")
         page.keyboard.up("Space")
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=25000):
             page.keyboard.press("f")

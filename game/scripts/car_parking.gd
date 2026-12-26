@@ -163,7 +163,10 @@ func tick(drive: Vector2, brake: bool, dt: float) -> void:
 		action=false
 		interact()
 	if active:
+		var was_moving := not is_zero_approx(active.speed)
 		active.advance(drive,brake,dt,self)
+		if drove and was_moving and is_zero_approx(active.speed) and brake:
+			print("Model T braked to rest")
 		if not drove and active.position.distance_to(boarded_at)>1.:
 			drove=true
 			print("Model T driven one metre")
