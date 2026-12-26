@@ -143,17 +143,17 @@ def main():
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
                 page.touchscreen.tap(*points["exit"])
             session = page.context.new_cdp_session(page)
-            cdp_touch(session, "touchStart", [(index*10, *points["gas"])])
-            cdp_touch(session, "touchStart", [(index*10, *points["gas"]),(index*10+1, *points["steer"])])
+            cdp_touch(session, "touchStart", [(0, *points["gas"])])
+            cdp_touch(session, "touchStart", [(0, *points["gas"]),(1, *points["steer"])])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
                 page.wait_for_timeout(1300)
-            cdp_touch(session, "touchEnd", [(index*10+1, *points["steer"])])
+            cdp_touch(session, "touchEnd", [(1, *points["steer"])])
             cdp_touch(session, "touchCancel", [])
             if index==0:
-                cdp_touch(session, "touchStart", [(index*10+4, *points["reverse"])])
+                cdp_touch(session, "touchStart", [(2, *points["reverse"])])
                 page.wait_for_timeout(900)
                 cdp_touch(session, "touchCancel", [])
-            cdp_touch(session, "touchStart", [(index*10+5, *points["brake"])])
+            cdp_touch(session, "touchStart", [(3, *points["brake"])])
             page.wait_for_timeout(900)
             cdp_touch(session, "touchCancel", [])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
