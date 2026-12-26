@@ -114,13 +114,19 @@ func check_carriageways(parking: Node3D) -> void:
 		check(not guide._bearing.is_zero_approx(),"Continue on foot from "+key)
 	guide.update_walk(route[0],0.)
 	check(guide._direction==1,"Backing up keeps the motor destination")
-	# Probe the whole footprint at grade in both driving sections. Never
-	# relocate a vehicle to do it. Include the two artificial crop joins.
-	for i in range(1,stops.park+1):
-		if i>stops.west and i<=stops.east:
-			continue
-		if i>stops.east:
-			car = parking.fleet[2]
+	# Probe the regular route and the other carriageway where both
+	# meet the island crop. No vehicles are relocated for these queries.
+	var opposite := PackedVector2Array([Vector2(-2519.63,-415.38),Vector2(-2485.21,-435.75)])
+	if not clear_lane(parking,car,opposite):
+		return
+	if not clear_lane(parking,car,route.slice(0,stops.west+1)):
+		return
+	if not clear_lane(parking,parking.fleet[2],route.slice(stops.east,stops.park+1)):
+		return
+	check(true,"Clear streets to the bridge and from Palace Passage to Kazan Square")
+
+func clear_lane(parking: Node3D,car: CharacterBody3D,route: PackedVector2Array) -> bool:
+	for i in range(1,route.size()):
 		var a := route[i-1]
 		var b := route[i]
 		var basis := Basis(Vector3.UP,-(b-a).angle())
@@ -130,8 +136,8 @@ func check_carriageways(parking: Node3D) -> void:
 			var level: float = parking.support(pose)
 			if not (level>=.025 and level<=.04 and parking.car_space(pose,car.hull,[car.get_rid()])):
 				check(false,"Road obstructed at %s height %.3f" % [point,level])
-				return
-	check(true,"Clear streets to the bridge and from Palace Passage to Kazan Square")
+				return false
+	return true
 
 func run() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
