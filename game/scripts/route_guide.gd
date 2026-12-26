@@ -10,6 +10,8 @@ const DETOUR := 10.0
 var _path := Curve2D.new()
 var _stops := PackedFloat32Array()
 var _names := PackedStringArray()
+var route := PackedVector2Array()
+var _exits := PackedVector2Array()
 var _direction := 0
 var _furthest := 0.0
 var _bearing := Vector2.ZERO
@@ -19,7 +21,9 @@ var _detail := ""
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func configure(points: PackedVector2Array, labels: Dictionary) -> void:
+func configure(points: PackedVector2Array, labels: Dictionary, exits := PackedVector2Array()) -> void:
+	route = points
+	_exits = exits
 	_path.clear_points()
 	_stops.clear()
 	_names.clear()
@@ -36,7 +40,7 @@ func configure(points: PackedVector2Array, labels: Dictionary) -> void:
 			_names.append(labels.get(i, "Старт" if i == 0 else "Финиш"))
 	queue_redraw()
 
-func update_walk(pos: Vector2, map_yaw: float) -> void:
+func update_walk(pos: Vector2, map_yaw: float, driving := false) -> void:
 	if _path.point_count < 2:
 		return
 	var length := _path.get_baked_length()
@@ -46,8 +50,9 @@ func update_walk(pos: Vector2, map_yaw: float) -> void:
 	if _direction == 0:
 		_direction = -1 if along > length - ARRIVAL else 1
 		_furthest = along
-	elif offset <= DETOUR:
-		# Lateral steps or a turn of the camera don't reverse the itinerary.
+	elif offset <= DETOUR and _exits.is_empty():
+		# The motor itinerary has a fixed destination. Reversing out of a
+		# turn or walking back to a car must not change it.
 		var advance := (along-_furthest)*_direction
 		if advance <= -TURN_BACK:
 			_direction *= -1
@@ -55,6 +60,16 @@ func update_walk(pos: Vector2, map_yaw: float) -> void:
 		elif advance > 0.0:
 			_furthest = along
 
+	if driving:
+		# Coasting from 8 m/s takes 10 m. Keep the prompt until the
+		# driver is on foot, including after passing the stop marker.
+		for stop in _exits:
+			if pos.distance_to(stop)<14.:
+				_title = "Отпустите газ"
+				_detail = "Остановитесь и выйдите"
+				_bearing = Vector2.ZERO
+				queue_redraw()
+				return
 	var remaining := length-along if _direction > 0 else along
 	var finish := _names.size()-1 if _direction > 0 else 0
 	if offset > DETOUR:
@@ -71,7 +86,8 @@ func update_walk(pos: Vector2, map_yaw: float) -> void:
 		if _direction < 0:
 			next = maxi(_stops.bsearch(along-ARRIVAL)-1,0)
 		_title = _names[next]
-		var ahead := _path.sample_baked(clampf(along+6.0*_direction,0.,length))
+		var lookahead := 12. if driving else 6.
+		var ahead := _path.sample_baked(clampf(along+lookahead*_direction,0.,length))
 		_bearing = pos.direction_to(ahead)
 		_detail = "До цели %d м" % ceili(maxf(remaining,offset))
 		if next != finish:

@@ -31,7 +31,10 @@ func advance(drive: Vector2, brake: bool, dt: float, parking: Node3D) -> void:
 	var target := (8. if drive.y>=0 else 2.6)*drive.y
 	var braking := brake or speed*drive.y<0.
 	speed = move_toward(speed,0. if braking else target,dt*(8. if braking else 3.2))
-	steering = move_toward(steering,drive.x*.48,dt*3.)
+	# A short press at cruising speed should trim the heading, while a
+	# sustained turn still reaches full lock. Centre promptly on release.
+	var rate := .85 if drive.x!=0. and steering*drive.x>=0. else 3.
+	steering = move_toward(steering,drive.x*.48,dt*rate)
 	var next := global_transform.rotated_local(Vector3.UP,-steering*speed*dt/2.54)
 	var motion := next.basis.x*speed*dt
 	var destination := next.translated(motion)

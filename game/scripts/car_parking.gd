@@ -5,8 +5,8 @@ const Deck = preload("res://scripts/neva_deck.gd")
 const CAP := 8
 # Road coordinates and body bearing. Slot zero is the Bolshoy start.
 const LOTS := [
-	Vector3(-2660,-321,30), Vector3(-1023,-878,75),
-	Vector3(-805,-648,30), Vector3(42,-134,0),
+	Vector3(-2660.9,-322.56,30.603), Vector3(-1023,-878,75),
+	Vector3(-805,-648,-52.55), Vector3(42,-134,0),
 ]
 var fleet: Array[Car] = []
 var active: Car

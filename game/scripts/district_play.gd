@@ -180,9 +180,17 @@ func open_view(fragment: String) -> void:
 		"neva","route":
 			var stop := fragment.get_slice("/",2)
 			var motor := route=="route" and stop=="motor"
-			var start := (district as Neva).viewpoint("bolshoy" if motor else stop,route=="route")
+			var area := district as Neva
+			var start: Vector4
 			if motor:
-				start=Vector4(-2659.18,.03,-319.58,69.)
+				var trip := area.island_walk
+				var exits := PackedVector2Array([trip.motor[trip.motor_stops.west],trip.motor[trip.motor_stops.park]])
+				area.guide.configure(trip.motor,trip.motor_labels,exits)
+				var door: Vector3 = parking.lot_pose(0)*Vector3(0,0,1.64)
+				start=Vector4(door.x,.03,door.z,69.)
+			else:
+				start=area.viewpoint(stop,route=="route")
+			hud.path = area.guide.route
 			player.position = Vector3(start.x,start.y,start.z)
 			camera_heading = start.w
 			if view == 0: view = SHOULDER+1
@@ -358,7 +366,7 @@ func sync_focus() -> void:
 	hud.pos = Vector2(centre.x,centre.z)
 	hud.map_yaw = yaw
 	if neva:
-		(district as Neva).guide.update_walk(hud.pos,yaw)
+		(district as Neva).guide.update_walk(hud.pos,yaw,parking.active!=null)
 		var deck := (district as Neva).deck
 		var local := deck.to_local(centre)
 		var crossing := absf(local.x)<deck.BANK+2. and absf(local.z-deck.AXIS)<deck.RAIL+.5

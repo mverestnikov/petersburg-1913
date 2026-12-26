@@ -396,17 +396,22 @@ for link in courtyard_links(built, routes, services, frame):
     print("Inferred courtyard gate", link.osm)
     routes.append(link)
     roads.append(link.line.buffer(link.width / 2, quad_segs=3))
-water, deck, road = map(crop, (waters, bridges, roads))
+water, deck = map(crop, (waters, bridges))
 if water.is_empty: water = sh.Polygon()
 land = frame.difference(water)
 avenues = sh.union_all(public)
 # Join the carriageways before offsetting. No kerbs across junctions.
-axes_road = road
+raw_road = sh.union_all(roads)
+axes_road = raw_road.intersection(frame)
+# On the joined maps, closing and simplifying an already clipped road
+# rounds the cut by centimetres. That tiny inset creates a full-height
+# kerb across the street. Clip last, with the smoothing outside the crop.
+unsmoothed = raw_road.intersection(frame.buffer(1))
 road = (
-    road.buffer(0.42, quad_segs=2)
+    unsmoothed.buffer(0.42, quad_segs=2)
     .buffer(-0.42, quad_segs=2)
-    .intersection(frame)
     .simplify(0.09)
+    .intersection(frame)
 )
 dry = land.union(deck)
 if journey:

@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 import shapely as sh
 from shapely.affinity import translate
 
-from itinerary import POINTS, STOPS
+from itinerary import POINTS, STOPS, bridge
 
 VO_BOUNDS = (30.27445, 59.93635, 30.27925, 59.93835)
 LAT, LON = 59.93425, 30.324
@@ -26,6 +26,30 @@ APPROACH = [
     (-1289, -631), (-1216, -676), (-1170, -706), (-1129, -736),
     (-1087, -773), (-1042, -823), (-1019, -859), (-1019, -881),
     (-1006, -915), "spit",
+]
+
+
+# Separate the carriageways from the promenade. The old walking route
+# starts on the boulevard, doubles back at the Spit and follows the pavement
+# past the cars. Use the same metre grid for the road, map and turn guide.
+MOTOR_STOPS = STOPS | {
+    "motor": ("Большой проспект", (-2660.9, -322.56)),
+    "lines": ("Направо · 1-я и Кадетская", (-1852, -801)),
+    "quay": ("Налево · Университетская наб.", (-1643, -439)),
+    "west": ("Стрелка · выйти у моста", (-1026, -864)),
+    "east": ("Автомобиль · Дворцовый пр.", (-806.7, -647)),
+    "nevsky": ("Налево · Невский проспект", (-645, -307)),
+    "police": ("Полицейский мост", (-244, -212)),
+    "park": ("Казанская пл. · выйти", (38, -139)),
+}
+MOTOR = [
+    "motor", "lines", *APPROACH[11:15], "quay", *APPROACH[16:24], (-1050, -815), (-1045, -824),
+    (-1035, -845), "west",
+    bridge(-142), "deck", "bank", bridge(139), "east",
+    (-788, -626), (-654, -451), (-642, -430), (-641, -410),
+    (-651, -365), (-656, -334), (-654, -322), (-650, -313), "nevsky",
+    (-490, -269.5), (-362, -239.5), "police", "park", (37, -132),
+    *POINTS[POINTS.index("square"):],
 ]
 
 
@@ -52,17 +76,27 @@ def bake(source, out):
     }
     itinerary = APPROACH + POINTS[POINTS.index("spit")+1:]
     points = [stops[p][1] if isinstance(p, str) else p for p in itinerary]
-    axis = sh.LineString(points[:len(APPROACH)])
-    strip = axis.buffer(10, quad_segs=2)
+    motor = [MOTOR_STOPS[p][1] if isinstance(p, str) else p for p in MOTOR]
+    axis = sh.LineString(motor[:MOTOR.index("west")+1])
+    walk = sh.LineString(points[:len(APPROACH)])
+    # Keep both lanes and the pre-existing footpath open at the crop.
+    strip = axis.buffer(12, quad_segs=2).union(walk.buffer(10, quad_segs=2))
+    from itinerary import route_frame
+    old = route_frame(sh.box(-.00448*DX,-.002245*DZ,.00448*DX,.002245*DZ))
+    clip = vo.union(old)
     # Use the measured boundary segments from each baked scene. Open only
     # those pieces of the artificial crop wall that cross the connector.
     def open_boundary(prefix, shift, destination):
         source_faces = (out / (prefix+"barriers.bin")).read_bytes()
+        # Road outlines also include the artificial edge of each tile.
+        seam = translate(clip.boundary.intersection(strip), -shift[0], -shift[1]).buffer(.1)
         with destination.open("wb") as f:
             for kind,x,z,u,v in struct.iter_unpack("<I4f", source_faces):
                 line = sh.LineString([(x,z),(u,v)])
                 if kind == 2:
                     line = translate(translate(line, *shift).difference(strip), -shift[0], -shift[1])
+                elif kind == 4:
+                    line = line.difference(seam)
                 for part in sh.get_parts(line):
                     if not part.is_empty:
                         a,b = part.coords[0], part.coords[-1]
@@ -70,10 +104,6 @@ def bake(source, out):
 
     open_boundary("vo_", offset, out/"walk_vo_barriers.bin")
     open_boundary("route_", (0,0), out/"walk_route_barriers.bin")
-    # Exact existing island crop plus the original Neva frame from itinerary.
-    from itinerary import route_frame
-    old = route_frame(sh.box(-.00448*DX,-.002245*DZ,.00448*DX,.002245*DZ))
-    clip = vo.union(old)
     # The connector is a simplified paved carriageway with wider margins
     # at the two joins. A 3 cm overlap seals float-rounding at the seams.
     quay = sh.LineString(points[APPROACH.index("university"):len(APPROACH)])
@@ -83,7 +113,15 @@ def bake(source, out):
     shoulder = mainland_streets.buffer(34,quad_segs=2).union(
         quay.buffer(-32,single_sided=True))
     pavement = strip.union(shoulder).difference(clip.buffer(-.03))
-    road = axis.buffer(5.5, quad_segs=2).intersection(pavement)
+    road = axis.buffer(5.5, quad_segs=3).intersection(pavement)
+    # The second lane at the east edge of the detailed crop merges into
+    # the connector. Keep its asphalt continuous through the join.
+    merge = sh.LineString([(-2510, -422), (-2495, -431), (-2410, -471)])
+    road = road.union(merge.buffer(4).intersection(pavement))
+    with (out/"walk_route_barriers.bin").open("ab") as f:
+        for part in sh.get_parts(road.boundary.difference(clip.buffer(.1))):
+            for a, b in zip(part.coords, part.coords[1:]):
+                f.write(struct.pack("<I4f", 4, *a, *b))
     neighbourhood = axis.buffer(55, quad_segs=2).difference(clip)
     buildings = []
     seen = set()
@@ -145,5 +183,9 @@ def bake(source, out):
     record = dict(offset=offset, points=points, stops={
         key: [i, stops[key][0]] for i,key in enumerate(itinerary) if isinstance(key,str)
     })
+    record["motor"] = motor
+    record["motor_stops"] = {
+        p: [i, MOTOR_STOPS[p][0]] for i,p in enumerate(MOTOR) if isinstance(p,str)
+    }
     (out/"island_walk.json.bin").write_text(json.dumps(record,ensure_ascii=False),encoding="utf-8")
     print(f"Island connection: {axis.length:.0f} m, {len(buildings)} mapped buildings")

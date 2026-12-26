@@ -96,6 +96,43 @@ func full_fleet(parking: Node3D) -> void:
 		"At fleet cap one replacement appears and both player cars survive")
 	parking.active=null
 
+func check_carriageways(parking: Node3D) -> void:
+	var route: PackedVector2Array = game.hud.path
+	var stops: Dictionary = game.district.island_walk.motor_stops
+	var guide: Guide = game.district.guide
+	var car: CharacterBody3D = parking.fleet[0]
+	check(route == game.district.island_walk.motor and route.size()>30,"Motor map includes the island")
+	guide.update_walk(Vector2(car.position.x,car.position.z),-59.397)
+	check(guide._bearing.dot(Vector2.UP)>.999 and guide._title.contains("Кадетская"),
+		"First arrow follows the car lane, not the promenade")
+	for key in ["west","park"]:
+		var stop: Vector2 = route[stops[key]]
+		var incoming := route[stops[key]-1].direction_to(stop)
+		guide.update_walk(stop-incoming*13.,0.,true)
+		check(guide._title=="Отпустите газ","Braking room before "+key)
+		guide.update_walk(stop,0.)
+		check(not guide._bearing.is_zero_approx(),"Continue on foot from "+key)
+	guide.update_walk(route[0],0.)
+	check(guide._direction==1,"Backing up keeps the motor destination")
+	# Probe the whole footprint at grade in both driving sections. Never
+	# relocate a vehicle to do it. Include the two artificial crop joins.
+	for i in range(1,stops.park+1):
+		if i>stops.west and i<=stops.east:
+			continue
+		if i>stops.east:
+			car = parking.fleet[2]
+		var a := route[i-1]
+		var b := route[i]
+		var basis := Basis(Vector3.UP,-(b-a).angle())
+		for j in ceili(a.distance_to(b)*4.):
+			var point := a.move_toward(b,j*.25)
+			var pose := Transform3D(basis,Vector3(point.x,.03,point.y))
+			var level: float = parking.support(pose)
+			if not (level>=.025 and level<=.04 and parking.car_space(pose,car.hull,[car.get_rid()])):
+				check(false,"Road obstructed at %s height %.3f" % [point,level])
+				return
+	check(true,"Clear streets to the bridge and from Palace Passage to Kazan Square")
+
 func run() -> void:
 	game=load("res://scenes/main.tscn").instantiate()
 	game.neva=true
@@ -105,6 +142,7 @@ func run() -> void:
 	game.set_physics_process(false)
 	game.open_view("#route/4/motor")
 	var parking: Node3D = game.parking
+	check_carriageways(parking)
 	var car: CharacterBody3D = parking.fleet[0]
 	check(car.wheels.size()==4 and car.wheels.all(func(w): return w!=null),"Four separate imported wheel pivots")
 	check(parking.fleet.size()==4,"Four parking slots populated")
@@ -125,8 +163,14 @@ func run() -> void:
 	await press_car_button(2,true)
 	var before: Vector3 = car.position
 	var spoke: Basis = car.wheels[0].basis
-	for i in 65:
+	# Hold only the gas from the actual bay through the crossing and
+	# tile boundary until braking distance before the first turn.
+	for i in 7010:
 		parking.tick(game.hud.car_drive(),false,1./60.)
+		if car.position.y>.041 or car.speed==0.:
+			check(false,"Straight departure obstructed at %s" % car.position)
+			break
+	check(car.position.distance_to(before)>920.,"Straight through Bolshoy on the carriageway")
 	await press_car_button(2,false)
 	check(car.position.distance_to(before)>1.5 and not car.wheels[0].basis.is_equal_approx(spoke)
 		and game.hud.car_drive()==Vector2.ZERO,"Touch gas moves car, rolls wheel and releases")
