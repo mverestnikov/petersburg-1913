@@ -22,6 +22,7 @@ run_godot --fixed-fps 60 --script ../tests/island.gd
 run_godot --fixed-fps 60 --script ../tests/neva.gd
 run_godot --fixed-fps 60 --script ../tests/neva.gd -- island-walk
 run_godot --fixed-fps 60 --script ../tests/motoring.gd
+run_godot --fixed-fps 60 --script ../tests/touch_controls.gd
 run_godot --script ../tests/walk.gd
 run_godot --fixed-fps 60 --script ../tests/district.gd
 grep -q "PASS walk from Singer to landing" /tmp/petersburg-godot.log

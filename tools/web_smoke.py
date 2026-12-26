@@ -13,6 +13,42 @@ def difference(a, b):
     return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
 
 
+def mobile_button_points(width, height):
+    short = min(width, height)
+    safe = max(32, min(44, short * .09))
+    diameter = max(68, min(84, short * .19))
+    y = height - safe - diameter / 2
+    return {
+        "exit": (width - safe - 52, safe + 37),
+        "gas": (width - safe - diameter / 2, y),
+        "steer": (safe + diameter / 2, y),
+        "reverse": (width - safe - diameter * 1.5 - 10, y),
+        "brake": (width - safe - diameter / 2, y - diameter - 10),
+    }
+
+
+def cdp_touch(session, phase, points):
+    touch_points = [
+        {"x": x, "y": y, "id": finger, "radiusX": 8, "radiusY": 8, "force": 1}
+        for finger, x, y in points
+    ]
+    session.send("Input.dispatchTouchEvent", {"type": phase, "touchPoints": touch_points})
+
+
+def capture_canvas(page, destination, expected_size):
+    data = page.evaluate("""async () => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return document.querySelector('canvas').toDataURL('image/png').split(',')[1];
+    }""")
+    destination.write_bytes(base64.b64decode(data))
+    image = Image.open(destination).convert("RGB")
+    if image.width < 320 or image.height < 320 or max(ImageStat.Stat(image).stddev) < 8:
+        raise AssertionError(f"blank or incomplete touch screenshot: {destination}")
+    if image.size != expected_size:
+        raise AssertionError(f"wrong touch screenshot size {image.size}, expected {expected_size}")
+
+
 def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else "build").resolve()
     if not (root / "index.html").is_file():
@@ -86,6 +122,43 @@ def main():
         print("PASS Model T board, drive and exit with keyboard", flush=True)
         if errors:
             raise AssertionError(f"browser errors: {errors}")
+
+    # A second browser context uses mobile touch emulation and real WebGL input.
+    # Screenshots are kept beside the Web export so the CI artifact contains them.
+    with web_game(390, 844, str(root), has_touch=True, is_mobile=True) as (page, url):
+        messages = []
+        page.on("console", lambda msg: messages.append(msg.text))
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+            page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
+        page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+        for index, (name, width, height) in enumerate([
+            ("iphone-portrait",390,844), ("iphone-landscape",844,390),
+            ("ipad-portrait",768,1024), ("ipad-landscape",1024,768),
+        ]):
+            if index:
+                page.set_viewport_size({"width": width, "height": height})
+                page.wait_for_timeout(700)
+            capture_canvas(page, root / f"touch-{name}.png", (width,height))
+            points = mobile_button_points(width, height)
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
+                page.touchscreen.tap(*points["exit"])
+            session = page.context.new_cdp_session(page)
+            cdp_touch(session, "touchStart", [(index*10, *points["gas"])])
+            cdp_touch(session, "touchStart", [(index*10, *points["gas"]),(index*10+1, *points["steer"])])
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
+                page.wait_for_timeout(1300)
+            cdp_touch(session, "touchEnd", [(index*10+1, *points["steer"])])
+            cdp_touch(session, "touchCancel", [])
+            if index==0:
+                cdp_touch(session, "touchStart", [(index*10+4, *points["reverse"])])
+                page.wait_for_timeout(900)
+                cdp_touch(session, "touchCancel", [])
+            cdp_touch(session, "touchStart", [(index*10+5, *points["brake"])])
+            page.wait_for_timeout(900)
+            cdp_touch(session, "touchCancel", [])
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
+                page.touchscreen.tap(*points["exit"])
+            print(f"PASS {name} touch board, 2-finger gas + steering, brake, release, exit; screenshot {width}x{height}", flush=True)
 
 
 if __name__ == "__main__":

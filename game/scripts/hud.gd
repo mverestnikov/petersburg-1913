@@ -24,6 +24,60 @@ var pad: int = -1
 var sprint: int = -1
 var label_time: float = 0
 var canvas: Control = Control.new()
+var ui_scale_override := 0.
+
+func ui_scale() -> float:
+	if ui_scale_override>0.:
+		return ui_scale_override
+	if canvas.size.x<=0.:
+		return 1.
+	if not touch:
+		return 1.
+	if OS.has_feature("web"):
+		var window := JavaScriptBridge.get_interface("window")
+		var css_width := float(window.innerWidth)
+		if css_width>0.:
+			return canvas.size.x/css_width
+	var window_size := DisplayServer.window_get_size()
+	return canvas.size.x/float(window_size.x) if window_size.x>0 else 1.
+
+func safe_inset() -> float:
+	var scale := ui_scale()
+	return clampf(minf(canvas.size.x,canvas.size.y)/scale*.09,32.,44.)*scale
+
+func walk_center() -> Vector2:
+	var scale := ui_scale()
+	return Vector2(safe_inset()+92.*scale,canvas.size.y-safe_inset()-98.*scale)
+
+func walk_run_rect() -> Rect2:
+	var scale := ui_scale()
+	var d := clampf(minf(canvas.size.x,canvas.size.y)/scale*.19,68.,84.)*scale
+	return Rect2(Vector2(canvas.size.x-safe_inset()-d,canvas.size.y-safe_inset()-d),Vector2(d,d))
+
+func walk_view_rect() -> Rect2:
+	var run := walk_run_rect()
+	return Rect2(run.position-Vector2(0,run.size.y+14.),run.size)
+
+func car_button(index: int) -> Rect2:
+	var size := canvas.size
+	var scale := ui_scale()
+	var inset := safe_inset()
+	var d := clampf(minf(size.x,size.y)/scale*.19,68.,84.)*scale
+	var y := size.y-inset-d
+	var column_left := size.x-inset-d*2.-10.*scale
+	match index:
+		0: return Rect2(Vector2(inset,y),Vector2(d,d))
+		1: return Rect2(Vector2(inset+d+10.*scale,y),Vector2(d,d))
+		2: return Rect2(Vector2(size.x-inset-d,y),Vector2(d,d))
+		3: return Rect2(Vector2(column_left,y),Vector2(d,d))
+		4: return Rect2(Vector2(size.x-inset-d,y-d-10.*scale),Vector2(d,d))
+		_: return Rect2(Vector2(size.x-inset-104.*scale,inset+8.*scale),Vector2(104.*scale,58.*scale))
+
+func car_action_at(point: Vector2) -> int:
+	for i in 5:
+		if car_button(i).has_point(point):
+			return i
+	return -1
 
 func _ready() -> void:
 	add_child(canvas)
@@ -93,12 +147,19 @@ func _input(e: InputEvent) -> void:
 		if e.keycode==KEY_M: toggle_places()
 		if e.keycode==KEY_ESCAPE: places.hide()
 	var size: Vector2 = canvas.size
-	var center: Vector2 = Vector2(148,size.y-144)
 	if e is InputEventScreenTouch:
 		touch = true
-		if not e.pressed:
+		if not e.pressed or e.canceled:
 			car_touches.erase(e.index)
-		elif (can_board or car_mode) and car_button(4).has_point(e.position):
+			if pad==e.index:
+				pad=-1
+				stick=Vector2.ZERO
+			if sprint==e.index:
+				sprint=-1
+				running=false
+			get_viewport().set_input_as_handled()
+			return
+		elif (can_board or car_mode) and car_button(5).has_point(e.position):
 			car_touches.clear()
 			pad=-1
 			sprint=-1
@@ -109,44 +170,57 @@ func _input(e: InputEvent) -> void:
 			return
 		if car_mode:
 			if e.pressed:
-				for i in 4:
-					if car_button(i).has_point(e.position):
-						car_touches[e.index]=i
+				var action := car_action_at(e.position)
+				if action>=0:
+					car_touches[e.index]=action
+					get_viewport().set_input_as_handled()
 			return
 		if e.pressed:
-			if e.position.distance_to(center)<116:
+			var center := walk_center()
+			var scale := ui_scale()
+			if e.position.distance_to(center)<102.*scale:
 				pad = e.index
-				stick = ((e.position-center)/78).limit_length()
-			elif e.position.distance_to(size-Vector2(120,124))<68:
+				stick = ((e.position-center)/(67.*scale)).limit_length()
+				get_viewport().set_input_as_handled()
+			elif walk_run_rect().has_point(e.position):
 				sprint = e.index
 				running = true
-			elif e.position.distance_to(size-Vector2(253,197))<56:
+				get_viewport().set_input_as_handled()
+			elif walk_view_rect().has_point(e.position):
 				if district_mode:
 					camera_requested.emit()
 				else:
 					act()
-		else:
-			if pad==e.index:
-				pad = -1
-				stick = Vector2.ZERO
-			if sprint==e.index:
-				sprint = -1
-				running = false
-	if e is InputEventScreenDrag and e.index==pad:
-		stick = ((e.position-center)/78).limit_length()
-
-func car_button(index: int) -> Rect2:
-	var x := canvas.size.x
-	var y := canvas.size.y
-	var positions := [Vector2(16,y-70),Vector2(94,y-70),Vector2(x-170,y-70),
-		Vector2(x-92,y-70),Vector2(x*.5-56,y-70)]
-	return Rect2(positions[index],Vector2(112 if index==4 else 74,54))
+				get_viewport().set_input_as_handled()
+	if e is InputEventScreenDrag:
+		if e.index==pad:
+			stick = ((e.position-walk_center())/(67.*ui_scale())).limit_length()
+			get_viewport().set_input_as_handled()
+		elif car_touches.has(e.index):
+			var action: int=car_touches[e.index]
+			if not car_button(action).has_point(e.position):
+				car_touches.erase(e.index)
+			get_viewport().set_input_as_handled()
 
 func car_drive() -> Vector2:
 	if not car_mode:
 		return Vector2.ZERO
 	var actions := car_touches.values()
 	return Vector2(float(1 in actions)-float(0 in actions),float(2 in actions)-float(3 in actions))
+
+func car_brake() -> bool:
+	return car_mode and 4 in car_touches.values()
+
+func clear_touches() -> void:
+	car_touches.clear()
+	pad=-1
+	sprint=-1
+	stick=Vector2.ZERO
+	running=false
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		clear_touches()
 
 func draw_map() -> void:
 	var ink: Color = Color("101b2cda")
@@ -158,8 +232,10 @@ func draw_map() -> void:
 			canvas.draw_arc(ring_center,radius,0,TAU,64,ink,5.,true)
 			canvas.draw_arc(ring_center,radius,0,TAU,64,gold,2.6,true)
 		canvas.draw_rect(Rect2(22,22,160,160),gold)
-		canvas.draw_rect(Rect2(182,22,248,37),ink)
-		canvas.draw_string(font,Vector2(196,47),"Стрелка · Казанский" if neva else ("Большой пр. В.О." if island else "Петербургъ  ·  1913"),0,-1,18,gold)
+		var title_width := maxf(0.,minf(248.,canvas.size.x-198.-safe_inset()))
+		canvas.draw_rect(Rect2(182,22,title_width,37),ink)
+		if title_width>40.:
+			canvas.draw_string(font,Vector2(190,47),"Стрелка · Казанский" if neva else ("Большой пр. В.О." if island else "Петербургъ · 1913"),0,title_width-10.,minf(18.,title_width/10.),gold)
 		if places:
 			canvas.draw_polyline(PackedVector2Array([Vector2(405,38),Vector2(412,45),Vector2(419,38)]),gold,2.,true)
 		canvas.draw_string(font,Vector2(24,204),"© OpenStreetMap contributors · ODbL",0,-1,13,Color.WHITE)
@@ -198,11 +274,15 @@ func draw_map() -> void:
 func draw_controls(ink: Color,gold: Color,font: Font) -> void:
 	if car_mode or can_board:
 		if touch:
-			for i in range(0 if car_mode else 4,5):
-				var rect := car_button(i)
-				var text: String = ["←","→","Газ","Назад","Выйти" if car_mode else "Сесть"][i]
-				canvas.draw_rect(rect,gold if i in car_touches.values() else ink)
-				canvas.draw_string(font,rect.position+Vector2(0,34),text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,17,Color.WHITE)
+			if car_mode:
+				for i in 6:
+					if i<2:
+						draw_touch_button(car_button(i),"",i in car_touches.values(),ink,gold,font)
+						draw_arrow(car_button(i),i==0,ink,gold,i in car_touches.values())
+					else:
+						draw_touch_button(car_button(i),["","","Газ","Назад","Тормоз","Выйти"][i],i in car_touches.values(),ink,gold,font,i==5)
+			else:
+				draw_touch_button(car_button(5),"Сесть",false,ink,gold,font,true)
 		else:
 			var text := "W/S · газ/назад   A/D · руль   пробел · тормоз   F · выйти" if car_mode else "F · сесть в автомобиль"
 			var width := font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+24.
@@ -212,13 +292,51 @@ func draw_controls(ink: Color,gold: Color,font: Font) -> void:
 	if car_mode:
 		return
 	if touch:
-		var center: Vector2 = Vector2(148,canvas.size.y-144)
-		canvas.draw_circle(center,96,ink)
-		canvas.draw_circle(center+stick*78,32,gold)
-		for i in 2:
-			var p: Vector2 = canvas.size-(Vector2(120,124) if i==0 else Vector2(253,197))
-			canvas.draw_circle(p,62-i*10,ink)
-			canvas.draw_string(font,p+Vector2(-55,9),"Бег" if i==0 else ("Вид" if district_mode else "E"),HORIZONTAL_ALIGNMENT_CENTER,110,26,gold)
+		var center := walk_center()
+		var scale := ui_scale()
+		canvas.draw_circle(center,88.*scale,ink)
+		canvas.draw_arc(center,87.*scale,0,TAU,64,gold,2.*scale,true)
+		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(0,-76),Vector2(-12,-55),Vector2(12,-55)]),scale),gold)
+		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(0,76),Vector2(-12,55),Vector2(12,55)]),scale),gold)
+		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(-76,0),Vector2(-55,-12),Vector2(-55,12)]),scale),gold)
+		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(76,0),Vector2(55,-12),Vector2(55,12)]),scale),gold)
+		canvas.draw_circle(center+stick*67.*scale,26.*scale,gold)
+		draw_touch_button(walk_run_rect(),"Бег",running,ink,gold,font)
+		draw_touch_button(walk_view_rect(),"Вид",false,ink,gold,font)
+
+func draw_touch_button(rect: Rect2,label: String,active: bool,ink: Color,gold: Color,font: Font,emphasis: bool=false) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(gold,0.95) if active else ink
+	style.border_color = gold
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(16)
+	style.draw(canvas.get_canvas_item(),rect)
+	var scale := ui_scale()
+	var font_size := int((19 if rect.size.x<90.*scale else 17)*scale)
+	if emphasis: font_size=int(18.*scale)
+	var lines := label.split("\n")
+	var line_height := float(font_size+3.*scale)
+	var top := rect.position.y+(rect.size.y-lines.size()*line_height)*.5+font_size
+	var color := ink if active else Color.WHITE
+	for i in lines.size():
+		canvas.draw_string(font,Vector2(rect.position.x+4.*scale,top+i*line_height),lines[i],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-8.*scale,font_size,color)
+
+func scaled_points(center: Vector2,offsets: PackedVector2Array,scale: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for offset in offsets:
+		points.append(center+offset*scale)
+	return points
+
+func draw_arrow(rect: Rect2,left: bool,ink: Color,gold: Color,active: bool) -> void:
+	var scale := ui_scale()
+	var direction := -1. if left else 1.
+	var center := rect.get_center()
+	var color := ink if active else Color.WHITE
+	var shaft_start := center+Vector2(-10.*direction*scale,0.)
+	var shaft_end := center+Vector2(18.*direction*scale,0.)
+	canvas.draw_line(shaft_start,shaft_end,color,6.*scale,true)
+	var tip := center+Vector2(23.*direction*scale,0.)
+	canvas.draw_colored_polygon(scaled_points(tip,PackedVector2Array([Vector2.ZERO,Vector2(-16.*direction*scale,-14.*scale),Vector2(-16.*direction*scale,14.*scale)]),1.),color)
 
 func draw_frame() -> void:
 	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("202430ea"))

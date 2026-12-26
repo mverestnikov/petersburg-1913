@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 
 @contextmanager
-def web_game(width, height, directory="build"):
+def web_game(width, height, directory="build", has_touch=False, is_mobile=False):
     """Read back complete frames from the WebGL export with software rendering."""
 
     server = ThreadingHTTPServer(
@@ -21,7 +21,8 @@ def web_game(width, height, directory="build"):
             executable_path=os.getenv("CHROMIUM"),
             args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
         )
-        page = browser.new_page(viewport={"width": width, "height": height})
+        page = browser.new_page(viewport={"width": width, "height": height},
+                                device_scale_factor=1, has_touch=has_touch, is_mobile=is_mobile)
         # Retain the completed WebGL frame for readback even between animation frames.
         page.add_init_script("""
             const get = HTMLCanvasElement.prototype.getContext;
