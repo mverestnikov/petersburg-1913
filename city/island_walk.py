@@ -111,6 +111,7 @@ def district():
     area = shoulder.union(strip).union(quay.buffer(14, single_sided=True))
     frame = area.difference(clip.buffer(-.03))
     roads, routes, lawns, paths, houses = [], [], [], [], []
+
     def local(shape):
         return translate(shape,-CENTER[0],-CENTER[1])
 
@@ -118,12 +119,24 @@ def district():
         routes.append(Route(str(len(routes)), local(line), width, "road", ""))
         roads.append(line.buffer(width/2,quad_segs=3))
 
-    # Match both six-and-a-half metre lanes at the existing crop edge.
-    # The divider ends before the first intersection.
-    street(avenue, 6.52)
-    street(avenue.offset_curve(-7.92), 6.52)
+    # The baked V.O. lane centres at X=-2495.75 are Z=-420.85 and
+    # -430.04. Ease the 53 cm lateral offset out past the tile edge.
+    lead = avenue.offset_curve(-.53)
+    lanes = sh.LineString([lead.coords[0], lead.interpolate(200),
+                           avenue.interpolate(240), motor[1]])
+    street(lanes, 6.52)
+    street(lanes.offset_curve(-7.92), 6.52)
     street(lines, 12.4)
     street(quay, 13.6)
+    # Taper the last 48 m to the measured kerb endpoints on the diagonal
+    # cut at the Spit. Extend the two sides beyond the cut for the baker.
+    approach = sh.LineString(motor[6:13])
+    opening = [(-1136.85, -743.72), (-1126.94, -731.56)]
+    end = [(x+3, z-2.2) for x, z in opening]
+    apron = sh.Polygon([approach.offset_curve(-6.8).coords[-1],
+                        opening[0], *end, opening[1],
+                        approach.offset_curve(6.8).coords[-1]])
+    roads[-1] = approach.buffer(6.8, quad_segs=3).union(apron)
     street(sh.LineString([avenue.interpolate(245),motor[1]]).offset_curve(-4), 8)
     street(sh.LineString([motor[1], lines.interpolate(15)]), 16)
     # Extend the quay through the junction into the street beyond view.
@@ -210,6 +223,27 @@ def bake(source, out):
 
     open_boundary("vo_", offset, out/"walk_vo_barriers.bin")
     open_boundary("route_", (0,0), out/"walk_route_barriers.bin")
+    # Compare both ends of each road opening after kerb smoothing. A
+    # centreline test misses a step at the divider or the outside gutter.
+    def road_ends(prefix, shift):
+        edges = []
+        for kind, x, z, u, v in struct.iter_unpack("<I4f", (out/(prefix+"_barriers.bin")).read_bytes()):
+            if kind != 4:
+                continue
+            a = sh.Point(x+shift[0], z+shift[1])
+            b = sh.Point(u+shift[0], v+shift[1])
+            if strip.contains(a) and clip.boundary.distance(a)<.06 and clip.boundary.distance(b)>.12:
+                edges.append(a)
+            if strip.contains(b) and clip.boundary.distance(b)<.06 and clip.boundary.distance(a)>.12:
+                edges.append(b)
+        return edges
+
+    original = road_ends("vo", offset) + road_ends("route", (0,0))
+    joins = road_ends("link", CENTER)
+    assert len(joins) == 6, joins
+    for edge in joins:
+        assert min(edge.distance(p) for p in original)<.15, f"Kerb out of alignment at {edge}"
+
     # Remove only the artificial cut faces at the two connections.
     # All building, water and street outlines come from the district bake.
     seam = translate(clip.boundary, -CENTER[0], -CENTER[1]).buffer(.12)

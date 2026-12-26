@@ -59,7 +59,7 @@ func enable_places() -> void:
 	canvas.add_child(places)
 	for route: String in ["#start/4","#vo/4","#route/4","#neva/4","#route/4/bolshoy","#route/4/motor"]:
 		var button := Button.new()
-		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О. · квартал","#neva/4":"Дворцовый мост","#route/4":"Стрелка · Казанский","#route/4/bolshoy":"Большой пр. → Казанский","#route/4/motor":"На авто до Казанского"}[route]
+		button.text = {"#start/4":"Невский проспект","#vo/4":"Большой пр. В.О. · квартал","#neva/4":"Дворцовый мост","#route/4":"Стрелка · Казанский","#route/4/bolshoy":"Большой пр. · Казанский","#route/4/motor":"На авто до Казанского"}[route]
 		button.custom_minimum_size = Vector2(356,68)
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
