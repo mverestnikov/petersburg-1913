@@ -167,8 +167,8 @@ def main():
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
                 page.touchscreen.tap(*points["exit"])
             session = page.context.new_cdp_session(page)
-            cdp_touch(session, "touchStart", [(0, *points["gas"])])
-            cdp_touch(session, "touchStart", [(0, *points["gas"]),(1, *points["steer"])])
+            cdp_touch(session, "touchStart", [(10, *points["gas"])])
+            cdp_touch(session, "touchStart", [(10, *points["gas"]),(11, *points["steer"])])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
                 page.wait_for_timeout(1300)
             driven = capture_canvas(page, root / f"touch-{name}-car.png", (width,height))
@@ -182,13 +182,13 @@ def main():
                     raise AssertionError("gas remained held after viewport rotation")
                 page.set_viewport_size({"width":width,"height":height})
                 page.wait_for_timeout(700)
-            cdp_touch(session, "touchEnd", [(1, *points["steer"])])
+            cdp_touch(session, "touchEnd", [])
             cdp_touch(session, "touchCancel", [])
             if index==0:
-                cdp_touch(session, "touchStart", [(2, *points["reverse"])])
+                cdp_touch(session, "touchStart", [(12, *points["reverse"])])
                 page.wait_for_timeout(900)
                 cdp_touch(session, "touchCancel", [])
-            cdp_touch(session, "touchStart", [(3, *points["brake"])])
+            cdp_touch(session, "touchStart", [(13, *points["brake"])])
             page.wait_for_timeout(900)
             cdp_touch(session, "touchCancel", [])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
