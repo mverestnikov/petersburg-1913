@@ -157,8 +157,11 @@ def main():
         ]):
             if index:
                 page.set_viewport_size({"width": width, "height": height})
+                # A viewport resize does not navigate, and goto() to the same hash
+                # may also be a no-op. Force a document reload and subscribe first
+                # so every orientation starts from a fresh playable state.
                 with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
-                    page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
+                    page.reload(wait_until="domcontentloaded")
             capture_canvas(page, root / f"touch-{name}.png", (width,height))
             points = mobile_button_points(width, height)
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
