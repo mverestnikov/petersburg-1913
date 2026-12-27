@@ -158,6 +158,9 @@ def main():
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
                 page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
             page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+            safe = max(32, min(44, min(width,height)*.09))
+            page.touchscreen.tap(safe+92, height-safe-98)
+            page.wait_for_timeout(250)
             capture_canvas(page, root / f"touch-{name}.png", (width,height))
             points = mobile_button_points(width, height)
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
