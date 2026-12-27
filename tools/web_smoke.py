@@ -37,6 +37,18 @@ def cdp_touch(session, phase, points):
     session.send("Input.dispatchTouchEvent", {"type": phase, "touchPoints": touch_points})
 
 
+def brake_readings(telemetry):
+    # A stop from coasting or a cancelled reverse can still be in the
+    # browser console queue. Pair only the stop following this brake press.
+    applied = None
+    for message in telemetry:
+        if message.startswith("Model T brake applied speed="):
+            applied = message
+        elif applied and message.startswith("Model T stopped speed="):
+            return applied, message
+    return applied, None
+
+
 def capture_canvas(page, destination, expected_size):
     data = page.evaluate("""async () => {
         await new Promise(requestAnimationFrame);
@@ -201,12 +213,12 @@ def main():
                 cdp_touch(session, "touchCancel", [])
             telemetry.clear()
             cdp_touch(session, "touchStart", [(13, *points["brake"])])
-            deadline=time.monotonic()+45
-            while not any(t.startswith("Model T stopped speed=") for t in telemetry) and time.monotonic()<deadline:
+            deadline = time.monotonic() + 45
+            applied, stopped = brake_readings(telemetry)
+            while not stopped and time.monotonic() < deadline:
                 page.wait_for_timeout(100)
-            stopped=next((t for t in telemetry if t.startswith("Model T stopped speed=")),None)
-            applied=next((t for t in telemetry if t.startswith("Model T brake applied speed=")),None)
-            if not applied or not stopped:
+                applied, stopped = brake_readings(telemetry)
+            if not stopped or abs(float(stopped.split("=")[-1])) > .25:
                 raise AssertionError(f"{name} brake did not reach stopped state; telemetry={telemetry[-8:]}")
             cdp_touch(session, "touchCancel", [])
             telemetry.clear()
