@@ -147,7 +147,8 @@ def main():
         ]):
             if index:
                 page.set_viewport_size({"width": width, "height": height})
-                page.wait_for_timeout(700)
+                with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+                    page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
             capture_canvas(page, root / f"touch-{name}.png", (width,height))
             points = mobile_button_points(width, height)
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
