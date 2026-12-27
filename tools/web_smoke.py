@@ -191,8 +191,7 @@ def main():
             page.wait_for_timeout(900)
             cdp_touch(session, "touchCancel", [])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
-                cdp_touch(session, "touchStart", [(14, *points["exit"])])
-                cdp_touch(session, "touchEnd", [])
+                page.touchscreen.tap(*points["exit"])
             print(f"PASS {name} touch board, 2-finger gas + steering, brake, release, exit; screenshot {width}x{height}", flush=True)
 
 if __name__ == "__main__":
