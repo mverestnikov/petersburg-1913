@@ -191,7 +191,11 @@ def main():
             page.wait_for_timeout(900)
             cdp_touch(session, "touchCancel", [])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
-                page.touchscreen.tap(*points["exit"])
+                # Use a fresh CDP touch id after the explicit touchCancel tests.
+                # This remains a real browser touch while avoiding Playwright's
+                # synthetic tap id being reused from an earlier held contact.
+                cdp_touch(session, "touchStart", [(14, *points["exit"])])
+                cdp_touch(session, "touchEnd", [])
             print(f"PASS {name} touch board, 2-finger gas + steering, brake, release, exit; screenshot {width}x{height}", flush=True)
 
 
