@@ -26,7 +26,18 @@ func run() -> void:
 	hud.district_mode=true
 	hud.ui_scale_override=1.
 	root.add_child(hud)
+	if hud.places==null:
+		hud.enable_places()
 	hud.canvas.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	check(hud.places!=null and hud.places.get_child_count()==5,"Five existing route choices are present")
+	var nav_targets_ok := true
+	for button in hud.places.get_children():
+		nav_targets_ok=nav_targets_ok and button.custom_minimum_size.x>=44. and button.custom_minimum_size.y>=44.
+	check(nav_targets_ok,"Route menu buttons have >=44px CSS hit areas")
+	hud.toggle_places()
+	check(hud.places.visible,"Route menu opens")
+	hud.toggle_places()
+	check(not hud.places.visible,"Route menu closes")
 	var requested := [0]
 	hud.car_requested.connect(func(): requested[0]+=1)
 	for dimensions in [Vector2(375,667),Vector2(390,844),Vector2(844,390),Vector2(768,1024),Vector2(1024,768)]:
