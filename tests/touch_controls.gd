@@ -54,10 +54,6 @@ func run() -> void:
 		var right_edge := hud.car_button(2).end.x
 		check(left_edge>=inset-.1 and right_edge<=dimensions.x-inset+.1,
 			"Car controls keep screen-edge inset %dx%d (%.1f, %.1f, inset %.1f)" % [int(dimensions.x),int(dimensions.y),left_edge,right_edge,inset])
-		var view_button: Rect2=hud.walk_view_rect()
-		var run_button: Rect2=hud.walk_run_rect()
-		check(view_button.size.x>=44. and run_button.size.y>=44. and view_button.end.y<=dimensions.y-inset,
-			"Walk view and sprint targets fit safe area %dx%d" % [int(dimensions.x),int(dimensions.y)])
 		var controls_disjoint := true
 		for left_index in 5:
 			for right_index in range(left_index+1,6):
@@ -106,22 +102,53 @@ func run() -> void:
 	var exit: Rect2=hud.car_button(5)
 	touch(hud,15,exit.get_center(),true)
 	check(requested[0]==1 and hud.car_touches.is_empty(),"Exit action clears held touches once")
-	hud.car_mode=false
-	var walk:=hud.walk_center()
-	var sprint_zone: Rect2=hud.walk_run_rect()
-	touch(hud,21,walk+Vector2(30.,0.),true)
-	touch(hud,22,sprint_zone.get_center(),true)
-	check(hud.stick.x>.4 and hud.running,"Walking direction and sprint can be held simultaneously")
-	touch(hud,22,sprint_zone.get_center(),false,true)
-	check(not hud.running and hud.stick.x>.4,"Cancelling sprint releases only the sprint finger")
+	touch(hud,17,hud.car_button(2).get_center(),true)
 	hud._notification(NOTIFICATION_APPLICATION_PAUSED)
-	check(not hud.running and hud.stick==Vector2.ZERO,"Backgrounding clears held walk and sprint inputs")
-	touch(hud,23,hud.walk_center()+Vector2(30.,0.),true)
-	check(hud.stick.x>.4,"Touch input works again after returning")
-	touch(hud,23,hud.walk_center(),false)
-	touch(hud,21,walk,false)
-	check(hud.stick==Vector2.ZERO,"Releasing walking joystick stops movement")
+	check(hud.car_touches.is_empty(),"Backgrounding clears car input")
+	hud.car_mode=false
+	var views := [0]
+	hud.camera_requested.connect(func(): views[0]+=1)
+	for viewport in [Vector2(390,844),Vector2(844,390),Vector2(768,1024),Vector2(1024,768)]:
+		var scale := maxf(1280./viewport.x,720./viewport.y)
+		hud.ui_scale_override=scale
+		hud.canvas.size=(viewport*scale).round()
+		check_walk(hud,views)
+	hud.district_mode=false
+	touch(hud,25,hud.canvas.size-Vector2(253,197),true)
+	check(hud.label_time==2.,"Walk action outside district")
 	quit(failures)
+
+func check_walk(hud,views: Array) -> void:
+	var size: Vector2=hud.canvas.size
+	var center := Vector2(148,size.y-144)
+	var run := size-Vector2(120,124)
+	var view := size-Vector2(253,197)
+	var before: int=views[0]
+	touch(hud,21,center+Vector2(116,0),true)
+	touch(hud,22,run+Vector2(0,68),true)
+	touch(hud,23,view-Vector2(56,0),true)
+	check(hud.pad==-1 and not hud.running and views[0]==before,"Walk radii exclude 116, 68 and 56")
+	for id in [21,22,23]:
+		touch(hud,id,center,false)
+	touch(hud,21,center+Vector2(115,0),true)
+	touch(hud,22,run+Vector2(0,67),true)
+	touch(hud,23,view-Vector2(55,0),true)
+	check(hud.stick==Vector2.RIGHT and hud.running and views[0]==before+1,"Walk, sprint and view inside original radii")
+	touch(hud,23,view,false)
+	drag(hud,21,center+Vector2(0,-39))
+	drag(hud,22,center)
+	check(hud.stick==Vector2(0,-.5) and hud.running,"Walk drag has 78-unit throw and follows its own finger")
+	drag(hud,21,center+Vector2(180,0))
+	touch(hud,22,run,false,true)
+	check(hud.stick==Vector2.RIGHT and not hud.running,"Walk drag stays captured outside pad after sprint release")
+	touch(hud,21,center,false)
+	check(hud.pad==-1 and hud.stick==Vector2.ZERO,"Walk release recentres stick")
+	touch(hud,21,center+Vector2(39,0),true)
+	touch(hud,22,run,true)
+	check(hud.stick==Vector2(.5,0) and hud.running,"Walk press and sprint work together")
+	touch(hud,21,center,false)
+	check(hud.stick==Vector2.ZERO and hud.running,"Walk release preserves sprint")
+	touch(hud,22,run,false)
 
 func _initialize() -> void:
 	call_deferred("run")

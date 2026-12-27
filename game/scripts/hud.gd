@@ -48,19 +48,6 @@ func safe_inset() -> float:
 	var scale := ui_scale()
 	return clampf(minf(canvas.size.x,canvas.size.y)/scale*.09,32.,44.)*scale
 
-func walk_center() -> Vector2:
-	var scale := ui_scale()
-	return Vector2(safe_inset()+92.*scale,canvas.size.y-safe_inset()-98.*scale)
-
-func walk_run_rect() -> Rect2:
-	var scale := ui_scale()
-	var d := clampf(minf(canvas.size.x,canvas.size.y)/scale*.19,68.,84.)*scale
-	return Rect2(Vector2(canvas.size.x-safe_inset()-d,canvas.size.y-safe_inset()-d),Vector2(d,d))
-
-func walk_view_rect() -> Rect2:
-	var run := walk_run_rect()
-	return Rect2(run.position-Vector2(0,run.size.y+14.),run.size)
-
 func car_button(index: int) -> Rect2:
 	var size := canvas.size
 	var scale := ui_scale()
@@ -138,7 +125,7 @@ func toggle_places() -> void:
 func adapt_places_layout() -> void:
 	if places_trigger==null:
 		return
-	if last_canvas_size!=Vector2.ZERO and not last_canvas_size.is_equal_approx(canvas.size):
+	if car_mode and last_canvas_size!=Vector2.ZERO and not last_canvas_size.is_equal_approx(canvas.size):
 		clear_touches()
 	last_canvas_size=canvas.size
 	var scale := ui_scale()
@@ -174,64 +161,61 @@ func _input(e: InputEvent) -> void:
 	if places and e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_M: toggle_places()
 		if e.keycode==KEY_ESCAPE: places.hide()
-	var size: Vector2 = canvas.size
 	if e is InputEventScreenTouch:
 		touch = true
+		if e.pressed and not e.canceled:
+			if places and places.visible and places.get_rect().has_point(e.position):
+				# Menu buttons take priority over the controls underneath.
+				return
+			if (can_board or car_mode) and car_button(5).has_point(e.position):
+				clear_touches()
+				car_requested.emit()
+				get_viewport().set_input_as_handled()
+				return
+	if not car_mode:
+		walk_input(e)
+		return
+	if e is InputEventScreenTouch:
 		if not e.pressed or e.canceled:
 			car_touches.erase(e.index)
-			if pad==e.index:
-				pad=-1
-				stick=Vector2.ZERO
-			if sprint==e.index:
-				sprint=-1
-				running=false
 			get_viewport().set_input_as_handled()
 			return
-		elif places and places.visible and places.get_rect().has_point(e.position):
-			# Menu buttons take priority over the controls underneath.
-			return
-		elif (can_board or car_mode) and car_button(5).has_point(e.position):
-			car_touches.clear()
-			pad=-1
-			sprint=-1
-			stick=Vector2.ZERO
-			running=false
-			car_requested.emit()
+		var action := car_action_at(e.position)
+		if action>=0:
+			car_touches[e.index]=action
 			get_viewport().set_input_as_handled()
-			return
-		if car_mode:
-			if e.pressed:
-				var action := car_action_at(e.position)
-				if action>=0:
-					car_touches[e.index]=action
-					get_viewport().set_input_as_handled()
-			return
+	elif e is InputEventScreenDrag and car_touches.has(e.index):
+		var action: int=car_touches[e.index]
+		if not car_button(action).has_point(e.position):
+			car_touches.erase(e.index)
+		get_viewport().set_input_as_handled()
+
+# Walking uses the original canvas coordinates, independent of the car's CSS scale.
+func walk_input(e: InputEvent) -> void:
+	var size: Vector2 = canvas.size
+	var center: Vector2 = Vector2(148,size.y-144)
+	if e is InputEventScreenTouch:
 		if e.pressed:
-			var center := walk_center()
-			var scale := ui_scale()
-			if e.position.distance_to(center)<102.*scale:
+			if e.position.distance_to(center)<116:
 				pad = e.index
-				stick = ((e.position-center)/(67.*scale)).limit_length()
-				get_viewport().set_input_as_handled()
-			elif walk_run_rect().has_point(e.position):
+				stick = ((e.position-center)/78).limit_length()
+			elif e.position.distance_to(size-Vector2(120,124))<68:
 				sprint = e.index
 				running = true
-				get_viewport().set_input_as_handled()
-			elif walk_view_rect().has_point(e.position):
+			elif e.position.distance_to(size-Vector2(253,197))<56:
 				if district_mode:
 					camera_requested.emit()
 				else:
 					act()
-				get_viewport().set_input_as_handled()
-	if e is InputEventScreenDrag:
-		if e.index==pad:
-			stick = ((e.position-walk_center())/(67.*ui_scale())).limit_length()
-			get_viewport().set_input_as_handled()
-		elif car_touches.has(e.index):
-			var action: int=car_touches[e.index]
-			if not car_button(action).has_point(e.position):
-				car_touches.erase(e.index)
-			get_viewport().set_input_as_handled()
+		else:
+			if pad==e.index:
+				pad = -1
+				stick = Vector2.ZERO
+			if sprint==e.index:
+				sprint = -1
+				running = false
+	if e is InputEventScreenDrag and e.index==pad:
+		stick = ((e.position-center)/78).limit_length()
 
 func car_drive() -> Vector2:
 	if not car_mode:
@@ -250,7 +234,7 @@ func clear_touches() -> void:
 	running=false
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+	if car_mode and what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		clear_touches()
 
 func draw_map() -> void:
@@ -324,17 +308,13 @@ func draw_controls(ink: Color,gold: Color,font: Font) -> void:
 	if car_mode:
 		return
 	if touch:
-		var center := walk_center()
-		var scale := ui_scale()
-		canvas.draw_circle(center,88.*scale,ink)
-		canvas.draw_arc(center,87.*scale,0,TAU,64,gold,2.*scale,true)
-		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(0,-76),Vector2(-12,-55),Vector2(12,-55)]),scale),gold)
-		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(0,76),Vector2(-12,55),Vector2(12,55)]),scale),gold)
-		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(-76,0),Vector2(-55,-12),Vector2(-55,12)]),scale),gold)
-		canvas.draw_colored_polygon(scaled_points(center,PackedVector2Array([Vector2(76,0),Vector2(55,-12),Vector2(55,12)]),scale),gold)
-		canvas.draw_circle(center+stick*67.*scale,26.*scale,gold)
-		draw_touch_button(walk_run_rect(),"Бег",running,ink,gold,font)
-		draw_touch_button(walk_view_rect(),"Вид",false,ink,gold,font)
+		var center: Vector2 = Vector2(148,canvas.size.y-144)
+		canvas.draw_circle(center,96,ink)
+		canvas.draw_circle(center+stick*78,32,gold)
+		for i in 2:
+			var p: Vector2 = canvas.size-(Vector2(120,124) if i==0 else Vector2(253,197))
+			canvas.draw_circle(p,62-i*10,ink)
+			canvas.draw_string(font,p+Vector2(-55,9),"Бег" if i==0 else ("Вид" if district_mode else "E"),HORIZONTAL_ALIGNMENT_CENTER,110,26,gold)
 
 func fit_touch_label(font: Font, label: String, width: float, size: int) -> int:
 	while size>1 and font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>width:
