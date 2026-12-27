@@ -3,6 +3,7 @@ import base64
 import io
 from pathlib import Path
 import sys
+import time
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -156,6 +157,8 @@ def main():
     ]
     for index, (name, width, height) in enumerate(viewports):
         with web_game(width, height, str(root), has_touch=True, is_mobile=True) as (page, url):
+            telemetry=[]
+            page.on("console", lambda msg: telemetry.append(msg.text) if msg.text.startswith("Model T ") else None)
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
                 page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
             page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
@@ -191,12 +194,27 @@ def main():
                 cdp_touch(session, "touchStart", [(12, *points["reverse"])])
                 page.wait_for_timeout(900)
                 cdp_touch(session, "touchCancel", [])
+            telemetry.clear()
             cdp_touch(session, "touchStart", [(13, *points["brake"])])
-            page.wait_for_timeout(900)
+            deadline=time.monotonic()+45
+            while not any(t.startswith("Model T stopped speed=") for t in telemetry) and time.monotonic()<deadline:
+                page.wait_for_timeout(100)
+            stopped=next((t for t in telemetry if t.startswith("Model T stopped speed=")),None)
+            applied=next((t for t in telemetry if t.startswith("Model T brake applied speed=")),None)
+            if not applied or not stopped:
+                raise AssertionError(f"{name} brake did not reach stopped state; telemetry={telemetry[-8:]}")
             cdp_touch(session, "touchCancel", [])
-            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
-                page.touchscreen.tap(*points["exit"])
-            print(f"PASS {name} touch board, 2-finger gas + steering, brake, release, exit; screenshot {width}x{height}", flush=True)
+            telemetry.clear()
+            page.touchscreen.tap(*points["exit"])
+            deadline=time.monotonic()+10
+            outcome=None
+            while outcome is None and time.monotonic()<deadline:
+                outcome=next((t for t in telemetry if t=="Model T exited" or t.startswith("Model T exit blocked:")),None)
+                if outcome is None:
+                    page.wait_for_timeout(100)
+            if outcome!="Model T exited":
+                raise AssertionError(f"{name} exit touch result={outcome!r}; telemetry={telemetry[-8:]}")
+            print(f"PASS {name} touch board, 2-finger gas + steering, measured brake stop ({applied}; {stopped}), exit; screenshot {width}x{height}", flush=True)
 
 if __name__ == "__main__":
     main()
