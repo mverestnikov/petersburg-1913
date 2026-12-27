@@ -3,6 +3,7 @@ import base64
 import io
 from pathlib import Path
 import sys
+import time
 
 from PIL import Image, ImageChops, ImageStat
 
@@ -11,6 +12,53 @@ from web_game import web_game
 
 def difference(a, b):
     return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
+
+
+def mobile_button_points(width, height):
+    short = min(width, height)
+    safe = max(32, min(44, short * .09))
+    diameter = max(68, min(84, short * .19))
+    y = height - safe - diameter / 2
+    exit_y = max(safe + 8, 100)
+    return {
+        "exit": (width - safe - 52, exit_y + 29),
+        "gas": (width - safe - diameter / 2, y),
+        "steer": (safe + diameter / 2, y),
+        "reverse": (width - safe - diameter * 1.5 - 10, y),
+        "brake": (width - safe - diameter / 2, y - diameter - 10),
+    }
+
+
+def cdp_touch(session, phase, points):
+    touch_points = [
+        {"x": x, "y": y, "id": finger, "radiusX": 8, "radiusY": 8, "force": 1}
+        for finger, x, y in points
+    ]
+    session.send("Input.dispatchTouchEvent", {"type": phase, "touchPoints": touch_points})
+
+
+def capture_canvas(page, destination, expected_size):
+    data = page.evaluate("""async () => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return document.querySelector('canvas').toDataURL('image/png').split(',')[1];
+    }""")
+    destination.write_bytes(base64.b64decode(data))
+    image = Image.open(destination).convert("RGB")
+    if image.width < 320 or image.height < 320 or max(ImageStat.Stat(image).stddev) < 8:
+        raise AssertionError(f"blank or incomplete touch screenshot: {destination}")
+    if image.size != expected_size:
+        raise AssertionError(f"wrong touch screenshot size {image.size}, expected {expected_size}")
+    return image
+
+
+def gas_fill(image, width, height):
+    safe = max(32, min(44, min(width,height)*.09))
+    diameter = max(68, min(84, min(width,height)*.19))
+    x = int(width-safe-diameter+8)
+    y = int(height-safe-diameter+8)
+    red,green,blue = image.getpixel((x,y))
+    return red+green+blue
 
 
 def main():
@@ -80,6 +128,7 @@ def main():
         page.keyboard.down("Space")
         page.wait_for_timeout(1600)
         page.keyboard.up("Space")
+        page.locator("canvas").focus()
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=25000):
             page.keyboard.press("f")
         frame()
@@ -87,6 +136,85 @@ def main():
         if errors:
             raise AssertionError(f"browser errors: {errors}")
 
+    # First verify the mobile route picker in a standalone touch context.
+    with web_game(390, 844, str(root), has_touch=True, is_mobile=True) as (page, url):
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+            page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
+        page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+        page.touchscreen.tap(40,40)
+        page.wait_for_timeout(350)
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+            page.touchscreen.tap(100,250)
+        if not page.url.endswith("#start/4"):
+            raise AssertionError(f"touch navigation menu did not open Nevsky: {page.url}")
+        print("PASS mobile touch navigation menu opens Nevsky",flush=True)
+
+    # Each orientation gets a fresh browser context and a fresh game instance,
+    # isolating the vehicle state and Chromium's touch identifier state.
+    viewports = [
+        ("iphone-portrait",390,844), ("iphone-landscape",844,390),
+        ("ipad-portrait",768,1024), ("ipad-landscape",1024,768),
+    ]
+    for index, (name, width, height) in enumerate(viewports):
+        with web_game(width, height, str(root), has_touch=True, is_mobile=True) as (page, url):
+            telemetry=[]
+            page.on("console", lambda msg: telemetry.append(msg.text) if msg.text.startswith("Model T ") else None)
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+                page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
+            page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+            safe = max(32, min(44, min(width,height)*.09))
+            page.touchscreen.tap(safe+92, height-safe-98)
+            page.wait_for_timeout(250)
+            capture_canvas(page, root / f"touch-{name}.png", (width,height))
+            # Discard the walking touch's input state before the independent car test.
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+                page.reload(wait_until="domcontentloaded")
+            page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+            points = mobile_button_points(width, height)
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
+                page.touchscreen.tap(*points["exit"])
+            session = page.context.new_cdp_session(page)
+            cdp_touch(session, "touchStart", [(10, *points["gas"])])
+            cdp_touch(session, "touchStart", [(10, *points["gas"]),(11, *points["steer"])])
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
+                page.wait_for_timeout(1300)
+            driven = capture_canvas(page, root / f"touch-{name}-car.png", (width,height))
+            if index==0:
+                if gas_fill(driven,width,height)<330:
+                    raise AssertionError("gas button was not visibly held before rotation")
+                page.set_viewport_size({"width":844,"height":390})
+                page.wait_for_timeout(700)
+                rotated = capture_canvas(page,root/"touch-iphone-rotated-car.png",(844,390))
+                if gas_fill(rotated,844,390)>330:
+                    raise AssertionError("gas remained held after viewport rotation")
+                page.set_viewport_size({"width":width,"height":height})
+                page.wait_for_timeout(700)
+            cdp_touch(session, "touchEnd", [])
+            if index==0:
+                cdp_touch(session, "touchStart", [(12, *points["reverse"])])
+                page.wait_for_timeout(900)
+                cdp_touch(session, "touchCancel", [])
+            telemetry.clear()
+            cdp_touch(session, "touchStart", [(13, *points["brake"])])
+            deadline=time.monotonic()+45
+            while not any(t.startswith("Model T stopped speed=") for t in telemetry) and time.monotonic()<deadline:
+                page.wait_for_timeout(100)
+            stopped=next((t for t in telemetry if t.startswith("Model T stopped speed=")),None)
+            applied=next((t for t in telemetry if t.startswith("Model T brake applied speed=")),None)
+            if not applied or not stopped:
+                raise AssertionError(f"{name} brake did not reach stopped state; telemetry={telemetry[-8:]}")
+            cdp_touch(session, "touchCancel", [])
+            telemetry.clear()
+            page.touchscreen.tap(*points["exit"])
+            deadline=time.monotonic()+10
+            outcome=None
+            while outcome is None and time.monotonic()<deadline:
+                outcome=next((t for t in telemetry if t=="Model T exited" or t.startswith("Model T exit blocked:")),None)
+                if outcome is None:
+                    page.wait_for_timeout(100)
+            if outcome!="Model T exited":
+                raise AssertionError(f"{name} exit touch result={outcome!r}; telemetry={telemetry[-8:]}")
+            print(f"PASS {name} touch board, 2-finger gas + steering, measured brake stop ({applied}; {stopped}), exit; screenshot {width}x{height}", flush=True)
 
 if __name__ == "__main__":
     main()
