@@ -92,6 +92,12 @@ func run() -> void:
 		touch(hud,14,brake.get_center(),true)
 		check(hud.car_drive()==Vector2.ZERO and hud.car_brake(),"Dedicated brake acts without reversing")
 		touch(hud,14,brake.get_center(),false)
+		touch(hud,18,hud.car_button(2).get_center(),true)
+		touch(hud,19,hud.car_button(0).get_center(),true)
+		check(hud.car_drive()==Vector2(-1,1),"Inputs are held before orientation change")
+		hud.canvas.size=Vector2(dimensions.y,dimensions.x)
+		check(hud.car_drive()==Vector2.ZERO and hud.car_touches.is_empty(),"Orientation change clears held car inputs")
+		hud.canvas.size=dimensions
 	var exit: Rect2=hud.car_button(5)
 	touch(hud,15,exit.get_center(),true)
 	check(requested[0]==1 and hud.car_touches.is_empty(),"Exit action clears held touches once")

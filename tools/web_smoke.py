@@ -48,6 +48,16 @@ def capture_canvas(page, destination, expected_size):
         raise AssertionError(f"blank or incomplete touch screenshot: {destination}")
     if image.size != expected_size:
         raise AssertionError(f"wrong touch screenshot size {image.size}, expected {expected_size}")
+    return image
+
+
+def gas_fill(image, width, height):
+    safe = max(32, min(44, min(width,height)*.09))
+    diameter = max(68, min(84, min(width,height)*.19))
+    x = int(width-safe-diameter+8)
+    y = int(height-safe-diameter+8)
+    red,green,blue = image.getpixel((x,y))
+    return red+green+blue
 
 
 def main():
@@ -158,7 +168,17 @@ def main():
             cdp_touch(session, "touchStart", [(0, *points["gas"]),(1, *points["steer"])])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
                 page.wait_for_timeout(1300)
-            capture_canvas(page, root / f"touch-{name}-car.png", (width,height))
+            driven = capture_canvas(page, root / f"touch-{name}-car.png", (width,height))
+            if index==0:
+                if gas_fill(driven,width,height)<330:
+                    raise AssertionError("gas button was not visibly held before rotation")
+                page.set_viewport_size({"width":844,"height":390})
+                page.wait_for_timeout(700)
+                rotated = capture_canvas(page,root/"touch-iphone-rotated-car.png",(844,390))
+                if gas_fill(rotated,844,390)>330:
+                    raise AssertionError("gas remained held after viewport rotation")
+                page.set_viewport_size({"width":width,"height":height})
+                page.wait_for_timeout(700)
             cdp_touch(session, "touchEnd", [(1, *points["steer"])])
             cdp_touch(session, "touchCancel", [])
             if index==0:

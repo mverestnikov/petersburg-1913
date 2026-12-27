@@ -26,6 +26,7 @@ var label_time: float = 0
 var canvas: Control = Control.new()
 var places_trigger: Button
 var ui_scale_override := 0.
+var last_canvas_size := Vector2.ZERO
 
 func ui_scale() -> float:
 	if ui_scale_override>0.:
@@ -136,6 +137,9 @@ func toggle_places() -> void:
 func adapt_places_layout() -> void:
 	if places_trigger==null:
 		return
+	if last_canvas_size!=Vector2.ZERO and not last_canvas_size.is_equal_approx(canvas.size):
+		clear_touches()
+	last_canvas_size=canvas.size
 	var scale := ui_scale()
 	places_trigger.position=Vector2(22.,22.)*scale
 	places_trigger.size=Vector2(408.,160.)*scale
