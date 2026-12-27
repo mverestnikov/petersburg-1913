@@ -127,6 +127,7 @@ def main():
         page.keyboard.down("Space")
         page.wait_for_timeout(1600)
         page.keyboard.up("Space")
+        page.locator("canvas").focus()
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=25000):
             page.keyboard.press("f")
         frame()
