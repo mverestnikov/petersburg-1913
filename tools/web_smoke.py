@@ -18,8 +18,9 @@ def mobile_button_points(width, height):
     safe = max(32, min(44, short * .09))
     diameter = max(68, min(84, short * .19))
     y = height - safe - diameter / 2
+    exit_y = max(safe + 8, 100)
     return {
-        "exit": (width - safe - 52, safe + 37),
+        "exit": (width - safe - 52, exit_y + 29),
         "gas": (width - safe - diameter / 2, y),
         "steer": (safe + diameter / 2, y),
         "reverse": (width - safe - diameter * 1.5 - 10, y),
@@ -131,6 +132,15 @@ def main():
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
             page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
         page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
+        page.touchscreen.tap(40,40)
+        page.wait_for_timeout(350)
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+            page.touchscreen.tap(100,250)
+        if not page.url.endswith("#start/4"):
+            raise AssertionError(f"touch navigation menu did not open Nevsky: {page.url}")
+        print("PASS mobile touch navigation menu opens Nevsky",flush=True)
+        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+            page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
         for index, (name, width, height) in enumerate([
             ("iphone-portrait",390,844), ("iphone-landscape",844,390),
             ("ipad-portrait",768,1024), ("ipad-landscape",1024,768),
@@ -147,6 +157,7 @@ def main():
             cdp_touch(session, "touchStart", [(0, *points["gas"]),(1, *points["steer"])])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T driven one metre", timeout=45000):
                 page.wait_for_timeout(1300)
+            capture_canvas(page, root / f"touch-{name}-car.png", (width,height))
             cdp_touch(session, "touchEnd", [(1, *points["steer"])])
             cdp_touch(session, "touchCancel", [])
             if index==0:

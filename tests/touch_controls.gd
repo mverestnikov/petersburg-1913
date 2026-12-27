@@ -29,7 +29,7 @@ func run() -> void:
 	hud.canvas.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	var requested := [0]
 	hud.car_requested.connect(func(): requested[0]+=1)
-	for dimensions in [Vector2(390,844),Vector2(844,390),Vector2(768,1024),Vector2(1024,768)]:
+	for dimensions in [Vector2(375,667),Vector2(390,844),Vector2(844,390),Vector2(768,1024),Vector2(1024,768)]:
 		hud.canvas.size=dimensions
 		var valid := true
 		for index in 6:
@@ -53,6 +53,15 @@ func run() -> void:
 				if hud.car_button(left_index).intersects(hud.car_button(right_index)):
 					controls_disjoint=false
 		check(controls_disjoint,"Car touch targets do not overlap %dx%d" % [int(dimensions.x),int(dimensions.y)])
+		var guide_width := minf(330.,dimensions.x)
+		var guide := Rect2(Vector2(dimensions.x-guide_width-22.,22.),Vector2(guide_width,70.))
+		check(not hud.car_button(5).intersects(guide),"Board/exit button clears route guidance %dx%d" % [int(dimensions.x),int(dimensions.y)])
+		var navigation_trigger := Rect2(Vector2(22.,22.),Vector2(minf(408.,dimensions.x-22.),160.))
+		if dimensions.x<600.:
+			navigation_trigger.size.x=maxf(156.,dimensions.x-inset-136.)
+		check(not hud.car_button(5).intersects(navigation_trigger),"Board/exit button clears route navigation target %dx%d" % [int(dimensions.x),int(dimensions.y)])
+		var navigation_menu := Rect2(Vector2(22.,216.),Vector2(minf(356.,dimensions.x-22.),5.*68.))
+		check(not hud.car_button(5).intersects(navigation_menu),"Board/exit button clears open navigation menu %dx%d" % [int(dimensions.x),int(dimensions.y)])
 		var held: Rect2=hud.car_button(2)
 		var steer: Rect2=hud.car_button(0)
 		hud.car_mode=true

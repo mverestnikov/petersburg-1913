@@ -24,6 +24,7 @@ var pad: int = -1
 var sprint: int = -1
 var label_time: float = 0
 var canvas: Control = Control.new()
+var places_trigger: Button
 var ui_scale_override := 0.
 
 func ui_scale() -> float:
@@ -31,13 +32,13 @@ func ui_scale() -> float:
 		return ui_scale_override
 	if canvas.size.x<=0.:
 		return 1.
-	if not touch:
-		return 1.
 	if OS.has_feature("web"):
 		var window := JavaScriptBridge.get_interface("window")
 		var css_width := float(window.innerWidth)
 		if css_width>0.:
 			return canvas.size.x/css_width
+	if not touch:
+		return 1.
 	var window_size := DisplayServer.window_get_size()
 	return canvas.size.x/float(window_size.x) if window_size.x>0 else 1.
 
@@ -71,7 +72,9 @@ func car_button(index: int) -> Rect2:
 		2: return Rect2(Vector2(size.x-inset-d,y),Vector2(d,d))
 		3: return Rect2(Vector2(column_left,y),Vector2(d,d))
 		4: return Rect2(Vector2(size.x-inset-d,y-d-10.*scale),Vector2(d,d))
-		_: return Rect2(Vector2(size.x-inset-104.*scale,inset+8.*scale),Vector2(104.*scale,58.*scale))
+		_:
+			var top := maxf(inset+8.*scale,100.*scale)
+			return Rect2(Vector2(size.x-inset-104.*scale,top),Vector2(104.*scale,58.*scale))
 
 func car_action_at(point: Vector2) -> int:
 	for i in 5:
@@ -106,8 +109,9 @@ func enable_places() -> void:
 	trigger.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	trigger.pressed.connect(toggle_places)
 	canvas.add_child(trigger)
+	places_trigger=trigger
+	canvas.resized.connect(adapt_places_layout)
 	places = VBoxContainer.new()
-	places.position = Vector2(22,216)
 	places.hide()
 	canvas.add_child(places)
 	for route: String in ["#start/4","#vo/4","#route/4","#neva/4","#route/4/bolshoy"]:
@@ -124,9 +128,24 @@ func enable_places() -> void:
 			button.add_theme_stylebox_override(state,panel)
 		button.pressed.connect(go_to.bind(route))
 		places.add_child(button)
+	adapt_places_layout()
 
 func toggle_places() -> void:
 	places.visible = not places.visible
+
+func adapt_places_layout() -> void:
+	if places_trigger==null:
+		return
+	var scale := ui_scale()
+	places_trigger.position=Vector2(22.,22.)*scale
+	places_trigger.size=Vector2(408.,160.)*scale
+	if touch and canvas.size.x<600.*scale:
+		places_trigger.size.x=maxf(156.*scale,canvas.size.x-safe_inset()-136.*scale)
+	if places:
+		places.position=Vector2(22.,216.)*scale
+		for button in places.get_children():
+			button.custom_minimum_size=Vector2(356.,68.)*scale
+			button.add_theme_font_size_override("font_size",roundi(25.*scale))
 
 func go_to(route: String) -> void:
 	places.hide()
