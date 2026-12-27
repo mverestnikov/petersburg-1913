@@ -183,7 +183,6 @@ def main():
                 page.set_viewport_size({"width":width,"height":height})
                 page.wait_for_timeout(700)
             cdp_touch(session, "touchEnd", [])
-            cdp_touch(session, "touchCancel", [])
             if index==0:
                 cdp_touch(session, "touchStart", [(12, *points["reverse"])])
                 page.wait_for_timeout(900)
