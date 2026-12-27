@@ -20,6 +20,8 @@ var timer := 0.
 var action := false
 var boarded_at: Vector3
 var drove := false
+var stop_reported := false
+var brake_was_pressed := false
 
 func start(actor: CharacterBody3D, eye: Camera3D, bridge: Node3D) -> void:
 	player=actor
@@ -135,7 +137,9 @@ func interact() -> void:
 			player.position=active.position
 			print("Model T boarded")
 		return
+	print("Model T exit requested speed=%.3f" % active.speed)
 	if absf(active.speed)>.25:
+		print("Model T exit blocked: speed=%.3f" % active.speed)
 		return
 	# Try both doors and the front/back if a door is against the kerb.
 	for offset: Vector3 in [Vector3(0,0,1.33),Vector3(0,0,-1.33),Vector3(2.36,0,0),Vector3(-2.36,0,0)]:
@@ -157,6 +161,7 @@ func interact() -> void:
 		active=null
 		print("Model T exited")
 		return
+	print("Model T exit blocked: no free door point; speed=%.3f" % active.speed)
 
 func tick(drive: Vector2, brake: bool, dt: float) -> void:
 	if action:
@@ -164,6 +169,15 @@ func tick(drive: Vector2, brake: bool, dt: float) -> void:
 		interact()
 	if active:
 		active.advance(drive,brake,dt,self)
+		if brake and not brake_was_pressed:
+			print("Model T brake applied speed=%.3f" % active.speed)
+			stop_reported=false
+		brake_was_pressed=brake
+		if absf(active.speed)<=.25 and not stop_reported:
+			print("Model T stopped speed=%.3f" % active.speed)
+			stop_reported=true
+		elif absf(active.speed)>.25:
+			stop_reported=false
 		if not drove and active.position.distance_to(boarded_at)>1.:
 			drove=true
 			print("Model T driven one metre")
