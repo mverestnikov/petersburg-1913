@@ -420,7 +420,7 @@ func _physics_process(dt: float) -> void:
 	var v := Vector2(key(KEY_D,KEY_RIGHT)-key(KEY_A,KEY_LEFT),key(KEY_S,KEY_DOWN)-key(KEY_W,KEY_UP))
 	var driving := false
 	if parking:
-		parking.tick(Vector2(v.x,-v.y)+hud.car_drive(),Input.is_key_pressed(KEY_SPACE),dt)
+		parking.tick(Vector2(v.x,-v.y)+hud.car_drive(),Input.is_key_pressed(KEY_SPACE) or hud.car_brake(),dt)
 		driving=parking.active!=null
 		if driving!=hud.car_mode:
 			hud.car_touches.clear()

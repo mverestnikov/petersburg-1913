@@ -169,7 +169,7 @@ func run() -> void:
 	check(parking.deck.to_local(parking.fleet[1].position).x < -Deck.BANK and
 		parking.deck.to_local(parking.fleet[2].position).x > Deck.BANK,"Cars on opposite banks")
 	game.hud.can_board=true
-	await press_car_button(4,true)
+	await press_car_button(5,true)
 	parking.tick(Vector2.ZERO,false,1./60.)
 	check(parking.active==car and not game.player.visible,"Touch boards car from entry point")
 	if not parking.active:
@@ -182,7 +182,7 @@ func run() -> void:
 	# Hold only the gas from the actual bay through the crossing and
 	# tile boundary until braking distance before the first turn.
 	for i in 7010:
-		parking.tick(game.hud.car_drive(),false,1./60.)
+		parking.tick(game.hud.car_drive(),game.hud.car_brake(),1./60.)
 		if car.position.y>.041 or car.speed==0.:
 			check(false,"Straight departure obstructed at %s" % car.position)
 			break
@@ -194,17 +194,21 @@ func run() -> void:
 	for i in 16:
 		parking.tick(Vector2(.37,1),false,1./60.)
 	check(not car.basis.is_equal_approx(heading),"Steering turns moving chassis")
+	await press_car_button(4,true)
 	for i in 65:
-		parking.tick(Vector2.ZERO,true,1./60.)
+		parking.tick(game.hud.car_drive(),game.hud.car_brake(),1./60.)
+	await press_car_button(4,false)
 	check(is_zero_approx(car.speed),"Brake stops car")
 	var forward: Vector3 = car.basis.x
 	before=car.position
 	for i in 45:
 		parking.tick(Vector2(0,-1),false,1./60.)
 	check((car.position-before).dot(forward)<-.8,"Reverse moves car backwards")
-	for i in 65:
-		parking.tick(Vector2.ZERO,true,1./60.)
 	await press_car_button(4,true)
+	for i in 65:
+		parking.tick(game.hud.car_drive(),game.hud.car_brake(),1./60.)
+	await press_car_button(4,false)
+	await press_car_button(5,true)
 	parking.tick(Vector2.ZERO,false,1./60.)
 	check(parking.active==null and game.player.visible and game.player.position.distance_to(car.position)>.9,"Exit onto clear ground")
 	game.hud.car_mode=false
