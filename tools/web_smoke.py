@@ -134,11 +134,8 @@ def main():
         if errors:
             raise AssertionError(f"browser errors: {errors}")
 
-    # A second browser context uses mobile touch emulation and real WebGL input.
-    # Screenshots are kept beside the Web export so the CI artifact contains them.
+    # First verify the mobile route picker in a standalone touch context.
     with web_game(390, 844, str(root), has_touch=True, is_mobile=True) as (page, url):
-        messages = []
-        page.on("console", lambda msg: messages.append(msg.text))
         with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
             page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
         page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
@@ -149,19 +146,18 @@ def main():
         if not page.url.endswith("#start/4"):
             raise AssertionError(f"touch navigation menu did not open Nevsky: {page.url}")
         print("PASS mobile touch navigation menu opens Nevsky",flush=True)
-        with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
-            page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
-        for index, (name, width, height) in enumerate([
-            ("iphone-portrait",390,844), ("iphone-landscape",844,390),
-            ("ipad-portrait",768,1024), ("ipad-landscape",1024,768),
-        ]):
-            if index:
-                page.set_viewport_size({"width": width, "height": height})
-                # A viewport resize does not navigate, and goto() to the same hash
-                # may also be a no-op. Force a document reload and subscribe first
-                # so every orientation starts from a fresh playable state.
-                with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
-                    page.reload(wait_until="domcontentloaded")
+
+    # Each orientation gets a fresh browser context and a fresh game instance,
+    # isolating the vehicle state and Chromium's touch identifier state.
+    viewports = [
+        ("iphone-portrait",390,844), ("iphone-landscape",844,390),
+        ("ipad-portrait",768,1024), ("ipad-landscape",1024,768),
+    ]
+    for index, (name, width, height) in enumerate(viewports):
+        with web_game(width, height, str(root), has_touch=True, is_mobile=True) as (page, url):
+            with page.expect_console_message(predicate=lambda m: m.text.strip() == "District playable", timeout=240000):
+                page.goto(url + "#route/4/motor", wait_until="domcontentloaded")
+            page.wait_for_function("document.querySelector('canvas')?.width > 0", timeout=240000)
             capture_canvas(page, root / f"touch-{name}.png", (width,height))
             points = mobile_button_points(width, height)
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T boarded", timeout=45000):
@@ -191,13 +187,9 @@ def main():
             page.wait_for_timeout(900)
             cdp_touch(session, "touchCancel", [])
             with page.expect_console_message(predicate=lambda m: m.text.strip() == "Model T exited", timeout=45000):
-                # Use a fresh CDP touch id after the explicit touchCancel tests.
-                # This remains a real browser touch while avoiding Playwright's
-                # synthetic tap id being reused from an earlier held contact.
                 cdp_touch(session, "touchStart", [(14, *points["exit"])])
                 cdp_touch(session, "touchEnd", [])
             print(f"PASS {name} touch board, 2-finger gas + steering, brake, release, exit; screenshot {width}x{height}", flush=True)
-
 
 if __name__ == "__main__":
     main()
